@@ -23,6 +23,7 @@ import {
   createRuntimeStateManager,
   selectAllTabs,
   selectTab,
+  selectTabRuntimeState,
   internalStateActions,
   DEFAULT_TAB_STATE,
 } from '..';
@@ -31,6 +32,7 @@ import * as contextAwarenessToolkitModule from '../context_awareness_toolkit';
 import { PROFILE_STATE_URL_KEY } from '../../../../../../common/constants';
 import type { UISession } from '@kbn/data-plugin/public';
 import { SearchSessionStatus } from '@kbn/data-plugin/common';
+import { AbortReason } from '@kbn/kibana-utils-plugin/common';
 import type { DiscoverAppLocatorParams } from '../../../../../../common';
 import type { SerializableRecord } from '@kbn/utility-types';
 
@@ -162,6 +164,27 @@ describe('tabs actions', () => {
           secondaryUrlValue: 'restoredSecondaryUrl',
         },
       });
+    });
+  });
+
+  describe('disconnectTab', () => {
+    it('cancels running queries as a cleanup, not as a user cancellation', async () => {
+      const { internalState, runtimeStateManager, getCurrentTab, initializeSingleTab } =
+        await setup();
+      const tabId = getCurrentTab().id;
+      await initializeSingleTab({ tabId, skipWaitForDataFetching: true });
+      const dataStateContainer = selectTabRuntimeState(
+        runtimeStateManager,
+        tabId
+      ).dataStateContainer$.getValue();
+      if (!dataStateContainer) {
+        throw new Error('Expected the initialized tab to have a data state container');
+      }
+      const cancelSpy = jest.spyOn(dataStateContainer, 'cancel');
+
+      internalState.dispatch(internalStateActions.disconnectTab({ tabId }));
+
+      expect(cancelSpy).toHaveBeenCalledWith(AbortReason.CLEANUP);
     });
   });
 
