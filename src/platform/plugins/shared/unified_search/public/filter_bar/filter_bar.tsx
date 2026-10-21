@@ -42,6 +42,10 @@ export interface Props {
    */
   isDisabled?: boolean;
   /**
+   * Disables the filter pills while a search is running, see `FilterItemProps['isLocked']`
+   */
+  isLocked?: boolean;
+  /**
    * Prepends custom filter controls to the search bar
    */
   prepend?: ReactNode;
@@ -94,6 +98,7 @@ const FilterBarUI = React.memo(function FilterBarUI(props: Props) {
             filtersForSuggestions={props.filtersForSuggestions}
             hiddenPanelOptions={props.hiddenPanelOptions}
             readOnly={props.isDisabled}
+            isLocked={props.isLocked}
             suggestionsAbstraction={props.suggestionsAbstraction}
           />
         </EuiFlexGroup>

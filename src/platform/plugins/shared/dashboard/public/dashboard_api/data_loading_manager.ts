@@ -8,7 +8,11 @@
  */
 
 import { BehaviorSubject, debounceTime, first, map } from 'rxjs';
-import type { PublishesDataLoading, PublishingSubject } from '@kbn/presentation-publishing';
+import type {
+  CanCancelRequests,
+  PublishesDataLoading,
+  PublishingSubject,
+} from '@kbn/presentation-publishing';
 import {
   apiCanCancelRequests,
   apiPublishesDataLoading,
@@ -38,6 +42,24 @@ export function initializeDataLoadingManager(
     dataLoading$.next(isAtLeastOneChildLoading);
   });
 
+  // Only requests that can be cancelled can deliver late results after a cancellation, so only
+  // they need to settle before a new search starts. A panel that never stops loading and can't
+  // cancel must not keep the dashboard locked.
+  const cancellableDataLoading$ = new BehaviorSubject<boolean | undefined>(undefined);
+  const cancellableDataLoadingSubscription = combineCompatibleChildrenApis<
+    PublishesDataLoading & CanCancelRequests,
+    boolean | undefined
+  >(
+    { children$ },
+    'dataLoading$',
+    (api): api is PublishesDataLoading & CanCancelRequests =>
+      apiPublishesDataLoading(api) && apiCanCancelRequests(api),
+    undefined,
+    (values) => values.some((isLoading) => isLoading)
+  ).subscribe((isAtLeastOneCancellableChildLoading) => {
+    cancellableDataLoading$.next(isAtLeastOneCancellableChildLoading);
+  });
+
   const cancelAllRequests = () => {
     const children = children$.getValue();
     Object.values(children).forEach((childApi) => {
@@ -53,6 +75,7 @@ export function initializeDataLoadingManager(
       cancelAllRequests,
     },
     internalApi: {
+      cancellableDataLoading$,
       waitForPanelsToLoad$: dataLoading$.pipe(
         // debounce to give time for panels to start loading if they are going to load
         debounceTime(300),
@@ -68,6 +91,7 @@ export function initializeDataLoadingManager(
     },
     cleanup: () => {
       dataLoadingSubscription.unsubscribe();
+      cancellableDataLoadingSubscription.unsubscribe();
     },
   };
 }

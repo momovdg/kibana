@@ -235,13 +235,13 @@ export function getDashboardApi({
 
   const canCancel$ = new BehaviorSubject<boolean>(false);
   const canCancelSubscription = combineLatest([
-    dataLoadingManager.api.dataLoading$,
+    dataLoadingManager.internalApi.cancellableDataLoading$,
     filtersManager.api.childFiltersLoading$,
   ])
     .pipe(
-      map(([dataLoading, childFiltersLoading]) => {
-        // Only allow cancel when data is loading AND filters are not loading
-        return Boolean(dataLoading && !childFiltersLoading);
+      map(([cancellableDataLoading, childFiltersLoading]) => {
+        // Only allow cancel when cancellable data is loading AND filters are not loading
+        return Boolean(cancellableDataLoading && !childFiltersLoading);
       })
     )
     .subscribe((value) => canCancel$.next(value));

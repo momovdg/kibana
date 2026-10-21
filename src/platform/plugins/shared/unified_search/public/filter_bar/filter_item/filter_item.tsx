@@ -28,6 +28,7 @@ import { useMemoCss } from '@kbn/css-utils/public/use_memo_css';
 import { getDisplayValueFromFilter } from '@kbn/data-plugin/public';
 import { FilterEditor } from '../filter_editor/filter_editor';
 import { FilterView } from '../filter_view';
+import { useDeferredTriggerLock } from '../../query_string_input/use_deferred_trigger_lock';
 import type { FilterPanelOption } from '../../types';
 import type { WithCloseFilterEditorConfirmModalProps } from '../filter_editor';
 import { withCloseFilterEditorConfirmModal } from '../filter_editor';
@@ -47,6 +48,12 @@ export interface FilterItemProps extends WithCloseFilterEditorConfirmModalProps 
   timeRangeForSuggestionsOverride?: boolean;
   filtersForSuggestions?: Filter[];
   readOnly?: boolean;
+  /**
+   * Disables the pill while a search is running. Unlike `readOnly`, the pill keeps its actions and
+   * becomes interactive again once unlocked. Applied once the popover is closed, see
+   * `useDeferredTriggerLock`.
+   */
+  isLocked?: boolean;
   suggestionsAbstraction?: SuggestionsAbstraction;
   filtersCount?: number;
   dataViews?: DataViewsContract;
@@ -78,7 +85,16 @@ export function FilterItemComponent(props: FilterItemProps) {
   const [isPopoverOpen, setIsPopoverOpen] = useState<boolean>(false);
 
   const [renderedComponent, setRenderedComponent] = useState(FILTER_ITEM_MENU);
-  const { id, filter, indexPatterns, hiddenPanelOptions, readOnly = false, docLinks } = props;
+  const {
+    id,
+    filter,
+    indexPatterns,
+    hiddenPanelOptions,
+    readOnly = false,
+    isLocked = false,
+    docLinks,
+  } = props;
+  const isTriggerLocked = useDeferredTriggerLock(isLocked, isPopoverOpen);
 
   const styles = useMemoCss(filterItemStyles);
 
@@ -328,6 +344,7 @@ export function FilterItemComponent(props: FilterItemProps) {
     dataViews: indexPatterns,
     iconOnClick: handleIconClick,
     onClick: handleBadgeClick,
+    isDisabled: isTriggerLocked,
     'data-test-subj': getDataTestSubj(valueLabelConfig),
   };
 
