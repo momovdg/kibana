@@ -11,11 +11,13 @@ import { i18n } from '@kbn/i18n';
 import type { ICommand, ICommandMethods } from '../registry';
 import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
+import { createSpecAutocomplete } from '../../spec/suggest';
 import { columnsAfter } from './columns_after';
+import { metricsInfoSpec } from './spec';
 import { summary } from './summary';
 
 const metricsInfoCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: () => Promise.resolve([]),
+  autocomplete: createSpecAutocomplete(metricsInfoSpec),
   columnsAfter,
   summary,
 };
