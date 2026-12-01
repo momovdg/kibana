@@ -8,13 +8,18 @@
  */
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import { commaCompleteItem, newLineAndPipeCompleteItems } from '../registry/complete_items';
+import {
+  assignCompletionItem,
+  commaCompleteItem,
+  newLineAndPipeCompleteItems,
+} from '../registry/complete_items';
 import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../registry/types';
 import { buildKeywordItem } from './keyword';
 import type { Expected } from './reading';
 import { offerColumns } from './slots/column';
 import { offerConstants } from './slots/constant';
 import { offerExpressions } from './slots/expression';
+import { offerNewName } from './slots/new_name';
 
 /** What an offer can read: the query and its command, what the editor knows, the cursor. */
 export interface OfferContext {
@@ -38,6 +43,8 @@ const offerSlot = (
       return offerColumns(slot, listed, context);
     case 'constant':
       return offerConstants(slot);
+    case 'newName':
+      return offerNewName(context);
     case 'expression':
       return offerExpressions(slot, after, context);
   }
@@ -50,6 +57,8 @@ export const offer = (expected: Expected, context: OfferContext): Offer => {
       return offerSlot(expected, context);
     case 'keyword':
       return [buildKeywordItem(expected.text)];
+    case 'symbol':
+      return [assignCompletionItem];
     case 'separator':
       return [commaCompleteItem];
     case 'end':

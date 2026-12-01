@@ -28,20 +28,22 @@ const mvExpandExpectSuggestions = (
 };
 
 describe('MV_EXPAND Autocomplete', () => {
+  const columnsWithSpace = getFieldNamesByType('any').map((name) => `${name} `);
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it('suggests columns', async () => {
-    mvExpandExpectSuggestions('from a | mv_expand ', getFieldNamesByType('any'));
+    await mvExpandExpectSuggestions('from a | mv_expand ', columnsWithSpace);
   });
 
   it('works with field name prefixes', async () => {
-    mvExpandExpectSuggestions('from a | mv_expand key/', getFieldNamesByType('any'));
-    mvExpandExpectSuggestions('from a | mv_expand keywordField/', getFieldNamesByType('any'));
+    await mvExpandExpectSuggestions('from a | mv_expand key/', columnsWithSpace);
+    await mvExpandExpectSuggestions('from a | mv_expand keywordField/', columnsWithSpace);
   });
 
   it('suggests pipe after column', async () => {
-    mvExpandExpectSuggestions('from a | mv_expand doubleField ', ['\n', '| ']);
+    await mvExpandExpectSuggestions('from a | mv_expand doubleField ', ['\n', '| ']);
   });
 });

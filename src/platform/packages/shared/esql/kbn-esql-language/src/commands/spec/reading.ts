@@ -8,7 +8,7 @@
  */
 
 import type { SpecToken } from './tokens';
-import type { Keyword, SlotNode } from './types';
+import type { Keyword, KeywordNode, SlotNode, SymbolNode } from './types';
 
 /** What the spec allows at the cursor. */
 export type Expected =
@@ -17,7 +17,8 @@ export type Expected =
    * after where there is one.
    */
   | { kind: 'slot'; slot: SlotNode; listed: string[]; after?: Keyword }
-  | { kind: 'keyword'; text: Keyword }
+  | KeywordNode
+  | SymbolNode
   /** The comma before the next item of a list. */
   | { kind: 'separator' }
   | { kind: 'end' };
@@ -27,8 +28,8 @@ export interface Reading {
   tokens: SpecToken[];
   index: number;
   expected: Expected[];
-  /** The keywords of the spec: one of them is never the value of a slot. */
-  keywords: ReadonlySet<string>;
+  /** The keywords and symbols of the spec: one of them is never the value of a slot. */
+  fixed: ReadonlySet<string>;
   /** The last keyword read. */
   keyword?: Keyword;
 }

@@ -15,20 +15,21 @@ const SEPARATOR = ',';
 
 const isSeparator = (token: SpecToken | undefined): boolean => token?.text === SEPARATOR;
 
-const isKeyword = ({ text }: SpecToken, { keywords }: Reading): boolean =>
-  keywords.has(text.toUpperCase());
+const isFixed = ({ text }: SpecToken, { fixed }: Reading): boolean => fixed.has(text.toUpperCase());
 
 /** Whether a slot takes several values, separated by commas. */
 const isList = (slot: SlotNode): boolean => 'list' in slot && slot.list === true;
 
 /** The index after a value: its first token and the tokens written right against it. */
-const endOfValue = (tokens: SpecToken[], from: number): number => {
-  let index = from + 1;
+const endOfValue = (reading: Reading): number => {
+  const { tokens } = reading;
+  let index = reading.index + 1;
 
   while (
     index < tokens.length &&
     tokens[index].start === tokens[index - 1].end &&
-    !isSeparator(tokens[index])
+    !isSeparator(tokens[index]) &&
+    !isFixed(tokens[index], reading)
   ) {
     index++;
   }
@@ -56,11 +57,11 @@ export const readSlot = (slot: SlotNode, reading: Reading): Outcome => {
 
       return 'cursor';
     }
-    if (isSeparator(tokens[reading.index]) || isKeyword(tokens[reading.index], reading)) {
+    if (isSeparator(tokens[reading.index]) || isFixed(tokens[reading.index], reading)) {
       return 'invalid';
     }
 
-    const end = endOfValue(tokens, reading.index);
+    const end = endOfValue(reading);
 
     listed.push(
       tokens

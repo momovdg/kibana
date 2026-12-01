@@ -17,8 +17,8 @@ export interface SpecToken {
   end: number;
 }
 
-// Everything from the last space or comma to the cursor.
-const TYPED = /[^\s,]+$/;
+// Everything from the last space, comma or `=` to the cursor.
+const TYPED = /[^\s,=]+$/;
 
 /**
  * What is written of a command after its name, up to the cursor, and apart from it what is

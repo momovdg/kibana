@@ -254,7 +254,10 @@ describe('FORK Autocomplete', () => {
         });
 
         test('mv_expand', async () => {
-          await forkExpectSuggestions('FROM a | FORK (MV_EXPAND ', getFieldNamesByType('any'));
+          await forkExpectSuggestions(
+            'FROM a | FORK (MV_EXPAND ',
+            getFieldNamesByType('any').map((name) => `${name} `)
+          );
           await forkExpectSuggestions('FROM a | FORK (MV_EXPAND integerField ', ['| ', '\n']);
         });
 

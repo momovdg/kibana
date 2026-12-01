@@ -35,21 +35,16 @@ const getFollowUps = (canListMore: boolean): ISuggestionItem[] =>
  * open again. In a list, the columns already listed are left out where each is listed once.
  */
 export const offerColumns = async (
-  { list, unique }: ColumnSlot,
+  { list, unique, types }: ColumnSlot,
   listed: string[],
   { callbacks, typed }: OfferContext
 ): Promise<ISuggestionItem[]> => {
-  if (!list) {
-    return (
-      (await callbacks?.getByType?.('any', undefined, {
-        advanceCursor: true,
-        openSuggestions: true,
-      })) ?? []
-    );
-  }
+  const used = list && unique ? [...listed, typed].filter(Boolean).map(unquoted) : [];
+  const columns = (await callbacks?.getByType?.(types ? [...types] : 'any', used)) ?? [];
 
-  const used = unique ? [...listed, typed].filter(Boolean).map(unquoted) : [];
-  const columns = (await callbacks?.getByType?.('any', used)) ?? [];
+  if (!list) {
+    return columns.map((column) => withAutoSuggest({ ...column, text: `${column.text} ` }));
+  }
 
   return [...getFollowUps(columns.length > 0), ...columns.map((column) => withAutoSuggest(column))];
 };

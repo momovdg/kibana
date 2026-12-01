@@ -10,7 +10,7 @@
 import { matchSpec } from './match';
 import type { SpecToken } from './tokens';
 import { Location } from '../registry/types';
-import { keyword, listOf, optional, slot, type CommandSpec } from './types';
+import { keyword, listOf, optional, slot, symbol, type CommandSpec } from './types';
 
 /** The tokens of a text, split at spaces: enough to say where each one starts and ends. */
 const tokensOf = (text: string): SpecToken[] =>
@@ -124,6 +124,32 @@ describe('matchSpec', () => {
 
     it('offers nothing where something else is written in its place', () => {
       expect(matchSpec(withKeyword, tokensOf('bytes')).isInvalid).toBe(true);
+    });
+  });
+
+  describe('a symbol', () => {
+    const name = slot('newName');
+    const assigned: CommandSpec = [name, symbol('='), column];
+
+    it('is expected after what comes before it', () => {
+      expect(matchSpec(assigned, tokensOf('prefix')).expected).toEqual([
+        { kind: 'symbol', text: '=' },
+      ]);
+    });
+
+    it('ends the value it is written against', () => {
+      const tokens = [
+        { text: 'prefix', start: 0, end: 6 },
+        { text: '=', start: 6, end: 7 },
+      ];
+
+      expect(matchSpec(assigned, tokens).expected).toEqual([
+        { kind: 'slot', slot: column, listed: [] },
+      ]);
+    });
+
+    it('offers nothing where it is written in the place of a value', () => {
+      expect(matchSpec(assigned, tokensOf('=')).isInvalid).toBe(true);
     });
   });
 });
