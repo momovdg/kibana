@@ -59,7 +59,7 @@ describe('DISSECT Autocomplete', () => {
     );
 
     await dissectExpectSuggestions(
-      'from a | DISSECT key/',
+      'from a | DISSECT key',
       expectedStringFields.map((fieldName) => `${fieldName} `),
       mockCallbacks,
       contextWithoutControls
@@ -72,12 +72,7 @@ describe('DISSECT Autocomplete', () => {
   });
 
   it('suggests an append separator or pipe after a pattern', async () => {
-    dissectExpectSuggestions(`from a | DISSECT keywordField ${constantPattern} /`, [
-      'APPEND_SEPARATOR = ',
-      '| ',
-      '\n',
-    ]);
-    dissectExpectSuggestions(`from a | DISSECT keywordField ${constantPattern} /`, [
+    await dissectExpectSuggestions(`from a | DISSECT keywordField ${constantPattern}`, [
       'APPEND_SEPARATOR = ',
       '| ',
       '\n',
@@ -93,7 +88,7 @@ describe('DISSECT Autocomplete', () => {
 
   it('suggests a pipe after an append separator', async () => {
     await dissectExpectSuggestions(
-      `from a | DISSECT keywordField ${constantPattern} append_separator = ":" /`,
+      `from a | DISSECT keywordField ${constantPattern} append_separator = ":" `,
       ['| ', '\n']
     );
   });

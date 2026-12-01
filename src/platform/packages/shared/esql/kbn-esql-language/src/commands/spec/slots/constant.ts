@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { ControlTriggerSource, ESQLVariableType } from '@kbn/esql-types';
+import { ControlTriggerSource, type ESQLVariableType } from '@kbn/esql-types';
 import { getControlSuggestionIfSupported } from '../../definitions/utils/autocomplete/helpers';
 import { buildConstantsDefinitions } from '../../definitions/utils/literals';
 import { buildAddValuePlaceholder } from '../../registry/complete_items';
@@ -17,10 +17,10 @@ import type { OfferContext } from '../offer';
 import type { ConstantSlot } from '../types';
 
 /** A control for the value, where the editor can make one, and the controls that exist. */
-const offerControls = ({ context }: OfferContext): ISuggestionItem[] =>
+const offerControls = (type: ESQLVariableType, { context }: OfferContext): ISuggestionItem[] =>
   getControlSuggestionIfSupported(
     Boolean(context?.supportsControls),
-    ESQLVariableType.VALUES,
+    type,
     ControlTriggerSource.SMART_SUGGESTION,
     context?.variables
   );
@@ -30,24 +30,17 @@ const offerControls = ({ context }: OfferContext): ISuggestionItem[] =>
  * controls. In a list, the values for an item after the first can differ.
  */
 export const offerConstants = (
-  {
-    suggestedValues = [],
-    suggestedNextValues = suggestedValues,
-    detail = '',
-    placeholders = [],
-    controls = false,
-  }: ConstantSlot,
+  { suggestedValues = [], detail = '', placeholders = [], control, list }: ConstantSlot,
   listed: string[],
   context: OfferContext
 ): ISuggestionItem[] => {
-  const values = listed.length ? suggestedNextValues : suggestedValues;
-  const { followsWord } = context;
+  const values = (listed.length && list?.suggestedNextValues) || suggestedValues;
 
   return [
     ...buildConstantsDefinitions([...values], detail).map((item) =>
-      format(item, 'value', { followsWord })
+      format(item, 'value', context.cursor.position)
     ),
     ...placeholders.map((placeholder) => buildAddValuePlaceholder(placeholder)),
-    ...(controls ? offerControls(context) : []),
+    ...(control ? offerControls(control, context) : []),
   ];
 };

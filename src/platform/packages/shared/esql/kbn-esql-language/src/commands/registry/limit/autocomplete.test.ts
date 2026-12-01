@@ -64,7 +64,7 @@ describe('LIMIT Autocomplete', () => {
 
   describe('LIMIT <number>', () => {
     test('suggests numbers', async () => {
-      await limitExpectSuggestions('from a | limit /', limitValueTexts);
+      await limitExpectSuggestions('from a | limit ', limitValueTexts);
     });
 
     test('suggests numbers when value is still missing', async () => {

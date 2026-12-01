@@ -10,6 +10,7 @@
 import { ReplacementRangeStrategyKind } from '../../language/autocomplete/utils/prefix_range';
 import { withAutoSuggest } from '../definitions/utils/autocomplete/helpers';
 import type { ISuggestionItem } from '../registry/types';
+import type { CursorPosition } from './cursor';
 
 /*
  * How what the editor inserts is spaced, so that a query reads the same whatever command is
@@ -46,32 +47,25 @@ export type Inserted = keyof typeof SPACING;
 export const write = (text: string, kind: Inserted): string =>
   SPACING[kind].after ? `${text} ` : text;
 
-interface FormatOptions {
-  /**
-   * The item comes right against a word that is still at the cursor, as what follows a column
-   * that is typed in full. Without it, the cursor is after a space.
-   */
-  followsWord?: boolean;
-}
-
 /**
  * An item as the editor inserts it: spaced by the rule of its kind, whatever spacing it came
- * with, and the suggestions open again after it.
+ * with, and the suggestions open again after it. Right against something written, what has a
+ * space before it starts with one; after a space, what sticks to the word before it takes the
+ * place of that space.
  */
 export const format = (
   item: ISuggestionItem,
   kind: Inserted,
-  { followsWord = false }: FormatOptions = {}
+  position: CursorPosition = 'at_start'
 ): ISuggestionItem => {
   const { before } = SPACING[kind];
   const text = write(item.text.trim(), kind);
 
   return withAutoSuggest({
     ...item,
-    text: before && followsWord ? ` ${text}` : text,
-    // What sticks to the word before it takes the place of the space the cursor is after.
+    text: before && position === 'after_written' ? ` ${text}` : text,
     ...(!before &&
-      !followsWord && {
+      position === 'at_start' && {
         replacementRangeStrategy: { kind: ReplacementRangeStrategyKind.TRAILING_WHITESPACE },
       }),
   });

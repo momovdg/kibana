@@ -7,29 +7,24 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import type { SpecToken } from './cursor';
 import { readNodes } from './read_nodes';
 import { isAtCursor, type Expected, type Reading, type WrittenValue } from './reading';
-import type { SpecToken } from './tokens';
-import type { CommandSpec, SpecNode } from './types';
-
-/** Where the cursor is in the spec of a command. */
-export interface SpecPosition {
-  /** What can come at the cursor, in the order of the spec. */
-  expected: Expected[];
-  /** The text does not follow the spec: nothing is offered. */
-  isInvalid: boolean;
-}
+import type { CommandSpec, SlotNode, SpecNode } from './types';
 
 interface MatchOptions {
+  /** The word being typed at the cursor, which is not one of the tokens. */
+  word?: SpecToken;
   /** Something is written that the lexer made no token of. */
   hasUnreadText?: boolean;
   /** Whether a written value can be what its slot takes. It tells two readings apart. */
   fits?: (value: WrittenValue) => boolean;
 }
 
-const INVALID: SpecPosition = { expected: [], isInvalid: true };
-
-const fixedOf = (nodes: readonly SpecNode[]): string[] =>
+/** The keywords, words and symbols of a spec, by kind. */
+const fixedOf = (
+  nodes: readonly SpecNode[]
+): Array<{ kind: 'keyword' | 'word' | 'symbol'; text: string }> =>
   nodes.flatMap((node) => {
     switch (node.kind) {
       case 'slot':
@@ -38,7 +33,7 @@ const fixedOf = (nodes: readonly SpecNode[]): string[] =>
       case 'word':
       case 'symbol':
         // Each word of a keyword of several words.
-        return node.text.split(' ');
+        return node.text.split(' ').map((text) => ({ kind: node.kind, text }));
       case 'optional':
       case 'repeat':
         return fixedOf(node.nodes);
@@ -54,8 +49,20 @@ const isExpression = (expected: Expected): boolean =>
 const followsSpec = (reading: Reading): boolean =>
   reading.outcome === 'cursor' || (reading.outcome === 'written' && isAtCursor(reading));
 
-const expectedOf = ({ outcome, expected }: Reading): Expected[] =>
-  outcome === 'written' ? [...expected, { kind: 'end' }] : expected;
+/** Each way the tokens can be read by the spec. */
+const read = (spec: CommandSpec, tokens: SpecToken[]): Reading[] => {
+  const fixed = fixedOf(spec);
+
+  return readNodes(spec, {
+    tokens,
+    fixed: new Set(fixed.map(({ text }) => text)),
+    names: new Set(fixed.filter(({ kind }) => kind === 'word').map(({ text }) => text)),
+    index: 0,
+    outcome: 'written',
+    expected: [],
+    written: [],
+  }).filter(followsSpec);
+};
 
 const withoutDuplicates = (expected: Expected[]): Expected[] => {
   const seen = new Set<string>();
@@ -67,40 +74,72 @@ const withoutDuplicates = (expected: Expected[]): Expected[] => {
   });
 };
 
+const expectedBy = (readings: Reading[]): Expected[] =>
+  withoutDuplicates(
+    readings.flatMap(({ outcome, expected }) =>
+      outcome === 'written' ? [...expected, { kind: 'end' } as const] : expected
+    )
+  );
+
+/** What the readings that end with a value of the slot expect: what can follow that value. */
+const expectedAfter = (slot: SlotNode, readings: Reading[]): Expected[] =>
+  expectedBy(
+    readings.filter(({ written, tokens }) => {
+      const last = written[written.length - 1];
+
+      return last?.slot === slot && last.end === tokens.length;
+    })
+  );
+
 /**
- * Finds where the end of the tokens is in the spec of a command: what can come next there.
- * The tokens are what is written of the command after its name, up to the cursor.
+ * What can come at the cursor by the spec of a command, given the tokens written after its
+ * name. Nothing where the text does not follow the spec.
  *
- * Where the text can be read in several ways, the readings whose values fit their slots are
- * the ones kept, and all of them where none does. Where an expression reaches the cursor, what
- * the spec has after it is kept with it, for the code that knows whether it is whole. Where something is written that the lexer
- * made no token of, only an expression can go on: it reads the text itself.
+ * Where the value the text ends with can be read in several ways, the readings in which it
+ * fits its slot are the ones kept, and all of them where it fits none. While a word is typed
+ * every reading is kept: the editor filters by the word.
+ *
+ * A slot comes with what can follow it. `then`: where an expression reaches the cursor, what
+ * the spec has after it, for the code that knows whether it is whole. `afterWord`: what the
+ * spec has after the word being typed, read as a value of the slot.
+ *
+ * Where something is written that the lexer made no token of, only an expression can go on:
+ * it reads the text itself.
  */
 export const matchSpec = (
   spec: CommandSpec,
   tokens: SpecToken[],
-  { hasUnreadText = false, fits = () => true }: MatchOptions = {}
-): SpecPosition => {
-  const start: Reading = {
-    tokens,
-    fixed: new Set(fixedOf(spec)),
-    index: 0,
-    outcome: 'written',
-    expected: [],
-    written: [],
+  { word, hasUnreadText = false, fits = () => true }: MatchOptions = {}
+): Expected[] => {
+  // Only a value the text ends with can be read in several ways: what is written after a
+  // value tells what it is.
+  const fitting = (readings: Reading[]): Reading[] => {
+    const kept = readings.filter((reading) => {
+      const last = reading.written[reading.written.length - 1];
+
+      return !last || last.end < reading.tokens.length || fits(last);
+    });
+
+    return kept.length ? kept : readings;
   };
-  const readings = readNodes(spec, start).filter(followsSpec);
-  const sure = readings.filter(({ pending }) => !pending);
-  const fitting = sure.filter(({ written }) => written.every(fits));
-  // What can come after an expression that reaches the cursor, once it is whole.
-  const then = withoutDuplicates(readings.filter(({ pending }) => pending).flatMap(expectedOf));
-  const expected = withoutDuplicates((fitting.length ? fitting : sure).flatMap(expectedOf)).map(
-    (item) => (then.length && isExpression(item) ? { ...item, then } : item)
-  );
+  const readings = read(spec, tokens);
+  const pending = readings.filter((reading) => reading.pending);
+  const sure = readings.filter((reading) => !reading.pending);
+  const withWord = word ? fitting(read(spec, [...tokens, word])) : [];
+  const expected = expectedBy(word ? sure : fitting(sure)).map((item) => {
+    if (item.kind !== 'slot') {
+      return item;
+    }
 
-  if (!expected.length || (hasUnreadText && !expected.some(isExpression))) {
-    return INVALID;
-  }
+    const then = expectedAfter(item.slot, pending);
+    const afterWord = expectedAfter(item.slot, withWord);
 
-  return { expected, isInvalid: false };
+    return {
+      ...item,
+      ...(then.length ? { then } : {}),
+      ...(afterWord.length ? { afterWord } : {}),
+    };
+  });
+
+  return hasUnreadText && !expected.some(isExpression) ? [] : expected;
 };

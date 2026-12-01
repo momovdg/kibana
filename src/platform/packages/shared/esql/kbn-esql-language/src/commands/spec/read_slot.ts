@@ -7,8 +7,16 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { expecting, invalid, isAtCursor, nextToken, type Reading } from './reading';
-import type { SpecToken } from './tokens';
+import { depthOf, type SpecToken } from './cursor';
+import {
+  expecting,
+  invalid,
+  isAtCursor,
+  listedFor,
+  nextToken,
+  withValue,
+  type Reading,
+} from './reading';
 import type { SlotNode } from './types';
 
 const SEPARATOR = ',';
@@ -17,8 +25,9 @@ export const isSeparator = (token: SpecToken | undefined): boolean => token?.tex
 
 const isFixed = ({ text }: SpecToken, { fixed }: Reading): boolean => fixed.has(text.toUpperCase());
 
-/** Whether a slot takes several values, separated by commas. */
-const isList = (slot: SlotNode): boolean => 'list' in slot && slot.list === true;
+/** What ends a value: the comma, and a keyword or a symbol of the spec. */
+const endsValue = (token: SpecToken, reading: Reading): boolean =>
+  isSeparator(token) || isFixed(token, reading);
 
 /** The index after a value: its first token and the tokens written right against it. */
 const endOfValue = (reading: Reading): number => {
@@ -28,8 +37,7 @@ const endOfValue = (reading: Reading): number => {
   while (
     index < tokens.length &&
     tokens[index].start === tokens[index - 1].end &&
-    !isSeparator(tokens[index]) &&
-    !isFixed(tokens[index], reading)
+    !endsValue(tokens[index], reading)
   ) {
     index++;
   }
@@ -37,86 +45,83 @@ const endOfValue = (reading: Reading): number => {
   return index;
 };
 
-/** One value of a slot, or for a list one more value of it after those already listed. */
-const readValue = (slot: SlotNode, listed: string[], reading: Reading): Reading => {
+/**
+ * Whether a token can start the value of a slot. A comma cannot, nor a keyword or a symbol of
+ * the spec. A word of the spec that the grammar reads as a name can be a name: a column, or a
+ * new name.
+ */
+const canStartValue = (token: SpecToken, slot: SlotNode, reading: Reading): boolean =>
+  !endsValue(token, reading) ||
+  (slot.role !== 'constant' && reading.names.has(token.text.toUpperCase()));
+
+/** The value of a slot. */
+const readValue = (slot: SlotNode, reading: Reading): Reading => {
   const token = nextToken(reading);
 
   if (!token) {
-    return expecting(reading, { kind: 'slot', slot, listed, followedBy: reading.followedBy });
+    return expecting(reading, {
+      kind: 'slot',
+      slot,
+      listed: listedFor(slot, reading),
+      followedBy: reading.followedBy,
+    });
   }
-  if (isSeparator(token) || isFixed(token, reading)) {
+
+  if (!canStartValue(token, slot, reading)) {
     return invalid(reading);
   }
 
   const end = endOfValue(reading);
-  const text = reading.tokens
-    .slice(reading.index, end)
-    .map((part) => part.text)
-    .join('');
-  const read = { ...reading, index: end, written: [...reading.written, { slot, text }] };
+  // A new name is a name for the grammar too: not a word of the language, nor a bracket.
+  const isNoName =
+    slot.role === 'newName' &&
+    reading.tokens.slice(reading.index, end).some(({ isName }) => isName === false);
 
-  if (isList(slot) && isSeparator(read.tokens[end])) {
-    return readValue(slot, [...listed, text], { ...read, index: end + 1 });
-  }
-
-  // A list can go on after any of its items.
-  return isList(slot) && isAtCursor(read)
-    ? expecting(read, { kind: 'separator' }, 'written')
-    : read;
+  return isNoName ? invalid(reading) : withValue(reading, slot, end);
 };
 
-const BRACKETS: Record<string, number> = { '(': 1, '[': 1, '{': 1, ')': -1, ']': -1, '}': -1 };
-
-/**
- * The index where an expression ends: the first part of the spec written after it, outside
- * its brackets. A keyword of the spec ends it, and so does a comma where it is repeated.
- */
+/** The index where an expression ends: the first thing that ends a value outside its brackets. */
 const endOfExpression = (reading: Reading): number => {
   const { tokens } = reading;
   let depth = 0;
 
   for (let index = reading.index; index < tokens.length; index++) {
-    const token = tokens[index];
-    const endsIt = isFixed(token, reading) || (reading.inRepeat === true && isSeparator(token));
-
-    if (depth === 0 && endsIt) {
+    if (depth === 0 && endsValue(tokens[index], reading)) {
       return index;
     }
 
-    depth += BRACKETS[token.text] ?? 0;
+    depth += depthOf(tokens[index]);
   }
 
   return tokens.length;
 };
 
 /**
- * An expression is read by the code that offers it. A list of them has the rest of the
- * command. One on its own ends where the spec goes on; where it reaches the cursor it can go
- * on there, and what follows it can come too once it is whole, which only that code can tell:
- * what is being typed at the cursor is a part of it that is not read here.
+ * An expression is read by the code that offers it: it ends where the spec goes on. Where it
+ * reaches the cursor it can go on there, and what follows it can come too once it is whole,
+ * which only that code can tell: so there is a second reading, of what follows it.
  */
 const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
-  const atCursor = expecting(reading, {
-    kind: 'slot',
-    slot,
-    listed: [],
-    after: reading.keyword,
-    start: nextToken(reading)?.start,
-  });
-
-  if (isList(slot)) {
-    return [atCursor];
-  }
-
   const end = endOfExpression(reading);
 
   if (end < reading.tokens.length) {
-    return [end === reading.index ? invalid(reading) : { ...reading, index: end }];
+    return [end === reading.index ? invalid(reading) : withValue(reading, slot, end)];
   }
 
-  return [atCursor, { ...reading, index: end, pending: true }];
+  const atCursor = expecting(reading, {
+    kind: 'slot',
+    slot,
+    listed: listedFor(slot, reading),
+    precededBy: reading.precededBy,
+    start: nextToken(reading)?.start,
+  });
+
+  // Nothing of it is written: it is not whole.
+  return isAtCursor(reading)
+    ? [atCursor]
+    : [atCursor, { ...withValue(reading, slot, end), pending: true }];
 };
 
-/** A slot each way it can be read: one value, or for a list one value after each comma. */
+/** A slot, each way it can be read. */
 export const readSlot = (slot: SlotNode, reading: Reading): Reading[] =>
-  slot.role === 'expression' ? readExpression(slot, reading) : [readValue(slot, [], reading)];
+  slot.role === 'expression' ? readExpression(slot, reading) : [readValue(slot, reading)];

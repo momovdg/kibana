@@ -34,8 +34,8 @@ describe('the spacing of what the editor inserts', () => {
     ['separator', ',', ', '],
     ['pipe', '|', ' | '],
     ['keyword', 'BY', ' BY '],
-  ])('writes a %s right against a word', (kind, text, expected) => {
-    expect(format(item(text), kind, { followsWord: true }).text).toBe(expected);
+  ])('writes a %s right against something written', (kind, text, expected) => {
+    expect(format(item(text), kind, 'after_written').text).toBe(expected);
   });
 
   it.each<[Inserted, string, string]>([
@@ -43,7 +43,11 @@ describe('the spacing of what the editor inserts', () => {
     ['listed', 'bytes', ' bytes'],
     ['assignment', '=', ' = '],
   ])('writes a %s right against what is written with a space before it', (kind, text, expected) => {
-    expect(format(item(text), kind, { followsWord: true }).text).toBe(expected);
+    expect(format(item(text), kind, 'after_written').text).toBe(expected);
+  });
+
+  it('leaves the space before to the editor while a word is typed: the item takes its place', () => {
+    expect(format(item('BY'), 'keyword', 'in_word').text).toBe('BY ');
   });
 
   it('replaces whatever spacing an item came with', () => {
@@ -56,8 +60,9 @@ describe('the spacing of what the editor inserts', () => {
       kind: 'trailing_whitespace',
     });
     expect(
-      format(item(','), 'separator', { followsWord: true }).replacementRangeStrategy
+      format(item(','), 'separator', 'after_written').replacementRangeStrategy
     ).toBeUndefined();
+    expect(format(item(','), 'separator', 'in_word').replacementRangeStrategy).toBeUndefined();
     expect(format(item('|'), 'pipe').replacementRangeStrategy).toBeUndefined();
   });
 

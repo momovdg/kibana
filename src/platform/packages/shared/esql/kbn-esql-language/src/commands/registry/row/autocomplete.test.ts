@@ -11,6 +11,7 @@ import { autocomplete } from './autocomplete';
 import {
   expectSuggestions,
   getFunctionSignaturesByReturnType,
+  withSpacedKeywords,
 } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
@@ -37,8 +38,20 @@ describe('ROW Autocomplete', () => {
     await rowExpectSuggestions('ROW col0 = ', functions);
   });
 
-  it('suggests a comma and a pipe after a complete expression', async () => {
-    const expected = [', ', '| ', '\n'];
+  it('suggests operators, a comma and a pipe after a complete expression', async () => {
+    const expected = [
+      ', ',
+      '| ',
+      '\n',
+      ...withSpacedKeywords(
+        getFunctionSignaturesByReturnType(
+          Location.ROW,
+          'any',
+          { operators: true, skipAssign: true },
+          ['integer']
+        )
+      ),
+    ];
 
     await rowExpectSuggestions('ROW col0 = 23 ', expected);
     await rowExpectSuggestions('ROW ABS(23) ', expected);

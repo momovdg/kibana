@@ -7,7 +7,14 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { Keyword, OptionalNode, OptionsArgument, SlotNode, SlotRole } from './types';
+import type {
+  Keyword,
+  OptionalNode,
+  OptionsArgument,
+  RepeatNode,
+  SlotNode,
+  SlotRole,
+} from './types';
 
 /*
  * What a spec cannot say, checked by the compiler: a line here stops compiling when the
@@ -37,6 +44,19 @@ describe('the vocabulary of a spec', () => {
       false,
       false,
     ]);
+  });
+
+  it('takes what holds for a list only where the slot is listed', () => {
+    const onASlotOnItsOwn: Accepts<OptionsArgument<'column'>, [{ unique: true }]> = false;
+    const aListSetByHand: Accepts<OptionsArgument<'column'>, [{ list: { unique: true } }]> = false;
+
+    expect([onASlotOnItsOwn, aListSetByHand]).toEqual([false, false]);
+  });
+
+  it('repeats at least one part', () => {
+    const nothingRepeated: Accepts<RepeatNode['nodes'], []> = false;
+
+    expect(nothingRepeated).toBe(false);
   });
 
   it('starts a part that may be left out with a keyword', () => {

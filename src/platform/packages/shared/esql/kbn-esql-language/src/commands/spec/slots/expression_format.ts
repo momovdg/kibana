@@ -9,33 +9,13 @@
 
 import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../../registry/types';
+import type { Cursor } from '../cursor';
 import { format } from '../format';
-
-/** Where the cursor is in an expression, as far as spacing goes. */
-export interface ExpressionCursor {
-  /** In brackets, as the arguments of a function: a comma or the closing bracket follows. */
-  isInBrackets: boolean;
-  /** Right against a word, with no space between. */
-  followsWord: boolean;
-  /**
-   * Right against something that is written whole, as an operator, a comma, a closing bracket
-   * or a closing quote: what comes next is not a part of it.
-   */
-  followsWritten: boolean;
-}
-
-// A word is still being typed. An opening bracket or brace, the `::` of a cast and the dot of
-// a name take what comes next right against them.
-const TAKES_NO_SPACE_AFTER = /[\w`(\[{.:?]$/;
-
-/** Whether what ends at the cursor is written whole, and what comes next stands apart from it. */
-export const isWrittenWhole = (touching: string | undefined): boolean =>
-  touching !== undefined && !TAKES_NO_SPACE_AFTER.test(touching);
 
 // A value that comes with the symbol after it, as `name = `, `"key": ` or `column, `.
 const WITH_ITS_SYMBOL = /[=:,]\s*$/;
 
-const spaceAfter = (item: ISuggestionItem, { isInBrackets }: ExpressionCursor): ISuggestionItem => {
+const spaceAfter = (item: ISuggestionItem, isInBrackets: boolean): ISuggestionItem => {
   if (item.asSnippet || WITH_ITS_SYMBOL.test(item.text)) {
     return item;
   }
@@ -59,17 +39,18 @@ const spaceAfter = (item: ISuggestionItem, { isInBrackets }: ExpressionCursor): 
  */
 export const formatExpressionItem = (
   item: ISuggestionItem,
-  cursor: ExpressionCursor
+  { position, openBrackets }: Pick<Cursor, 'position' | 'openBrackets'>
 ): ISuggestionItem => {
   if (item.category === SuggestionCategory.COMMA) {
-    return format(item, 'separator', { followsWord: cursor.followsWord });
+    return format(item, 'separator', position);
   }
 
-  const spaced = spaceAfter(item, cursor);
+  // In brackets, as the arguments of a function, a comma or the closing bracket follows.
+  const spaced = spaceAfter(item, openBrackets > 0);
   // The new line, and what inserts nothing, have no text to space.
   const hasText = spaced.text.trim().length > 0;
 
-  return cursor.followsWritten && hasText && !spaced.text.startsWith(' ')
+  return position === 'after_written' && hasText && !spaced.text.startsWith(' ')
     ? { ...spaced, text: ` ${spaced.text}` }
     : spaced;
 };

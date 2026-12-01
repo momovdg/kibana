@@ -7,6 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import type { ESQLVariableType } from '@kbn/esql-types';
 import type { SupportedDataType } from '../definitions/types';
 import type { PreferredExpressionType } from '../definitions/utils/autocomplete/expressions/types';
 import type { ConstantPlaceholderType } from '../registry/complete_items';
@@ -17,22 +18,19 @@ import type { Location } from '../registry/types';
  * takes.
  */
 
-/** What a slot can be more than one of. */
-export interface Listable {
-  /** One or more of them, separated by commas. Set with `listOf`. */
-  list?: boolean;
-}
-
 /** A slot that takes a column of the query. */
-export interface ColumnSlot extends Listable {
+export interface ColumnSlot {
   kind: 'slot';
   role: 'column';
-  /** In a list: a column is listed once. */
-  unique?: boolean;
   /** The types a column has to have. Any type where there is none. */
   types?: readonly SupportedDataType[];
-  /** In a list: `*` can stand for every column. */
-  wildcard?: boolean;
+  /** One or more of them, separated by commas, and what holds for the list. Set with `listOf`. */
+  list?: {
+    /** A column is listed once. */
+    unique?: boolean;
+    /** `*` can stand for every column. */
+    wildcard?: boolean;
+  };
 }
 
 /** A slot that takes a name the user gives to something new, written before its `=`. */
@@ -42,19 +40,22 @@ export interface NewNameSlot {
 }
 
 /** A slot that takes a literal value, as a number. */
-export interface ConstantSlot extends Listable {
+export interface ConstantSlot {
   kind: 'slot';
   role: 'constant';
   /** Values the editor proposes, where any value of the kind is valid. */
   suggestedValues?: readonly string[];
-  /** In a list: the values the editor proposes after the first one, where they differ. */
-  suggestedNextValues?: readonly string[];
   /** What the editor says about the proposed values. */
   detail?: string;
   /** Ready-made values the editor proposes to fill in, by kind of value. */
   placeholders?: readonly ConstantPlaceholderType[];
-  /** Whether the editor proposes a control for the value, and the ones that exist. */
-  controls?: boolean;
+  /** The kind of control the editor proposes for the value, with the ones that exist. */
+  control?: ESQLVariableType;
+  /** One or more of them, separated by commas, and what holds for the list. Set with `listOf`. */
+  list?: {
+    /** The values the editor proposes after the first one, where they differ. */
+    suggestedNextValues?: readonly string[];
+  };
 }
 
 export interface IgnoredFunctions {
@@ -63,28 +64,30 @@ export interface IgnoredFunctions {
 }
 
 /**
- * A slot that takes an expression: columns, functions and operators. It goes on to the end
- * of the command, so it is the last thing of a spec.
+ * A slot that takes an expression: columns, functions and operators. It ends where the spec
+ * goes on: at a comma, or at a keyword or a symbol of the spec, outside its brackets.
  */
-export interface ExpressionSlot extends Listable {
+export interface ExpressionSlot {
   kind: 'slot';
   role: 'expression';
   /** Which functions an expression takes here, in the terms of the function definitions. */
   functions: Location;
-  /** In a list: a column on its own is listed once. */
+  /** Where it comes more than once: a column on its own is written once. */
   unique?: boolean;
-  /** The type the expression has to have: the command can end only once it has it. */
+  /** The type the expression has to have: what follows it can come only once it has it. */
   type?: PreferredExpressionType;
   /** Whether a query in brackets can stand where the expression takes a list of values. */
   subqueries?: boolean;
-  /** In a list: each expression can be given a name, as `name = expression`. */
-  named?: boolean;
   /** Functions that are not offered, and for each the functions it is still offered inside. */
   ignoredFunctions?: IgnoredFunctions;
+  /**
+   * The expression computes a value. A column on its own computes nothing, so the editor does
+   * not take it for a whole expression, unless it is given a name: an operator is what the
+   * user is most likely to write next.
+   */
+  computed?: boolean;
   /** False where no column can be read: nothing comes before the command. */
   columns?: false;
-  /** False where the editor does not offer operators after a value. */
-  operators?: false;
 }
 
 /**
@@ -98,3 +101,6 @@ export type SlotNode = ColumnSlot | NewNameSlot | ConstantSlot | ExpressionSlot;
 export type SlotRole = SlotNode['role'];
 
 export type SlotOf<Role extends SlotRole> = Extract<SlotNode, { role: Role }>;
+
+/** A slot that there can be one or more of, separated by commas. */
+export type ListableSlot = Extract<SlotNode, { list?: object }>;

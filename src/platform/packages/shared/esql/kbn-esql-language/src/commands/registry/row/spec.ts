@@ -7,18 +7,10 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { listOf, slot, type CommandSpec } from '../../spec/types';
+import { named, repeat, slot, type CommandSpec } from '../../spec/types';
 import { Location } from '../types';
 
-/** `ROW column1 = value1[, ..., columnN = valueN]` */
+/** `ROW [column1 =] value1[, ..., [columnN =] valueN]` */
 export const rowSpec: CommandSpec = [
-  listOf(
-    slot('expression', {
-      functions: Location.ROW,
-      named: true,
-      type: 'any',
-      columns: false,
-      operators: false,
-    })
-  ),
+  repeat(named(slot('expression', { functions: Location.ROW, type: 'any', columns: false }))),
 ];

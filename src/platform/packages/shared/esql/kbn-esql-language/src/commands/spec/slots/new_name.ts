@@ -19,16 +19,18 @@ import type { SymbolText } from '../types';
  */
 export const offerNewName = (
   followedBy: SymbolText | undefined,
-  { callbacks, followsWord }: OfferContext
+  { callbacks, cursor }: OfferContext
 ): ISuggestionItem[] => {
   if (followedBy !== '=') {
     return [];
   }
 
   const name = callbacks?.getSuggestedUserDefinedColumnName?.() || '';
-  const item = format({ ...getNewUserDefinedColumnSuggestion(name), text: name }, 'value', {
-    followsWord,
-  });
+  const item = format(
+    { ...getNewUserDefinedColumnSuggestion(name), text: name },
+    'value',
+    cursor.position
+  );
 
   return [{ ...item, text: item.text + write(followedBy, 'assignment') }];
 };

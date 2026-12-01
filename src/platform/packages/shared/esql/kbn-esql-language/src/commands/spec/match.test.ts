@@ -8,26 +8,28 @@
  */
 
 import { matchSpec } from './match';
-import type { SpecToken } from './tokens';
+import type { SpecToken } from './cursor';
 import { Location } from '../registry/types';
 import {
   choice,
   keyword,
   listOf,
+  named,
   optional,
   optionalOneOf,
   repeat,
   slot,
   symbol,
+  word,
   type CommandSpec,
 } from './types';
 
 /** The tokens of a text, split at spaces: enough to say where each one starts and ends. */
 const tokensOf = (text: string): SpecToken[] =>
-  [...text.matchAll(/\S+/g)].map(({ 0: word, index = 0 }) => ({
-    text: word,
+  [...text.matchAll(/\S+/g)].map(({ 0: part, index = 0 }) => ({
+    text: part,
     start: index,
-    end: index + word.length,
+    end: index + part.length,
   }));
 
 const column = slot('column');
@@ -35,26 +37,20 @@ const spec: CommandSpec = [column];
 
 describe('matchSpec', () => {
   it('expects the first slot where nothing is written', () => {
-    expect(matchSpec(spec, [])).toEqual({
-      expected: [{ kind: 'slot', slot: column, listed: [] }],
-      isInvalid: false,
-    });
+    expect(matchSpec(spec, [])).toEqual([{ kind: 'slot', slot: column, listed: [] }]);
   });
 
   it('offers nothing where something is written that the lexer made no token of', () => {
-    expect(matchSpec(spec, [], { hasUnreadText: true }).isInvalid).toBe(true);
+    expect(matchSpec(spec, [], { hasUnreadText: true })).toEqual([]);
   });
 
   it('expects the end of a command that has nothing after its name', () => {
-    expect(matchSpec([], [])).toEqual({ expected: [{ kind: 'end' }], isInvalid: false });
-    expect(matchSpec([], tokensOf('bytes')).isInvalid).toBe(true);
+    expect(matchSpec([], [])).toEqual([{ kind: 'end' }]);
+    expect(matchSpec([], tokensOf('bytes'))).toEqual([]);
   });
 
   it('expects the end of the command once every slot is written', () => {
-    expect(matchSpec(spec, tokensOf('bytes'))).toEqual({
-      expected: [{ kind: 'end' }],
-      isInvalid: false,
-    });
+    expect(matchSpec(spec, tokensOf('bytes'))).toEqual([{ kind: 'end' }]);
   });
 
   it('reads the tokens written against each other as one value', () => {
@@ -64,14 +60,11 @@ describe('matchSpec', () => {
       { text: 'name', start: 5, end: 9 },
     ];
 
-    expect(matchSpec(spec, dotted).expected).toEqual([{ kind: 'end' }]);
+    expect(matchSpec(spec, dotted)).toEqual([{ kind: 'end' }]);
   });
 
   it('offers nothing where more is written than the spec has', () => {
-    expect(matchSpec(spec, tokensOf('bytes extension'))).toEqual({
-      expected: [],
-      isInvalid: true,
-    });
+    expect(matchSpec(spec, tokensOf('bytes extension'))).toEqual([]);
   });
 
   describe('a list', () => {
@@ -79,53 +72,59 @@ describe('matchSpec', () => {
     const list: CommandSpec = [columns];
 
     it('expects an item after a comma, with what is listed before it', () => {
-      expect(matchSpec(list, tokensOf('bytes , extension ,')).expected).toEqual([
+      expect(matchSpec(list, tokensOf('bytes , extension ,'))).toEqual([
         { kind: 'slot', slot: columns, listed: ['bytes', 'extension'] },
       ]);
     });
 
     it('expects the comma or the end of the command after an item', () => {
-      expect(matchSpec(list, tokensOf('bytes , extension')).expected).toEqual([
+      expect(matchSpec(list, tokensOf('bytes , extension'))).toEqual([
         { kind: 'separator' },
         { kind: 'end' },
       ]);
     });
 
     it('offers nothing where an item is missing between two commas', () => {
-      expect(matchSpec(list, tokensOf('bytes , ,')).isInvalid).toBe(true);
+      expect(matchSpec(list, tokensOf('bytes , ,'))).toEqual([]);
     });
   });
 
   describe('a part that may be left out', () => {
     const constant = slot('constant');
-    const expressions = listOf(slot('expression', { functions: Location.SORT }));
-    const withOptional: CommandSpec = [constant, optional(keyword('BY'), expressions)];
+    const expressions = slot('expression', { functions: Location.SORT });
+    const withOptional: CommandSpec = [constant, optional(keyword('BY'), repeat(expressions))];
 
     it('expects its keyword or the end of the command where it can start', () => {
-      expect(matchSpec(withOptional, tokensOf('10')).expected).toEqual([
+      expect(matchSpec(withOptional, tokensOf('10'))).toEqual([
         { kind: 'keyword', text: 'BY' },
         { kind: 'end' },
       ]);
     });
 
     it('reads its keyword in any case', () => {
-      expect(matchSpec(withOptional, tokensOf('10 by')).expected).toEqual([
-        { kind: 'slot', slot: expressions, listed: [], after: 'BY' },
+      expect(matchSpec(withOptional, tokensOf('10 by'))).toEqual([
+        { kind: 'slot', slot: expressions, listed: [] },
       ]);
     });
 
-    it('leaves the rest of the command to an expression', () => {
-      expect(matchSpec(withOptional, tokensOf('10 BY bytes + 1 , extension')).expected).toEqual([
-        { kind: 'slot', slot: expressions, listed: [], after: 'BY', start: 6 },
+    it('reads each expression after it up to its comma', () => {
+      expect(matchSpec(withOptional, tokensOf('10 BY bytes + 1 , extension'))).toEqual([
+        {
+          kind: 'slot',
+          slot: expressions,
+          listed: ['bytes+1'],
+          start: 18,
+          then: [{ kind: 'separator' }, { kind: 'end' }],
+        },
       ]);
     });
 
     it('offers nothing where something else is written in its place', () => {
-      expect(matchSpec(withOptional, tokensOf('10 20')).isInvalid).toBe(true);
+      expect(matchSpec(withOptional, tokensOf('10 20'))).toEqual([]);
     });
 
     it('offers nothing where its keyword is written in the place of a value', () => {
-      expect(matchSpec(withOptional, tokensOf('by')).isInvalid).toBe(true);
+      expect(matchSpec(withOptional, tokensOf('by'))).toEqual([]);
     });
   });
 
@@ -133,11 +132,11 @@ describe('matchSpec', () => {
     const withKeyword: CommandSpec = [keyword('BY'), column];
 
     it('is expected where it has to be written', () => {
-      expect(matchSpec(withKeyword, []).expected).toEqual([{ kind: 'keyword', text: 'BY' }]);
+      expect(matchSpec(withKeyword, [])).toEqual([{ kind: 'keyword', text: 'BY' }]);
     });
 
     it('offers nothing where something else is written in its place', () => {
-      expect(matchSpec(withKeyword, tokensOf('bytes')).isInvalid).toBe(true);
+      expect(matchSpec(withKeyword, tokensOf('bytes'))).toEqual([]);
     });
   });
 
@@ -146,9 +145,7 @@ describe('matchSpec', () => {
     const assigned: CommandSpec = [name, symbol('='), column];
 
     it('is expected after what comes before it', () => {
-      expect(matchSpec(assigned, tokensOf('prefix')).expected).toEqual([
-        { kind: 'symbol', text: '=' },
-      ]);
+      expect(matchSpec(assigned, tokensOf('prefix'))).toEqual([{ kind: 'symbol', text: '=' }]);
     });
 
     it('ends the value it is written against', () => {
@@ -157,13 +154,11 @@ describe('matchSpec', () => {
         { text: '=', start: 6, end: 7 },
       ];
 
-      expect(matchSpec(assigned, tokens).expected).toEqual([
-        { kind: 'slot', slot: column, listed: [] },
-      ]);
+      expect(matchSpec(assigned, tokens)).toEqual([{ kind: 'slot', slot: column, listed: [] }]);
     });
 
     it('offers nothing where it is written in the place of a value', () => {
-      expect(matchSpec(assigned, tokensOf('=')).isInvalid).toBe(true);
+      expect(matchSpec(assigned, tokensOf('='))).toEqual([]);
     });
   });
 
@@ -173,12 +168,12 @@ describe('matchSpec', () => {
       repeat(choice([column, keyword('AS'), name], [name, symbol('='), column])),
     ];
     const kinds = (text: string, options?: Parameters<typeof matchSpec>[2]) =>
-      matchSpec(pairs, tokensOf(text), options).expected.map((expected) =>
+      matchSpec(pairs, tokensOf(text), options).map((expected) =>
         expected.kind === 'slot' ? expected.slot.role : expected.kind
       );
 
     it('expects what starts any of the forms', () => {
-      expect(matchSpec(pairs, []).expected).toEqual([
+      expect(matchSpec(pairs, [])).toEqual([
         { kind: 'slot', slot: column, listed: [] },
         { kind: 'slot', slot: name, listed: [], followedBy: '=' },
       ]);
@@ -213,7 +208,7 @@ describe('matchSpec', () => {
     });
 
     it('offers nothing where an item is not finished before a comma', () => {
-      expect(matchSpec(pairs, tokensOf('bytes AS ,')).isInvalid).toBe(true);
+      expect(matchSpec(pairs, tokensOf('bytes AS ,'))).toEqual([]);
     });
   });
 
@@ -230,13 +225,13 @@ describe('matchSpec', () => {
     // order is not that of the spec, and it is not what orders the suggestions.
     const texts = (text: string) =>
       matchSpec(ordered, tokensOf(text))
-        .expected.map((expected) =>
+        .map((expected) =>
           expected.kind === 'keyword' ? (expected.rest ?? expected.text) : expected.kind
         )
         .sort();
 
     it('goes on at the cursor, with what the spec has after it for when it is whole', () => {
-      const [expected] = matchSpec(ordered, tokensOf('bytes + 1')).expected;
+      const [expected] = matchSpec(ordered, tokensOf('bytes + 1'));
 
       expect(expected).toMatchObject({ kind: 'slot', slot: expression, start: 0 });
       expect(
@@ -264,8 +259,133 @@ describe('matchSpec', () => {
     });
 
     it('offers nothing where a keyword comes with no expression before it', () => {
-      expect(matchSpec(ordered, tokensOf('ASC')).isInvalid).toBe(true);
-      expect(matchSpec(ordered, tokensOf('bytes ASC DESC')).isInvalid).toBe(true);
+      expect(matchSpec(ordered, tokensOf('ASC'))).toEqual([]);
+      expect(matchSpec(ordered, tokensOf('bytes ASC DESC'))).toEqual([]);
+    });
+  });
+
+  describe('a part that can be given a name', () => {
+    const expression = slot('expression', { functions: Location.EVAL });
+    const fields: CommandSpec = [repeat(named(expression))];
+    const exists = (name: string) => name === 'bytes';
+    const fits = ({ slot: { role }, text }: { slot: { role: string }; text: string }) =>
+      role === 'newName' ? !exists(text) : true;
+    const kinds = (text: string) =>
+      matchSpec(fields, tokensOf(text), { fits }).map((expected) =>
+        expected.kind === 'slot' ? expected.slot.role : expected.kind
+      );
+
+    it('starts with the name or with the expression', () => {
+      expect(kinds('')).toEqual(['newName', 'expression']);
+    });
+
+    it('says of the expression whether a name is given to it', () => {
+      const [, unnamed] = matchSpec(fields, [], { fits });
+      const [given] = matchSpec(fields, tokensOf('total ='), { fits });
+
+      expect(unnamed.kind === 'slot' && unnamed.precededBy).toBeUndefined();
+      expect(given).toMatchObject({ slot: expression, precededBy: '=' });
+    });
+
+    it('takes the expression after the name and its symbol', () => {
+      expect(kinds('total =')).toEqual(['expression']);
+      expect(kinds('bytes =')).toEqual(['expression']);
+    });
+
+    it('reads a word that fits no name as the expression', () => {
+      expect(kinds('bytes')).toEqual(['expression']);
+      expect(kinds('total')).toEqual(['symbol', 'expression']);
+    });
+
+    it('reads as a name only what the grammar reads as one', () => {
+      const [not, ...rest] = tokensOf('NOT');
+
+      expect(
+        matchSpec(fields, [{ ...not, isName: false }, ...rest], { fits }).map(({ kind }) => kind)
+      ).toEqual(['slot']);
+    });
+
+    it('judges only the value the text ends with: what follows a value tells what it is', () => {
+      expect(kinds('bytes = 1 , total')).toEqual(['symbol', 'expression']);
+      expect(kinds('bytes = 1 , bytes')).toEqual(['expression']);
+    });
+
+    it('starts again after a comma, with the expressions written so far', () => {
+      const [, next] = matchSpec(fields, tokensOf('total = bytes , bytes + 1 ,'), { fits });
+
+      expect(next).toMatchObject({ kind: 'slot', slot: expression, listed: ['bytes', 'bytes+1'] });
+    });
+  });
+
+  describe('a word being typed', () => {
+    const columns = listOf(column);
+    const typed = (text: string, start: number): SpecToken => ({
+      text,
+      start,
+      end: start + text.length,
+    });
+
+    it('comes with what the spec has after it, read as a value of the slot', () => {
+      expect(matchSpec([columns], tokensOf('bytes ,'), { word: typed('ext', 8) })).toEqual([
+        {
+          kind: 'slot',
+          slot: columns,
+          listed: ['bytes'],
+          afterWord: [{ kind: 'separator' }, { kind: 'end' }],
+        },
+      ]);
+    });
+
+    it('keeps every form at the cursor, and after the word the forms it fits', () => {
+      const name = slot('newName');
+      const pairs: CommandSpec = [
+        repeat(choice([column, keyword('AS'), name], [name, symbol('='), column])),
+      ];
+      const isColumn = ({ slot: { role } }: { slot: { role: string } }) => role === 'column';
+      const [asColumn, asName] = matchSpec(pairs, [], { word: typed('bytes', 0), fits: isColumn });
+
+      expect(asColumn).toMatchObject({
+        slot: column,
+        afterWord: [{ kind: 'keyword', text: 'AS' }],
+      });
+      expect(asName).toMatchObject({ slot: name });
+      expect(asName.kind === 'slot' && asName.afterWord).toBeUndefined();
+    });
+
+    it('can be all of an expression, or what comes after one', () => {
+      const expression = slot('expression', { functions: Location.SORT });
+      const ordered: CommandSpec = [repeat(expression, optional(keyword('ASC')))];
+      const [first] = matchSpec(ordered, [], { word: typed('bytes', 0) });
+      const [second] = matchSpec(ordered, tokensOf('bytes'), { word: typed('AS', 6) });
+      const texts = (expected: unknown) =>
+        (expected as Array<{ kind: string; text?: string }>).map(({ kind, text }) => text ?? kind);
+
+      expect(first.kind === 'slot' && first.then).toBeUndefined();
+      expect(first.kind === 'slot' && texts(first.afterWord)).toEqual(['ASC', 'separator', 'end']);
+      expect(second.kind === 'slot' && texts(second.then)).toEqual(['ASC', 'separator', 'end']);
+    });
+  });
+
+  describe('what ends a value', () => {
+    it('is a comma for an expression too: one that is not repeated has nothing after it', () => {
+      const condition: CommandSpec = [slot('expression', { functions: Location.WHERE })];
+
+      expect(matchSpec(condition, tokensOf('bytes > 1 ,'))).toEqual([]);
+      expect(matchSpec(condition, tokensOf('round ( bytes , 1'))).toHaveLength(1);
+    });
+
+    it('is not a word that acts as a keyword, for a name: the grammar reads it as one', () => {
+      const pattern = slot('constant');
+      const withWord: CommandSpec = [
+        column,
+        pattern,
+        optional(word('APPEND_SEPARATOR'), symbol('='), pattern),
+      ];
+
+      expect(matchSpec(withWord, tokensOf('append_separator'))).toEqual([
+        { kind: 'slot', slot: pattern, listed: [] },
+      ]);
+      expect(matchSpec(withWord, tokensOf('message APPEND_SEPARATOR'))).toEqual([]);
     });
   });
 });

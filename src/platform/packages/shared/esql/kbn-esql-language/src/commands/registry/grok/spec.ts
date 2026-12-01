@@ -17,10 +17,10 @@ export const grokSpec: CommandSpec = [
   listOf(
     slot('constant', {
       suggestedValues: ['"%{WORD:firstWord}"'],
-      suggestedNextValues: ['"%{WORD:nextWord}"'],
       detail: i18n.translate('esqlLanguage.esql.autocomplete.aPatternString', {
         defaultMessage: 'A pattern string',
       }),
-    })
+    }),
+    { suggestedNextValues: ['"%{WORD:nextWord}"'] }
   ),
 ];

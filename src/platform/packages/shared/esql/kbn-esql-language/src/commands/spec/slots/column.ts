@@ -7,49 +7,36 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import {
-  allStarConstant,
-  commaCompleteItem,
-  newLineCompleteItem,
-  pipeCompleteItem,
-} from '../../registry/complete_items';
-import type { ISuggestionItem } from '../../registry/types';
+import { allStarConstant } from '../../registry/complete_items';
 import { format } from '../format';
-import type { OfferContext } from '../offer';
+import type { OfferContext, SlotOffer } from '../offer';
+import type { ExpectedSlot } from '../reading';
 import type { ColumnSlot } from '../types';
 
 const unquoted = (name: string): string => name.replace(/`/g, '');
 
 /**
- * What can follow a column of a list, offered with the columns: the editor shows these once
- * what is typed is a whole column, so one choice ends the name and goes on.
- */
-const getFollowUps = (canListMore: boolean): ISuggestionItem[] =>
-  [
-    newLineCompleteItem,
-    format(pipeCompleteItem, 'pipe', { followsWord: true }),
-    ...(canListMore ? [format(commaCompleteItem, 'separator', { followsWord: true })] : []),
-  ].map((item) => ({ ...item, preserveTypedPrefix: true, requiresExistingColumnMatch: true }));
-
-/**
  * The columns of the query so far. In a list, the columns already listed are left out where
- * each is listed once.
+ * each is listed once, and a column typed in full comes with what follows it.
  */
 export const offerColumns = async (
-  { list, unique, types, wildcard }: ColumnSlot,
-  listed: string[],
-  { callbacks, typed, followsWord }: OfferContext
-): Promise<ISuggestionItem[]> => {
-  const used = list && unique ? [...listed, typed].filter(Boolean).map(unquoted) : [];
+  { list, types }: ColumnSlot,
+  { listed, afterWord = [] }: ExpectedSlot,
+  { callbacks, cursor: { word, position } }: OfferContext
+): Promise<SlotOffer> => {
+  const used = list?.unique ? [...listed, word?.text ?? ''].filter(Boolean).map(unquoted) : [];
   const columns = (await callbacks?.getByType?.(types ? [...types] : 'any', used)) ?? [];
 
   if (!list) {
-    return columns.map((column) => format(column, 'value', { followsWord }));
+    return { items: columns.map((column) => format(column, 'value', position)) };
   }
 
-  return [
-    ...getFollowUps(columns.length > 0),
-    ...(wildcard ? [format(allStarConstant, 'listed', { followsWord })] : []),
-    ...columns.map((column) => format(column, 'listed', { followsWord })),
-  ];
+  return {
+    items: [
+      ...(list.wildcard ? [format(allStarConstant, 'listed', position)] : []),
+      ...columns.map((column) => format(column, 'listed', position)),
+    ],
+    // No comma where no column is left to list.
+    afterWord: afterWord.filter(({ kind }) => kind !== 'separator' || columns.length > 0),
+  };
 };

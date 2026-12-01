@@ -7,6 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { ESQLVariableType } from '@kbn/esql-types';
 import { keyword, listOf, slot, type CommandSpec } from '../../spec/types';
 
 /** `FILLNULL value ON field1[, ..., fieldN]` */
@@ -14,8 +15,8 @@ export const fillnullSpec: CommandSpec = [
   slot('constant', {
     suggestedValues: ['DEFAULT', 'NULL', 'true', 'false'],
     placeholders: ['value', 'number'],
-    controls: true,
+    control: ESQLVariableType.VALUES,
   }),
   keyword('ON'),
-  listOf(slot('column', { unique: true, wildcard: true })),
+  listOf(slot('column'), { unique: true, wildcard: true }),
 ];

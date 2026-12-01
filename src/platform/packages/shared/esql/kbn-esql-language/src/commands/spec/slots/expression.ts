@@ -7,91 +7,61 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { isColumn, isOptionNode } from '@elastic/esql';
-import type { ESQLAstAllCommands, ESQLAstField } from '@elastic/esql/types';
-import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
-import { suggestFieldsList } from '../../definitions/utils/autocomplete/fields_list';
-import type { ISuggestionItem } from '../../registry/types';
-import type { OfferContext } from '../offer';
+import { isColumn } from '@elastic/esql';
+import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
+import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
-import type { ExpressionSlot, Keyword } from '../types';
-import { formatExpressionItem, isWrittenWhole } from './expression_format';
-import { offerOneExpression, type OfferNext } from './expression_one';
+import type { ExpressionSlot } from '../types';
+import { formatExpressionItem } from './expression_format';
+import { findExpressionRoot } from './expression_root';
+
+const unquoted = (name: string): string => name.replace(/`/g, '');
 
 /**
- * The expressions already written: what the command has after the keyword, or all it has
- * where the expressions come first. None where the keyword is not in the command as parsed.
+ * What starts or continues an expression, from the code the commands share for expressions.
+ * Once it is whole, and of the type the slot asks for, what the spec has after it can come.
  */
-const readWritten = (
-  { args }: ESQLAstAllCommands,
-  after: Keyword | undefined
-): ESQLAstField[] | undefined => {
-  if (!after) {
-    return args as ESQLAstField[];
+export const offerExpression = async (
+  { functions, type, subqueries, unique, ignoredFunctions, columns, computed }: ExpressionSlot,
+  { start, listed, precededBy, then, afterWord }: ExpectedSlot,
+  context: OfferContext
+): Promise<SlotOffer> => {
+  const { query, command, cursorPosition, cursor } = context;
+
+  if (!context.callbacks?.getByType) {
+    return { items: [] };
   }
 
-  const option = args.find((arg) => isOptionNode(arg) && arg.name === after.toLowerCase());
-
-  return option && isOptionNode(option) ? (option.args as ESQLAstField[]) : undefined;
-};
-
-const columnsOf = (expressions: ESQLAstField[]): string[] =>
-  expressions.filter(isColumn).map(({ parts }) => parts.join('.'));
-
-/**
- * What starts or continues an expression of a list, and once one is whole, what follows it:
- * the comma, and the end of the command. The code the commands share for expressions
- * decides all of it.
- */
-const offerList = (
-  { functions, unique, named, type, subqueries, ignoredFunctions }: ExpressionSlot,
-  written: ESQLAstField[],
-  { query, command, callbacks, context, cursorPosition }: OfferContext
-): Promise<ISuggestionItem[]> =>
-  suggestFieldsList(query, command, written, functions, callbacks, context, cursorPosition, {
-    ignoredColumnsForEmptyExpression: unique ? columnsOf(written) : [],
-    // Without a name, a column on its own is a whole item, and no name is proposed.
-    allowSingleColumnFields: !named,
-    disableNewColumnSuggestion: !named,
-    preferredExpressionType: type,
-    allowSubquery: subqueries,
-    getFunctionsToIgnore: ignoredFunctions && (() => ignoredFunctions),
-  });
-
-const isOperator = ({ kind, category }: ISuggestionItem): boolean =>
-  kind === 'Operator' || category === SuggestionCategory.OPERATOR;
-
-export const offerExpressions = async (
-  slot: ExpressionSlot,
-  expected: ExpectedSlot,
-  context: OfferContext,
-  offerNext: OfferNext
-): Promise<ISuggestionItem[]> => {
-  const written = readWritten(context.command, expected.after);
+  // Where no column can be read, none is offered, whatever the editor knows of.
   const callbacks =
-    slot.columns === false
-      ? { ...context.callbacks, getByType: async () => [] }
-      : context.callbacks;
+    columns === false ? { ...context.callbacks, getByType: async () => [] } : context.callbacks;
 
-  if (!written || !callbacks?.getByType) {
-    return [];
-  }
+  // The word being typed is a part of the expression, though it is not read as written yet.
+  const root = findExpressionRoot(command, start ?? cursor.word?.start);
+  const { suggestions, computed: found } = await suggestForExpression({
+    query,
+    expressionRoot: root,
+    command,
+    cursorPosition,
+    location: functions,
+    context: context.context,
+    callbacks,
+    options: {
+      preferredExpressionType: type,
+      allowSubquery: subqueries,
+      // A column that is written on its own is one of the expressions written.
+      ignoredColumnsForEmptyExpression: unique ? listed.map(unquoted) : undefined,
+      getFunctionsToIgnore: ignoredFunctions && (() => ignoredFunctions),
+    },
+  });
+  const { expressionType, isComplete, insideFunction } = found;
+  const hasItsType = !type || type === 'any' || expressionType === type;
+  // Where a value is computed, a column on its own is whole only once it is given a name.
+  const computesNothing = computed === true && precededBy !== '=' && root && isColumn(root);
+  const isWhole = isComplete && !insideFunction && hasItsType && !computesNothing;
 
-  const withCallbacks = { ...context, callbacks };
-  const { items, then } = slot.list
-    ? { items: await offerList(slot, written, withCallbacks), then: [] }
-    : await offerOneExpression(slot, expected, withCallbacks, offerNext);
-
-  const cursor = {
-    isInBrackets: context.openBrackets > 0,
-    followsWord: !/\s$/.test(context.query.substring(0, context.cursorPosition)),
-    followsWritten: isWrittenWhole(context.touching),
+  return {
+    items: suggestions.map((item) => formatExpressionItem(item, cursor)),
+    ...(isWhole && { then, afterWord }),
   };
-
-  return [
-    ...items
-      .filter((item) => slot.operators !== false || !isOperator(item))
-      .map((item) => formatExpressionItem(item, cursor)),
-    ...then,
-  ];
 };

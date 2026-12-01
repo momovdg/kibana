@@ -9,37 +9,29 @@
 
 import type { ICommandMethods } from '../registry/registry';
 import type { ICommandContext } from '../registry/types';
+import { readCursor } from './cursor';
 import { fitsSlot } from './fit';
 import { matchSpec } from './match';
 import { offer } from './offer';
-import { readBeforeCursor } from './tokens';
 import type { CommandSpec } from './types';
 
 /**
- * The autocomplete of a command, from the spec of its syntax: find what the spec allows at
- * the cursor, and offer it.
+ * The autocomplete of a command, from the spec of its syntax: read what is written up to the
+ * cursor, find what the spec allows there, and offer it.
  */
 export const createSpecAutocomplete =
   (spec: CommandSpec): ICommandMethods<ICommandContext>['autocomplete'] =>
   async (query, command, callbacks, context, cursorPosition = query.length) => {
-    const before = readBeforeCursor(query.substring(0, cursorPosition), command);
-    const { expected } = matchSpec(spec, before.tokens, {
-      hasUnreadText: before.hasUnreadText,
-      // While a word is typed, the editor filters by it: every form stays on offer.
-      fits: before.typed ? undefined : fitsSlot(context),
+    const { tokens, hasUnreadText, ...cursor } = readCursor(
+      query.substring(0, cursorPosition),
+      command
+    );
+    const expected = matchSpec(spec, tokens, {
+      word: cursor.word,
+      hasUnreadText,
+      fits: fitsSlot(context),
     });
-    const { typed, openBrackets, followsWord, touching } = before;
-    const offerContext = {
-      query,
-      command,
-      callbacks,
-      context,
-      cursorPosition,
-      typed,
-      openBrackets,
-      followsWord,
-      touching,
-    };
+    const offerContext = { query, command, callbacks, context, cursorPosition, cursor };
     const items = await Promise.all(expected.map((item) => offer(item, offerContext)));
 
     return items.flat();

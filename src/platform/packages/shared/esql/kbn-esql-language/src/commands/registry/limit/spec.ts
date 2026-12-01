@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { keyword, listOf, optional, slot, type CommandSpec } from '../../spec/types';
+import { keyword, optional, repeat, slot, type CommandSpec } from '../../spec/types';
 import { Location } from '../types';
 
 /** `LIMIT max_number_of_rows [BY grouping_expression1[, ..., grouping_expressionN]]` */
@@ -15,6 +15,6 @@ export const limitSpec: CommandSpec = [
   slot('constant', { suggestedValues: ['10', '100', '1000'] }),
   optional(
     keyword('BY'),
-    listOf(slot('expression', { functions: Location.LIMIT_BY, unique: true }))
+    repeat(slot('expression', { functions: Location.LIMIT_BY, unique: true }))
   ),
 ];

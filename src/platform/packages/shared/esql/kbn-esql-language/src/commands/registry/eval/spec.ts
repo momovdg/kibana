@@ -8,7 +8,7 @@
  */
 
 import { FULL_TEXT_SEARCH_DEFINITIONS } from '../../definitions/constants';
-import { listOf, slot, type CommandSpec } from '../../spec/types';
+import { named, repeat, slot, type CommandSpec } from '../../spec/types';
 import { Location } from '../types';
 
 // The full text search functions are for filtering: here one is offered only to be scored.
@@ -21,13 +21,15 @@ export const FUNCTIONS_TO_IGNORE = {
 
 /** `EVAL [column1 =] value1[, ..., [columnN =] valueN]` */
 export const evalSpec: CommandSpec = [
-  listOf(
-    slot('expression', {
-      functions: Location.EVAL,
-      named: true,
-      type: 'any',
-      subqueries: true,
-      ignoredFunctions: FUNCTIONS_TO_IGNORE,
-    })
+  repeat(
+    named(
+      slot('expression', {
+        functions: Location.EVAL,
+        computed: true,
+        type: 'any',
+        subqueries: true,
+        ignoredFunctions: FUNCTIONS_TO_IGNORE,
+      })
+    )
   ),
 ];

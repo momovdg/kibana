@@ -13,7 +13,6 @@ import type {
   ChoiceNode,
   KeywordNode,
   OptionalNode,
-  RepeatNode,
   SpecNode,
   SymbolNode,
   WordNode,
@@ -23,9 +22,6 @@ type FixedNode = KeywordNode | WordNode | SymbolNode;
 
 const symbolOf = (node: SpecNode | undefined): SymbolNode['text'] | undefined =>
   node?.kind === 'symbol' ? node.text : undefined;
-
-const keywordOf = (node: SpecNode | undefined): KeywordNode['text'] | undefined =>
-  node?.kind === 'keyword' ? node.text : undefined;
 
 const wordsOf = ({ text }: FixedNode): string[] => text.split(' ');
 
@@ -82,9 +78,9 @@ const readOptional = ({ nodes }: OptionalNode, reading: Reading): Reading[] => {
 const readChoice = ({ forms }: ChoiceNode, reading: Reading): Reading[] =>
   forms.flatMap((form) => readNodes(form, reading));
 
-/** The parts once, then again after each comma. */
-const readRepeat = (node: RepeatNode, reading: Reading): Reading[] =>
-  readNodes(node.nodes, { ...reading, inRepeat: true }).flatMap((read) => {
+/** Something once, then again after each comma: the items of a list. */
+const readRepeated = (readItem: (reading: Reading) => Reading[], reading: Reading): Reading[] =>
+  readItem(reading).flatMap((read) => {
     if (read.outcome !== 'written') {
       return [read];
     }
@@ -94,14 +90,16 @@ const readRepeat = (node: RepeatNode, reading: Reading): Reading[] =>
     }
 
     return isSeparator(nextToken(read))
-      ? readRepeat(node, { ...read, index: read.index + 1 })
+      ? readRepeated(readItem, { ...read, index: read.index + 1 })
       : [read];
   });
 
 const readNode = (node: SpecNode, reading: Reading): Reading[] => {
   switch (node.kind) {
     case 'slot':
-      return readSlot(node, reading);
+      return 'list' in node && node.list
+        ? readRepeated((item) => readSlot(node, item), reading)
+        : readSlot(node, reading);
     case 'keyword':
     case 'word':
     case 'symbol':
@@ -111,7 +109,7 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
     case 'choice':
       return readChoice(node, reading);
     case 'repeat':
-      return readRepeat(node, reading);
+      return readRepeated((item) => readNodes(node.nodes, item), reading);
   }
 };
 
@@ -126,8 +124,8 @@ export function readNodes(nodes: readonly SpecNode[], reading: Reading): Reading
         read.outcome === 'written'
           ? readNode(node, {
               ...read,
-              keyword: keywordOf(nodes[position - 1]),
               followedBy: symbolOf(nodes[position + 1]),
+              precededBy: symbolOf(nodes[position - 1]),
             })
           : [read]
       ),

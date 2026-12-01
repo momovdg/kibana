@@ -10,4 +10,4 @@
 import { listOf, slot, type CommandSpec } from '../../spec/types';
 
 /** `KEEP column, ...` */
-export const keepSpec: CommandSpec = [listOf(slot('column', { unique: true }))];
+export const keepSpec: CommandSpec = [listOf(slot('column'), { unique: true })];

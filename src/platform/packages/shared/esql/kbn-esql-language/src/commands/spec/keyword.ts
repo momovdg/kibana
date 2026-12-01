@@ -9,8 +9,8 @@
 
 import { SuggestionCategory } from '../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../registry/types';
+import type { CursorPosition } from './cursor';
 import { format, write } from './format';
-import type { OfferContext } from './offer';
 import type { Expected } from './reading';
 
 const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLowerCase()}`;
@@ -21,7 +21,7 @@ const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLower
  */
 export const buildKeywordItem = (
   { text, detail, followedBy, rest = text }: Extract<Expected, { kind: 'keyword' | 'word' }>,
-  { followsWord }: Pick<OfferContext, 'followsWord'>
+  position: CursorPosition
 ): ISuggestionItem => {
   const item = format(
     {
@@ -33,7 +33,7 @@ export const buildKeywordItem = (
       category: SuggestionCategory.LANGUAGE_KEYWORD,
     },
     'keyword',
-    { followsWord }
+    position
   );
 
   return followedBy ? { ...item, text: item.text + write(followedBy, 'assignment') } : item;

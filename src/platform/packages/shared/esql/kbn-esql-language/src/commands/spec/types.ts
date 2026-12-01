@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { Listable, SlotNode, SlotOf, SlotRole } from './slot_types';
+import type { ListableSlot, SlotNode, SlotOf, SlotRole } from './slot_types';
 
 export type {
   ColumnSlot,
@@ -69,7 +69,7 @@ export interface ChoiceNode {
 /** One or more of the same parts, separated by commas. */
 export interface RepeatNode {
   kind: 'repeat';
-  nodes: readonly SpecNode[];
+  nodes: readonly [SpecNode, ...SpecNode[]];
 }
 
 export type SpecNode =
@@ -102,11 +102,11 @@ export const slot = <Role extends SlotRole>(
   // The role and its own options make the slot of that role.
   ({ kind: 'slot', role, ...options }) as SlotOf<Role>;
 
-/** One or more of a slot, separated by commas. */
-export const listOf = <Slot extends SlotNode & Listable>(node: Slot): Slot => ({
-  ...node,
-  list: true,
-});
+/** One or more of a slot, separated by commas, with what holds for the list. */
+export const listOf = <Slot extends ListableSlot>(
+  node: Slot,
+  options: NonNullable<Slot['list']> = {}
+): Slot => ({ ...node, list: options });
 
 export const keyword = <Text extends Keyword>(
   text: Text,
@@ -134,7 +134,11 @@ export const optional = (...nodes: OptionalNode['nodes']): OptionalNode => ({
 export const choice = (...forms: ChoiceNode['forms']): ChoiceNode => ({ kind: 'choice', forms });
 
 /** One or more of the same parts, separated by commas. */
-export const repeat = (...nodes: SpecNode[]): RepeatNode => ({ kind: 'repeat', nodes });
+export const repeat = (...nodes: RepeatNode['nodes']): RepeatNode => ({ kind: 'repeat', nodes });
+
+/** A part that can be given a name, as `name = expression`: with the name, or without it. */
+export const named = (node: SpecNode): ChoiceNode =>
+  choice([slot('newName'), symbol('='), node], [node]);
 
 /** At most one of several keywords: any of them may be written, or none. */
 export const optionalOneOf = (...keywords: KeywordNode[]): ChoiceNode =>

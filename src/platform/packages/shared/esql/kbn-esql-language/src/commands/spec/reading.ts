@@ -7,23 +7,28 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { SpecToken } from './tokens';
-import type { Keyword, KeywordNode, SlotNode, SymbolNode, SymbolText, WordNode } from './types';
+import type { SpecToken } from './cursor';
+import type { KeywordNode, SlotNode, SymbolNode, SymbolText, WordNode } from './types';
 
 /** A slot the spec allows at the cursor. */
 export interface ExpectedSlot {
   kind: 'slot';
   slot: SlotNode;
-  /** What is already written of it, where it is a list. */
+  /** What is already written for the slot, where it comes more than once. */
   listed: string[];
-  /** The keyword it comes after, where there is one. */
-  after?: Keyword;
   /** The symbol that comes right after it, where there is one. */
   followedBy?: SymbolText;
+  /** The symbol that comes right before it, where there is one. */
+  precededBy?: SymbolText;
   /** Where what is written of it starts in the query, where something is. */
   start?: number;
-  /** What the spec allows after it once it is whole, where only it can tell that it is. */
+  /**
+   * What the spec allows at the cursor once what is written of it is whole, where only the
+   * code that offers it can tell that it is: an expression.
+   */
   then?: Expected[];
+  /** What the spec allows after the word being typed, once that word is all of its value. */
+  afterWord?: Expected[];
 }
 
 /** What the spec allows at the cursor. */
@@ -43,6 +48,8 @@ export type Expected =
 export interface WrittenValue {
   slot: SlotNode;
   text: string;
+  /** How many tokens are read once it is. */
+  end: number;
 }
 
 /**
@@ -57,8 +64,10 @@ export type Outcome = 'written' | 'cursor' | 'invalid';
  */
 export interface Reading {
   tokens: SpecToken[];
-  /** The keywords and symbols of the spec: one of them is never the value of a slot. */
+  /** The keywords, words and symbols of the spec: what ends a value. */
   fixed: ReadonlySet<string>;
+  /** Of those, the words that are names for the grammar: one can be the value of a name. */
+  names: ReadonlySet<string>;
   /** How many tokens are read. */
   index: number;
   outcome: Outcome;
@@ -66,12 +75,10 @@ export interface Reading {
   expected: Expected[];
   /** The values read, each with its slot. */
   written: WrittenValue[];
-  /** The keyword right before the part being read, where there is one. */
-  keyword?: Keyword;
   /** The symbol right after the part being read, where there is one. */
   followedBy?: SymbolText;
-  /** The parts being read are repeated: a comma ends one. */
-  inRepeat?: boolean;
+  /** The symbol right before the part being read, where there is one. */
+  precededBy?: SymbolText;
   /**
    * An expression is read up to the cursor as if it were whole: what this reading expects can
    * only come once it is.
@@ -91,3 +98,17 @@ export const expecting = (
 ): Reading => ({ ...reading, outcome, expected: [...reading.expected, expected] });
 
 export const invalid = (reading: Reading): Reading => ({ ...reading, outcome: 'invalid' });
+
+/** The reading, with a value that is written from where it is up to a token. */
+export const withValue = (reading: Reading, slot: SlotNode, end: number): Reading => {
+  const text = reading.tokens
+    .slice(reading.index, end)
+    .map((token) => token.text)
+    .join('');
+
+  return { ...reading, index: end, written: [...reading.written, { slot, text, end }] };
+};
+
+/** What is already written for a slot: it comes more than once in a list. */
+export const listedFor = (slot: SlotNode, { written }: Reading): string[] =>
+  written.filter((value) => value.slot === slot).map(({ text }) => text);
