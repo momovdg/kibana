@@ -11,6 +11,7 @@ import { matchSpec } from './match';
 import type { SpecToken } from './cursor';
 import { Location } from '../registry/types';
 import {
+  anyNumberOf,
   choice,
   keyword,
   listOf,
@@ -386,6 +387,51 @@ describe('matchSpec', () => {
         { kind: 'slot', slot: pattern, listed: [] },
       ]);
       expect(matchSpec(withWord, tokensOf('message APPEND_SEPARATOR'))).toEqual([]);
+    });
+  });
+
+  describe('any number of parts, with a keyword after them', () => {
+    const aggregation = slot('expression', { functions: Location.STATS });
+    const filter = slot('expression', { functions: Location.STATS_WHERE, type: 'boolean' });
+    const grouping = slot('expression', { functions: Location.STATS_BY });
+    const aggregated: CommandSpec = [
+      anyNumberOf(named(aggregation), optional(keyword('WHERE'), filter)),
+      optional(keyword('BY'), repeat(named(grouping))),
+    ];
+    const names = new Map<unknown, string>([
+      [aggregation, 'aggregation'],
+      [filter, 'filter'],
+      [grouping, 'grouping'],
+    ]);
+    const kinds = (text: string) =>
+      matchSpec(aggregated, tokensOf(text))
+        .map((expected) =>
+          expected.kind === 'slot'
+            ? (names.get(expected.slot) ?? expected.slot.role)
+            : expected.kind === 'keyword'
+              ? expected.text
+              : expected.kind
+        )
+        .sort();
+
+    it('can have none: the keyword after them can come first', () => {
+      expect(kinds('')).toEqual(['BY', 'aggregation', 'end', 'newName']);
+      expect(kinds('BY')).toEqual(['grouping', 'newName']);
+    });
+
+    it('keeps what follows an expression for when it is whole', () => {
+      const [expected] = matchSpec(aggregated, tokensOf('avg ( bytes )'));
+
+      expect(
+        expected.kind === 'slot' &&
+          expected.then?.map((next) => (next.kind === 'keyword' ? next.text : next.kind)).sort()
+      ).toEqual(['BY', 'WHERE', 'end', 'separator']);
+    });
+
+    it('reads each expression up to the keyword or the comma that ends it', () => {
+      expect(kinds('avg ( bytes ) WHERE')).toEqual(['filter']);
+      expect(kinds('avg ( bytes ) WHERE a > 1 ,')).toEqual(['aggregation', 'newName']);
+      expect(kinds('total = avg ( bytes ) , max ( bytes ) BY')).toEqual(['grouping', 'newName']);
     });
   });
 });

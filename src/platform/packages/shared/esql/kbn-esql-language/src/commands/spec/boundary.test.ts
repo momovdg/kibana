@@ -27,6 +27,9 @@ const sourceFiles = (dir: string): string[] =>
     return name.endsWith('.ts') && !name.endsWith('.test.ts') ? [path] : [];
   });
 
+// The keywords of the language a spec can have: some are also the name of a command.
+const KEYWORD_LIST = /export type Keyword =[^;]*;/;
+
 /**
  * The code that reads specs serves every command and knows none: what is particular to a
  * command is in that command's spec.
@@ -58,9 +61,15 @@ describe('the spec engine', () => {
     expect(violations).toEqual([]);
   });
 
+  it('lists the keywords in one place, where a keyword can be spelt as a command is', () => {
+    expect(files.filter(({ source }) => KEYWORD_LIST.test(source)).map(({ name }) => name)).toEqual(
+      ['types.ts']
+    );
+  });
+
   it('names no command', () => {
     const violations = files.flatMap(({ name, source }) =>
-      [...source.matchAll(STRING_LITERAL)]
+      [...source.replace(KEYWORD_LIST, '').matchAll(STRING_LITERAL)]
         .map(([, , text]) => text)
         .filter((text) => commandNames.includes(text.toLowerCase()))
         .map((text) => `${name}: '${text}'`)

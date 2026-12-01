@@ -24,7 +24,16 @@ export type {
  */
 
 /** The keywords a spec can have: one that is not listed is a compile error. */
-export type Keyword = 'AS' | 'ASC' | 'BY' | 'DESC' | 'INFO' | 'NULLS FIRST' | 'NULLS LAST' | 'ON';
+export type Keyword =
+  | 'AS'
+  | 'ASC'
+  | 'BY'
+  | 'DESC'
+  | 'INFO'
+  | 'NULLS FIRST'
+  | 'NULLS LAST'
+  | 'ON'
+  | 'WHERE';
 
 /** A word of the language, written as it is. */
 export interface KeywordNode {
@@ -135,6 +144,10 @@ export const choice = (...forms: ChoiceNode['forms']): ChoiceNode => ({ kind: 'c
 
 /** One or more of the same parts, separated by commas. */
 export const repeat = (...nodes: RepeatNode['nodes']): RepeatNode => ({ kind: 'repeat', nodes });
+
+/** None, one or more of the same parts, separated by commas. */
+export const anyNumberOf = (...nodes: RepeatNode['nodes']): ChoiceNode =>
+  choice([repeat(...nodes)], []);
 
 /** A part that can be given a name, as `name = expression`: with the name, or without it. */
 export const named = (node: SpecNode): ChoiceNode =>
