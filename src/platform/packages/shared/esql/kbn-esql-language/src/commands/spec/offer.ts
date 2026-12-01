@@ -46,7 +46,7 @@ const offerSlot = (
     case 'column':
       return offerColumns(slot, listed, context);
     case 'constant':
-      return offerConstants(slot);
+      return offerConstants(slot, listed);
     case 'newName':
       return offerNewName(followedBy, context);
     case 'expression':
@@ -60,6 +60,7 @@ export const offer = (expected: Expected, context: OfferContext): Offer => {
     case 'slot':
       return offerSlot(expected, context);
     case 'keyword':
+    case 'word':
       return [buildKeywordItem(expected)];
     case 'symbol':
       return [format(assignCompletionItem, 'assignment')];

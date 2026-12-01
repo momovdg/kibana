@@ -9,14 +9,21 @@
 
 import { SuggestionCategory } from '../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../registry/types';
-import { format } from './format';
-import type { KeywordNode } from './types';
+import { format, write } from './format';
+import type { Expected } from './reading';
 
 const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLowerCase()}`;
 
-/** A keyword as the editor offers it. */
-export const buildKeywordItem = ({ text, detail }: KeywordNode): ISuggestionItem =>
-  format(
+/**
+ * A keyword, or a word that acts as one, as the editor offers it. One that is always followed
+ * by a symbol comes with it, as a name comes with its `=`.
+ */
+export const buildKeywordItem = ({
+  text,
+  detail,
+  followedBy,
+}: Extract<Expected, { kind: 'keyword' | 'word' }>): ISuggestionItem => {
+  const item = format(
     {
       label: text,
       text,
@@ -26,3 +33,6 @@ export const buildKeywordItem = ({ text, detail }: KeywordNode): ISuggestionItem
     },
     'keyword'
   );
+
+  return followedBy ? { ...item, text: item.text + write(followedBy, 'assignment') } : item;
+};

@@ -8,7 +8,7 @@
  */
 
 import type { SpecToken } from './tokens';
-import type { Keyword, KeywordNode, SlotNode, SymbolNode, SymbolText } from './types';
+import type { Keyword, KeywordNode, SlotNode, SymbolNode, SymbolText, WordNode } from './types';
 
 /** What the spec allows at the cursor. */
 export type Expected =
@@ -17,7 +17,8 @@ export type Expected =
    * where there is one, and the symbol that comes right after it where there is one.
    */
   | { kind: 'slot'; slot: SlotNode; listed: string[]; after?: Keyword; followedBy?: SymbolText }
-  | KeywordNode
+  /** A keyword, or a word that acts as one, with the symbol right after it where there is one. */
+  | ((KeywordNode | WordNode) & { followedBy?: SymbolText })
   | SymbolNode
   /** The comma before the next item of a list. */
   | { kind: 'separator' }

@@ -43,6 +43,8 @@ const keywordsOf = (nodes: readonly SpecNode[]): Keyword[] =>
         return node.forms.flatMap(keywordsOf);
       case 'slot':
       case 'symbol':
+      // A word is no keyword of the grammar: there is nothing to compare it with.
+      case 'word':
         return [];
     }
   });

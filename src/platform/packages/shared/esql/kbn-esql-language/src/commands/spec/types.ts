@@ -34,6 +34,17 @@ export interface KeywordNode {
   detail?: string;
 }
 
+/**
+ * A word that acts as a keyword where it is written, and is no keyword of the grammar: it
+ * reads it as a name.
+ */
+export interface WordNode {
+  kind: 'word';
+  text: Uppercase<string>;
+  /** What the editor says about it. */
+  detail?: string;
+}
+
 /** The symbols a spec can have. */
 export type SymbolText = '=';
 
@@ -46,7 +57,7 @@ export interface SymbolNode {
 /** What may be left out. It starts with a keyword, and is there when that keyword is written. */
 export interface OptionalNode {
   kind: 'optional';
-  nodes: readonly [KeywordNode, ...SpecNode[]];
+  nodes: readonly [KeywordNode | WordNode, ...SpecNode[]];
 }
 
 /** One of several forms: whichever the text follows. */
@@ -61,7 +72,14 @@ export interface RepeatNode {
   nodes: readonly SpecNode[];
 }
 
-export type SpecNode = SlotNode | KeywordNode | SymbolNode | OptionalNode | ChoiceNode | RepeatNode;
+export type SpecNode =
+  | SlotNode
+  | KeywordNode
+  | WordNode
+  | SymbolNode
+  | OptionalNode
+  | ChoiceNode
+  | RepeatNode;
 
 /** The syntax of a command after its name. */
 export type CommandSpec = readonly SpecNode[];
@@ -94,6 +112,15 @@ export const keyword = <Text extends Keyword>(
   text: Text,
   options: Pick<KeywordNode, 'detail'> = {}
 ): KeywordNode & { text: Text } => ({ kind: 'keyword', text, ...options });
+
+export const word = (
+  text: Uppercase<string>,
+  options: Pick<WordNode, 'detail'> = {}
+): WordNode => ({
+  kind: 'word',
+  text,
+  ...options,
+});
 
 export const symbol = (text: SymbolText): SymbolNode => ({ kind: 'symbol', text });
 

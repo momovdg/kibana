@@ -39,11 +39,15 @@ export interface NewNameSlot {
 }
 
 /** A slot that takes a literal value, as a number. */
-export interface ConstantSlot {
+export interface ConstantSlot extends Listable {
   kind: 'slot';
   role: 'constant';
   /** Values the editor proposes, where any value of the kind is valid. */
   suggestedValues?: readonly string[];
+  /** In a list: the values the editor proposes after the first one, where they differ. */
+  suggestedNextValues?: readonly string[];
+  /** What the editor says about the proposed values. */
+  detail?: string;
 }
 
 export interface IgnoredFunctions {

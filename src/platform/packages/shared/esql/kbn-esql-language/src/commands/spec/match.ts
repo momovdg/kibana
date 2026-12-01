@@ -35,6 +35,7 @@ const fixedOf = (nodes: readonly SpecNode[]): string[] =>
       case 'slot':
         return [];
       case 'keyword':
+      case 'word':
       case 'symbol':
         return [node.text];
       case 'optional':

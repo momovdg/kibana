@@ -16,15 +16,25 @@ import type {
   RepeatNode,
   SpecNode,
   SymbolNode,
+  WordNode,
 } from './types';
 
-const isWritten = (node: KeywordNode | SymbolNode, reading: Reading): boolean =>
+type FixedNode = KeywordNode | WordNode | SymbolNode;
+
+const symbolOf = (node: SpecNode | undefined): SymbolNode['text'] | undefined =>
+  node?.kind === 'symbol' ? node.text : undefined;
+
+const isWritten = (node: FixedNode, reading: Reading): boolean =>
   nextToken(reading)?.text.toUpperCase() === node.text;
 
-/** A keyword or a symbol is written as it is, in any case. */
-const readFixed = (node: KeywordNode | SymbolNode, reading: Reading): Reading => {
+/** What can come at the cursor for it: a word is offered with the symbol that follows it. */
+const expectedFor = (node: FixedNode, followedBy: Reading['followedBy']) =>
+  node.kind === 'symbol' ? node : { ...node, followedBy };
+
+/** A keyword, a word or a symbol is written as it is, in any case. */
+const readFixed = (node: FixedNode, reading: Reading): Reading => {
   if (isAtCursor(reading)) {
-    return expecting(reading, node);
+    return expecting(reading, expectedFor(node, reading.followedBy));
   }
   if (!isWritten(node, reading)) {
     return invalid(reading);
@@ -43,7 +53,7 @@ const readOptional = ({ nodes }: OptionalNode, reading: Reading): Reading[] => {
 
   // It can start at the cursor, and so can what comes after it.
   if (isAtCursor(reading)) {
-    return [expecting(reading, first, 'written')];
+    return [expecting(reading, expectedFor(first, symbolOf(nodes[1])), 'written')];
   }
 
   return isWritten(first, reading) ? readNodes(nodes, reading) : [reading];
@@ -74,6 +84,7 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
     case 'slot':
       return [readSlot(node, reading)];
     case 'keyword':
+    case 'word':
     case 'symbol':
       return [readFixed(node, reading)];
     case 'optional':
@@ -84,9 +95,6 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
       return readRepeat(node, reading);
   }
 };
-
-const symbolOf = (node: SpecNode | undefined): SymbolNode['text'] | undefined =>
-  node?.kind === 'symbol' ? node.text : undefined;
 
 /**
  * Reads the parts of a spec in order, each way the text can be read: a reading goes on while

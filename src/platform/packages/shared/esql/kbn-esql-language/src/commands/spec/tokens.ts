@@ -19,6 +19,7 @@ export interface SpecToken {
 
 // Everything from the last space, comma or `=` to the cursor.
 const TYPED = /[^\s,=]+$/;
+const CLOSED_STRING = /^".*"$/s;
 
 const countOf = (tokens: SpecToken[], text: string): number =>
   tokens.filter((token) => token.text === text).length;
@@ -40,21 +41,29 @@ export const readBeforeCursor = (
   innerText: string,
   { name, location }: ESQLAstAllCommands
 ): BeforeCursor => {
-  // What touches the cursor is still being typed: the editor filters the suggestions by it.
-  // It is read from the text, as the lexer gives no token for a character it does not know.
-  const [typed = ''] = innerText.match(TYPED) ?? [];
-  const typedFrom = innerText.length - typed.length;
   const { tokens: lexed, unreadOffsets } = readEsqlLexer(innerText);
   const all = lexed
     .filter(isVisibleToken)
     .filter(({ start }) => start >= location.min)
     .slice(name.split(' ').length)
     .map(({ text, start, stop }) => ({ text, start, end: stop + 1 }));
+  const last = all[all.length - 1];
+  // A string that is closed at the cursor is written: nothing can be added to it.
+  const endsWithString = last?.end === innerText.length && CLOSED_STRING.test(last.text);
+  // What else touches the cursor is still being typed: the editor filters the suggestions by
+  // it. It is read from the text, as the lexer gives no token for a character it does not know.
+  const [typed = ''] = endsWithString ? [] : (innerText.match(TYPED) ?? []);
+  const typedFrom = innerText.length - typed.length;
 
   return {
     tokens: all.filter(({ end }) => end <= typedFrom),
     typed,
     openBrackets: countOf(all, '(') - countOf(all, ')'),
-    hasUnreadText: unreadOffsets.some((offset) => offset >= location.min && offset < typedFrom),
+    hasUnreadText: unreadOffsets.some(
+      (offset) =>
+        offset >= location.min &&
+        // Before what is being typed, or the quote that opens a string the cursor is in.
+        (offset < typedFrom || innerText[offset] === '"')
+    ),
   };
 };

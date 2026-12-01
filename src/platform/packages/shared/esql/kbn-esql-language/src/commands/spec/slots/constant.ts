@@ -12,6 +12,15 @@ import type { ISuggestionItem } from '../../registry/types';
 import { format } from '../format';
 import type { ConstantSlot } from '../types';
 
-/** The values the editor proposes for a constant. */
-export const offerConstants = ({ suggestedValues = [] }: ConstantSlot): ISuggestionItem[] =>
-  buildConstantsDefinitions([...suggestedValues], '').map((item) => format(item, 'value'));
+/**
+ * The values the editor proposes for a constant. In a list, the ones for an item after the
+ * first can differ.
+ */
+export const offerConstants = (
+  { suggestedValues = [], suggestedNextValues = suggestedValues, detail = '' }: ConstantSlot,
+  listed: string[]
+): ISuggestionItem[] =>
+  buildConstantsDefinitions(
+    [...(listed.length ? suggestedNextValues : suggestedValues)],
+    detail
+  ).map((item) => format(item, 'value'));
