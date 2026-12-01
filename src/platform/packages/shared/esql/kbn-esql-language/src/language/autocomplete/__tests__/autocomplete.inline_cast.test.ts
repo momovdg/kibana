@@ -17,7 +17,7 @@
  */
 
 import { getCastingTypesSuggestions } from '../../../commands/definitions/utils/autocomplete/expressions/positions/after_cast';
-import { fields, getFunctionSignaturesByReturnType, setup } from './helpers';
+import { fields, getFunctionSignaturesByReturnType, setup, withSpacedKeywords } from './helpers';
 import { Location } from '../../../commands/registry/types';
 
 const fieldsToTest = fields.filter(
@@ -55,14 +55,16 @@ describe('Inline Cast Autocomplete Suggestions', () => {
       '\n',
       '| ',
       ': $0',
-      ...getFunctionSignaturesByReturnType(
-        Location.WHERE,
-        'any',
-        {
-          operators: true,
-          skipAssign: true,
-        },
-        ['boolean']
+      ...withSpacedKeywords(
+        getFunctionSignaturesByReturnType(
+          Location.WHERE,
+          'any',
+          {
+            operators: true,
+            skipAssign: true,
+          },
+          ['boolean']
+        )
       ),
     ]);
   });

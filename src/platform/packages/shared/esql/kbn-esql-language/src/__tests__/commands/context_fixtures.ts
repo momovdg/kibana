@@ -219,7 +219,7 @@ export const getMockCallbacks = (): MockedICommandCallbacks => {
         expectedFields
           // Exclude columns already used (e.g., used in STATS BY or parent function scope)
           .filter((name) => !ignoredColumns.includes(name))
-          .map((name) => ({ label: name, text: name }))
+          .map((name) => ({ label: name, text: name, kind: 'Variable' }))
       );
     }),
     getSuggestedUserDefinedColumnName: jest.fn(),

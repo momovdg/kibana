@@ -32,6 +32,8 @@ export interface OfferContext {
   cursorPosition: number;
   /** What is being typed at the cursor. */
   typed: string;
+  /** How many brackets are open at the cursor. */
+  openBrackets: number;
 }
 
 type Offer = Promise<ISuggestionItem[]> | ISuggestionItem[];

@@ -12,6 +12,8 @@ import { autocomplete } from './autocomplete';
 import {
   expectSuggestions,
   getFieldNamesByType,
+  withSpace,
+  withSpacedKeywords,
   getFunctionSignaturesByReturnType,
   getOperatorSuggestions,
 } from '../../../__tests__/commands/autocomplete';
@@ -43,7 +45,7 @@ const evalExpectSuggestions = (
 ) => {
   return expectSuggestions(
     query,
-    expectedSuggestions,
+    withSpacedKeywords(expectedSuggestions),
     context,
     'eval',
     mockCallbacks,
@@ -63,23 +65,23 @@ describe('EVAL Autocomplete', () => {
   test('empty expression', async () => {
     await evalExpectSuggestions('from a | eval ', [
       ' = ',
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
 
     await evalExpectSuggestions('from a | eval col0 = /', [
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
 
     await evalExpectSuggestions('from a | eval col0 = 1, ', [
       ' = ',
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
 
     await evalExpectSuggestions('from a | eval col0 = 1, col1 = /', [
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
 
@@ -93,23 +95,23 @@ describe('EVAL Autocomplete', () => {
 
     await evalExpectSuggestions('from a | eval /', [
       ' = ',
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
 
     await evalExpectSuggestions('from a | eval col0 = /', [
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
 
     await evalExpectSuggestions('from a | eval col0 = 1, ', [
       ' = ',
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
 
     await evalExpectSuggestions('from a | eval col0 = 1, col1 = ', [
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
 
@@ -251,11 +253,11 @@ describe('EVAL Autocomplete', () => {
 
   test('after assignment', async () => {
     await evalExpectSuggestions('from a | eval a=/', [
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
     await evalExpectSuggestions('from a | eval a=abs(doubleField), b= /', [
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
   });
@@ -449,7 +451,7 @@ describe('EVAL Autocomplete', () => {
   test('after comma ', async () => {
     await evalExpectSuggestions('from a | eval a=round(doubleField), ', [
       ' = ',
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       // Re-enable with https://github.com/elastic/kibana/issues/210639
       // 'a',
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
@@ -539,7 +541,7 @@ describe('EVAL Autocomplete', () => {
 
     await evalExpectSuggestions('from a | eval col0=date_trunc(2 ', [
       ...dateSuggestions.map((t) => `${t}, `),
-      ',',
+      ', ',
     ]);
   });
 
@@ -584,7 +586,7 @@ describe('EVAL Autocomplete', () => {
         ...getOperatorSuggestions(
           comparisonFunctions.filter(({ name }) => name === '==' || name === '!=')
         ),
-        ',',
+        ', ',
         ...getOperatorSuggestions([...logicalOperators, ...inOperators, ...nullCheckOperators]),
         'NOT',
       ]);

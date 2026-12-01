@@ -66,7 +66,7 @@ export const mockFieldsWithTypes = (
   fieldNames: string[]
 ): void => {
   (mockCallbacks.getByType as jest.Mock).mockResolvedValue(
-    fieldNames.map((fieldName) => ({ label: fieldName, text: fieldName }))
+    fieldNames.map((fieldName) => ({ label: fieldName, text: fieldName, kind: 'Variable' }))
   );
 };
 
@@ -382,6 +382,17 @@ export const containsSnippet = (text: string): boolean => {
  * Convert operator definition groups to suggestion strings.
  * Use this instead of hardcoding operator strings in tests.
  */
+/** A text as the editor inserts it where a space follows: a column, a literal, a keyword. */
+export const withSpace = (texts: string[]): string[] =>
+  texts.map((text) => (text ? `${text} ` : text));
+
+/**
+ * Texts as a command read from its spec inserts them: an operator made of words that takes
+ * nothing after it, as `IS NULL`, is followed by a space.
+ */
+export const withSpacedKeywords = (texts: string[]): string[] =>
+  texts.map((text) => (/^[A-Z]+( [A-Z]+)*$/.test(text) ? `${text} ` : text));
+
 export function getOperatorSuggestions(
   operators: Array<{ name: string; signatures: Array<{ params: unknown[] }> }>
 ): string[] {

@@ -16,6 +16,8 @@ import {
   getFunctionSignaturesByReturnType,
   mockFieldsWithTypes,
   getOperatorSuggestions,
+  withSpace,
+  withSpacedKeywords,
   suggest,
 } from '../../../__tests__/commands/autocomplete';
 import {
@@ -35,10 +37,10 @@ const allEvalFns = getFunctionSignaturesByReturnType(Location.WHERE, 'any', {
   scalar: true,
 });
 
-export const EMPTY_WHERE_SUGGESTIONS = [...getFieldNamesByType('any'), ...allEvalFns];
+export const EMPTY_WHERE_SUGGESTIONS = [...withSpace(getFieldNamesByType('any')), ...allEvalFns];
 
 export const EXPECTED_COMPARISON_WITH_TEXT_FIELD_SUGGESTIONS = [
-  ...getFieldNamesByType(['text', 'keyword', 'ip', 'version']),
+  ...withSpace(getFieldNamesByType(['text', 'keyword', 'ip', 'version'])),
   ...getFunctionSignaturesByReturnType(Location.WHERE, ['text', 'keyword', 'ip', 'version'], {
     scalar: true,
   }),
@@ -53,7 +55,7 @@ const whereExpectSuggestions = (
 ) => {
   return expectSuggestions(
     query,
-    expectedSuggestions,
+    withSpacedKeywords(expectedSuggestions),
     context,
     'where',
     mockCallbacks,
@@ -73,7 +75,7 @@ describe('WHERE Autocomplete', () => {
   test('beginning an expression', async () => {
     await whereExpectSuggestions('from a | where ', EMPTY_WHERE_SUGGESTIONS);
     await whereExpectSuggestions('from a | eval col0 = 1 | where ', [
-      ...getFieldNamesByType('any'),
+      ...withSpace(getFieldNamesByType('any')),
       ...allEvalFns,
     ]);
   });
@@ -125,7 +127,11 @@ describe('WHERE Autocomplete', () => {
     });
 
     test('at the start of a parenthesized expression', async () => {
-      await whereExpectSuggestions('from a | where (', EMPTY_WHERE_SUGGESTIONS);
+      // In brackets a column takes no space: a comma or the closing bracket can follow.
+      await whereExpectSuggestions('from a | where (', [
+        ...getFieldNamesByType('any'),
+        ...allEvalFns,
+      ]);
     });
 
     describe('match operator right operand', () => {
@@ -145,15 +151,15 @@ describe('WHERE Autocomplete', () => {
 
       test('suggests date literals after a date field', async () => {
         await whereExpectSuggestions('from a | where dateField : ', [
-          ...getDateLiterals().map((item) => item.text),
+          ...withSpace(getDateLiterals().map((item) => item.text)),
           '"${0:value}"',
         ]);
       });
 
       test('suggests boolean constants after a boolean field', async () => {
         await whereExpectSuggestions('from a | where booleanField : ', [
-          'true',
-          'false',
+          'true ',
+          'false ',
           '"${0:value}"',
         ]);
       });
@@ -180,9 +186,9 @@ describe('WHERE Autocomplete', () => {
       const expectedFields = getFieldNamesByType(['date', 'date_nanos']);
       mockFieldsWithTypes(mockCallbacks, expectedFields);
       const expectedComparisonWithDateSuggestions = [
-        ...getDateLiterals().map((item) => item.text),
-        ...getFieldNamesByType(['date']),
-        ...getFieldNamesByType(['date_nanos']),
+        ...withSpace(getDateLiterals().map((item) => item.text)),
+        ...withSpace(getFieldNamesByType(['date'])),
+        ...withSpace(getFieldNamesByType(['date_nanos'])),
         ...getFunctionSignaturesByReturnType(Location.WHERE, ['date', 'date_nanos'], {
           scalar: true,
         }),
@@ -224,7 +230,7 @@ describe('WHERE Autocomplete', () => {
     test('after a logical operator', async () => {
       for (const op of ['and', 'or']) {
         await whereExpectSuggestions(`from a | where keywordField >= keywordField ${op} `, [
-          ...getFieldNamesByType('any'),
+          ...withSpace(getFieldNamesByType('any')),
           ...getFunctionSignaturesByReturnType(Location.WHERE, 'any', { scalar: true }),
         ]);
         await whereExpectSuggestions(
@@ -242,7 +248,7 @@ describe('WHERE Autocomplete', () => {
       await whereExpectSuggestions(
         `from a | where doubleField < 1 AND doubleField > 2 OR doubleField == 3 AND `,
         [
-          ...getFieldNamesByType('any'),
+          ...withSpace(getFieldNamesByType('any')),
           ...getFunctionSignaturesByReturnType(Location.WHERE, 'any', { scalar: true }),
         ]
       );
@@ -271,7 +277,7 @@ describe('WHERE Autocomplete', () => {
         await whereExpectSuggestions(
           `from a | where keywordField >= keywordField ${op} doubleField == `,
           [
-            ...getFieldNamesByType(ESQL_COMMON_NUMERIC_TYPES),
+            ...withSpace(getFieldNamesByType(ESQL_COMMON_NUMERIC_TYPES)),
             ...getFunctionSignaturesByReturnType(Location.WHERE, ESQL_COMMON_NUMERIC_TYPES, {
               scalar: true,
             }),
@@ -356,7 +362,7 @@ describe('WHERE Autocomplete', () => {
         getOperatorSuggestions(nullCheckOperators)
       );
 
-      await whereExpectSuggestions('from index | WHERE keywordField IS NU', ['IS NULL']);
+      await whereExpectSuggestions('from index | WHERE keywordField IS NU', ['IS NULL ']);
     });
 
     test('suggestions after NOT', async () => {
@@ -377,8 +383,10 @@ describe('WHERE Autocomplete', () => {
         ...getOperatorSuggestions(logicalOperators),
         '| ',
       ]);
-      await whereExpectSuggestions('from index | WHERE keywordField IS NOT ', ['IS NOT NULL']);
-      await whereExpectSuggestions('from index | WHERE keywordField IS NOT      ', ['IS NOT NULL']);
+      await whereExpectSuggestions('from index | WHERE keywordField IS NOT ', ['IS NOT NULL ']);
+      await whereExpectSuggestions('from index | WHERE keywordField IS NOT      ', [
+        'IS NOT NULL ',
+      ]);
     });
 
     test('suggestions after IN', async () => {

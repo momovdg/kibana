@@ -11,6 +11,7 @@ import { autocomplete } from './autocomplete';
 import {
   expectSuggestions,
   getFieldNamesByType,
+  withSpace,
   getFunctionSignaturesByReturnType,
   getOperatorSuggestions,
 } from '../../../__tests__/commands/autocomplete';
@@ -81,7 +82,7 @@ describe('LIMIT Autocomplete', () => {
 
   describe('LIMIT <number> BY', () => {
     test('suggests columns and functions after BY', async () => {
-      const expected = [...getFieldNamesByType('any'), ...allScalarFunctionsForBy];
+      const expected = [...withSpace(getFieldNamesByType('any')), ...allScalarFunctionsForBy];
 
       await limitExpectSuggestions('from a | limit 10 by ', expected);
       await limitExpectSuggestions('from a | limit 10 BY ', expected);
@@ -103,7 +104,7 @@ describe('LIMIT Autocomplete', () => {
 
     test('suggests columns after comma', async () => {
       const expected = [
-        ...getFieldNamesByType('any').filter((name) => name !== 'integerField'),
+        ...withSpace(getFieldNamesByType('any').filter((name) => name !== 'integerField')),
         ...allScalarFunctionsForBy,
       ];
 

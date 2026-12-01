@@ -26,6 +26,7 @@ import {
   expectSuggestions,
   suggest,
   getFieldNamesByType,
+  withSpace,
   getFunctionSignaturesByReturnType,
 } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
@@ -68,10 +69,10 @@ const allGroupingFunctions = getFunctionSignaturesByReturnType(
   'by'
 );
 
-const EMPTY_WHERE_SUGGESTIONS = [...getFieldNamesByType('any'), ...allEvalFnsForWhere];
+const EMPTY_WHERE_SUGGESTIONS = [...withSpace(getFieldNamesByType('any')), ...allEvalFnsForWhere];
 
 const EXPECTED_COMPARISON_WITH_TEXT_FIELD_SUGGESTIONS = [
-  ...getFieldNamesByType(['text', 'keyword', 'ip', 'version']),
+  ...withSpace(getFieldNamesByType(['text', 'keyword', 'ip', 'version'])),
   ...getFunctionSignaturesByReturnType(Location.WHERE, ['text', 'keyword', 'ip', 'version'], {
     scalar: true,
   }),
@@ -179,7 +180,7 @@ describe('FORK Autocomplete', () => {
           await forkExpectSuggestions('FROM a | FORK (WHERE key', EMPTY_WHERE_SUGGESTIONS);
           const expectedFields = getFieldNamesByType(['text', 'keyword', 'ip', 'version']);
           (mockCallbacks.getByType as jest.Mock).mockResolvedValue(
-            expectedFields.map((name) => ({ label: name, text: name }))
+            expectedFields.map((name) => ({ label: name, text: name, kind: 'Variable' }))
           );
           await forkExpectSuggestions(
             'FROM a | FORK (WHERE textField != ',
@@ -403,7 +404,7 @@ describe('FORK Autocomplete', () => {
           it('suggests for empty expression', async () => {
             const emptyExpressionSuggestions = [
               ' = ',
-              ...getFieldNamesByType('any'),
+              ...withSpace(getFieldNamesByType('any')),
               ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
             ];
             await forkExpectSuggestions('FROM a | FORK (EVAL ', emptyExpressionSuggestions);
@@ -483,7 +484,7 @@ describe('FORK Autocomplete', () => {
         it('suggests user-defined columns from earlier in this branch', async () => {
           await forkExpectSuggestions(
             'FROM a | FORK (EVAL col0 = 1 | EVAL var0 = 2 | WHERE ',
-            { contains: ['col0', 'var0'] },
+            { contains: ['col0 ', 'var0 '] },
             mockCallbacks
           );
         });

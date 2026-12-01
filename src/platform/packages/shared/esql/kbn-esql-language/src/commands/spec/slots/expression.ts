@@ -16,6 +16,7 @@ import { newLineAndPipeCompleteItems } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import type { OfferContext } from '../offer';
 import type { ExpressionSlot, Keyword } from '../types';
+import { formatExpressionItem } from './expression_format';
 
 /**
  * The expressions already written: what the command has after the keyword, or all it has
@@ -103,5 +104,12 @@ export const offerExpressions = async (
   const offerAll = slot.list ? offerList : offerOne;
   const items = await offerAll(slot, written, { ...context, callbacks });
 
-  return slot.operators === false ? items.filter((item) => !isOperator(item)) : items;
+  const cursor = {
+    isInBrackets: context.openBrackets > 0,
+    followsWord: !/\s$/.test(context.query.substring(0, context.cursorPosition)),
+  };
+
+  return items
+    .filter((item) => slot.operators !== false || !isOperator(item))
+    .map((item) => formatExpressionItem(item, cursor));
 };

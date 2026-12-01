@@ -356,7 +356,7 @@ describe('autocomplete.suggest', () => {
       expect(suggestions).toContainEqual(
         expect.objectContaining({
           label: '?value',
-          text: '?value',
+          text: '?value ',
           kind: 'Constant',
           detail: 'Named parameter',
           category: 'user_defined_column',

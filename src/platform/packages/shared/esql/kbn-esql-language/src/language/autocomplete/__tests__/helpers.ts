@@ -486,6 +486,22 @@ export const attachTriggerCommand = (
       } as ISuggestionItem)
     : withAutoSuggest(s as ISuggestionItem);
 
+const spacedKeyword = (text: string): string =>
+  /^[A-Z]+( [A-Z]+)*$/.test(text) ? `${text} ` : text;
+
+/**
+ * Suggestions as a command read from its spec inserts them: an operator made of words that
+ * takes nothing after it, as `IS NULL`, is followed by a space.
+ */
+export const withSpacedKeywords = (
+  suggestions: Array<string | PartialSuggestionWithText>
+): Array<string | PartialSuggestionWithText> =>
+  suggestions.map((suggestion) =>
+    typeof suggestion === 'string'
+      ? spacedKeyword(suggestion)
+      : { ...suggestion, text: spacedKeyword(suggestion.text) }
+  );
+
 export const attachParameterHelperCommand = (
   s: string | PartialSuggestionWithText
 ): PartialSuggestionWithText => {

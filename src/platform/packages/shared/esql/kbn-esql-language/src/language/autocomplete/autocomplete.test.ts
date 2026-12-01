@@ -26,6 +26,7 @@ import type { PartialSuggestionWithText, SuggestOptions } from './__tests__/help
 import {
   attachParameterHelperCommand,
   attachTriggerCommand,
+  withSpacedKeywords,
   createCustomCallbackMocks,
   fields,
   getFieldNamesByType,
@@ -686,30 +687,34 @@ describe('autocomplete', () => {
     // WHERE argument comparison
     testSuggestions('FROM index1 | WHERE keywordField i/', [
       ': $0',
-      ...getFunctionSignaturesByReturnType(
-        Location.WHERE,
-        'boolean',
-        {
-          operators: true,
-          skipAssign: true,
-        },
-        ['keyword'],
-        ['and', 'or', 'not']
+      ...withSpacedKeywords(
+        getFunctionSignaturesByReturnType(
+          Location.WHERE,
+          'boolean',
+          {
+            operators: true,
+            skipAssign: true,
+          },
+          ['keyword'],
+          ['and', 'or', 'not']
+        )
       ),
     ]);
 
     // WHERE function <suggest>
     testSuggestions('FROM index1 | WHERE ABS(integerField) i/', [
       ': $0',
-      ...getFunctionSignaturesByReturnType(
-        Location.WHERE,
-        'any',
-        {
-          operators: true,
-          skipAssign: true,
-        },
-        ['integer'],
-        ['and', 'or', 'not']
+      ...withSpacedKeywords(
+        getFunctionSignaturesByReturnType(
+          Location.WHERE,
+          'any',
+          {
+            operators: true,
+            skipAssign: true,
+          },
+          ['integer'],
+          ['and', 'or', 'not']
+        )
       ),
     ]);
   });
@@ -799,7 +804,7 @@ describe('autocomplete', () => {
       // such that "2 days" is a single monaco token
       testSuggestions(
         'FROM a | EVAL DATE_TRUNC(2 /)',
-        [...timeUnitsToSuggest.map((s) => `${s.name}, `).map(attachTriggerCommand), ','],
+        [...timeUnitsToSuggest.map((s) => `${s.name}, `).map(attachTriggerCommand), ', '],
         ' '
       );
     });
@@ -1124,15 +1129,17 @@ describe('autocomplete', () => {
     // WHERE argument comparison (keyword fields get only string operators)
     testSuggestions('FROM a | WHERE keywordField /', [
       ': $0',
-      ...getFunctionSignaturesByReturnType(
-        Location.WHERE,
-        'boolean',
-        {
-          operators: true,
-          skipAssign: true,
-        },
-        ['keyword']
-      ).map((s) => (s.text.toLowerCase().includes('null') ? s : attachTriggerCommand(s))),
+      ...withSpacedKeywords(
+        getFunctionSignaturesByReturnType(
+          Location.WHERE,
+          'boolean',
+          {
+            operators: true,
+            skipAssign: true,
+          },
+          ['keyword']
+        )
+      ).map(attachTriggerCommand),
     ]);
 
     describe('field lists', () => {
@@ -1309,7 +1316,7 @@ describe('autocomplete', () => {
   });
 
   describe('IN operator with lists', () => {
-    testSuggestions('FROM a | WHERE integerField IN (doubleField /', [{ text: ',' }]);
+    testSuggestions('FROM a | WHERE integerField IN (doubleField /', [{ text: ', ' }]);
     testSuggestions('FROM index | WHERE integerField IN (1, 2) /', ['\n', 'AND $0', 'OR $0', '| ']);
 
     it('suggests expressions inside an incomplete multi-column tuple', async () => {
@@ -1467,14 +1474,14 @@ describe('autocomplete', () => {
 
   describe('Replacement ranges are attached when needed', () => {
     testSuggestions('FROM a | WHERE doubleField IS NOT N/', [
-      { text: 'IS NOT NULL', rangeToReplace: { start: 27, end: 35 } },
+      { text: 'IS NOT NULL ', rangeToReplace: { start: 27, end: 35 } },
     ]);
     testSuggestions('FROM a | WHERE doubleField IS N/', [
-      { text: 'IS NOT NULL', rangeToReplace: { start: 27, end: 31 } },
-      { text: 'IS NULL', rangeToReplace: { start: 27, end: 31 } },
+      { text: 'IS NOT NULL ', rangeToReplace: { start: 27, end: 31 } },
+      { text: 'IS NULL ', rangeToReplace: { start: 27, end: 31 } },
     ]);
     testSuggestions('FROM a | EVAL doubleField IS NOT N/', [
-      { text: 'IS NOT NULL', rangeToReplace: { start: 26, end: 34 } },
+      { text: 'IS NOT NULL ', rangeToReplace: { start: 26, end: 34 } },
     ]);
 
     describe('dot-separated field names', () => {
