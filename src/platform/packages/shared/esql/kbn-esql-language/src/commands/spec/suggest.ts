@@ -22,7 +22,7 @@ export const createSpecAutocomplete =
   (spec: CommandSpec): ICommandMethods<ICommandContext>['autocomplete'] =>
   async (query, command, callbacks, context, cursorPosition = query.length) => {
     const before = readBeforeCursor(query.substring(0, cursorPosition), command);
-    const { expected } = matchSpec(spec, before.tokens);
+    const { expected } = matchSpec(spec, before.tokens, before.hasUnreadText);
     const { typed, openBrackets } = before;
     const offerContext = {
       query,

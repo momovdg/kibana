@@ -29,7 +29,7 @@ const sampleExpectSuggestions = (
 
 describe('SAMPLE Autocomplete', () => {
   it('suggests INFO', async () => {
-    await sampleExpectSuggestions('SHOW /', ['INFO']);
+    await sampleExpectSuggestions('SHOW /', ['INFO ']);
   });
 
   it('suggests pipe after INFO', async () => {

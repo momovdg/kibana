@@ -12,8 +12,15 @@ import { Token } from 'antlr4';
 
 export type EsqlLexerToken = ParseResult['tokens'][number];
 
-/** Reads lexer tokens best-effort from incomplete autocomplete input. */
-export function getEsqlLexerTokens(text: string): EsqlLexerToken[] {
+/** What the lexer makes of a text: its tokens, and where it found something it does not know. */
+export interface EsqlLexerReading {
+  tokens: EsqlLexerToken[];
+  /** The offset of each character the lexer could not make a token of. */
+  unreadOffsets: number[];
+}
+
+/** Reads lexer tokens best-effort from incomplete autocomplete input, with what it could not read. */
+export function readEsqlLexer(text: string): EsqlLexerReading {
   const tokens: EsqlLexerToken[] = [];
   const maxTokens = text.length + 1;
 
@@ -31,12 +38,33 @@ export function getEsqlLexerTokens(text: string): EsqlLexerToken[] {
 
       tokens.push(token);
     }
+
+    const lineStarts = text
+      .split('\n')
+      .reduce<number[]>(
+        (starts, line) => [...starts, starts[starts.length - 1] + line.length + 1],
+        [0]
+      );
+
+    return {
+      tokens,
+      // The lexer reports them by line and column, both counted from one.
+      unreadOffsets: parser.errors
+        .getErrors()
+        .map(
+          ({ startLineNumber, startColumn }) => lineStarts[startLineNumber - 1] + startColumn - 1
+        ),
+    };
   } catch {
     // Parser.parse can recover from malformed input. For autocomplete, keep going
     // with whatever tokens the lexer managed to emit before it failed.
+    return { tokens, unreadOffsets: [] };
   }
+}
 
-  return tokens;
+/** Reads lexer tokens best-effort from incomplete autocomplete input. */
+export function getEsqlLexerTokens(text: string): EsqlLexerToken[] {
+  return readEsqlLexer(text).tokens;
 }
 
 /** Filters out hidden-channel tokens such as whitespace and comments. */

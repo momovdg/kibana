@@ -31,6 +31,10 @@ describe('matchSpec', () => {
     });
   });
 
+  it('offers nothing where something is written that the lexer made no token of', () => {
+    expect(matchSpec(spec, [], true).isInvalid).toBe(true);
+  });
+
   it('expects the end of a command that has nothing after its name', () => {
     expect(matchSpec([], [])).toEqual({ expected: [{ kind: 'end' }], isInvalid: false });
     expect(matchSpec([], tokensOf('bytes')).isInvalid).toBe(true);

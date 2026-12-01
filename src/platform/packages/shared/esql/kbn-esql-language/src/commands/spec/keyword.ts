@@ -10,18 +10,18 @@
 import { SuggestionCategory } from '../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../registry/types';
 import { format } from './format';
-import type { Keyword } from './types';
+import type { KeywordNode } from './types';
 
 const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLowerCase()}`;
 
 /** A keyword as the editor offers it. */
-export const buildKeywordItem = (text: Keyword): ISuggestionItem =>
+export const buildKeywordItem = ({ text, detail }: KeywordNode): ISuggestionItem =>
   format(
     {
       label: text,
       text,
       kind: 'Reference',
-      detail: capitalized(text),
+      detail: detail ?? capitalized(text),
       category: SuggestionCategory.LANGUAGE_KEYWORD,
     },
     'keyword'

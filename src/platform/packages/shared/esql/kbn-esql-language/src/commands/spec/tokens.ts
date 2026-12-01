@@ -8,7 +8,7 @@
  */
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import { getEsqlLexerTokens, isVisibleToken } from '../../language/shared/lexer_scope';
+import { isVisibleToken, readEsqlLexer } from '../../language/shared/lexer_scope';
 
 /** A token of a command, as the matcher needs it. */
 export interface SpecToken {
@@ -23,20 +23,29 @@ const TYPED = /[^\s,=]+$/;
 const countOf = (tokens: SpecToken[], text: string): number =>
   tokens.filter((token) => token.text === text).length;
 
-/**
- * What is written of a command after its name, up to the cursor, and apart from it what is
- * being typed at the cursor: that is not written yet. With them, how many brackets are open
- * at the cursor.
- */
+/** What is read of a command before the cursor. */
+export interface BeforeCursor {
+  /** What is written after the name of the command, apart from what is being typed. */
+  tokens: SpecToken[];
+  /** What is being typed at the cursor: it is not written yet. */
+  typed: string;
+  /** How many brackets are open at the cursor. */
+  openBrackets: number;
+  /** The lexer reports something written that it makes no token of: the text cannot be followed. */
+  hasUnreadText: boolean;
+}
+
+/** What is written of a command up to the cursor, as the code that reads specs needs it. */
 export const readBeforeCursor = (
   innerText: string,
   { name, location }: ESQLAstAllCommands
-): { tokens: SpecToken[]; typed: string; openBrackets: number } => {
+): BeforeCursor => {
   // What touches the cursor is still being typed: the editor filters the suggestions by it.
   // It is read from the text, as the lexer gives no token for a character it does not know.
   const [typed = ''] = innerText.match(TYPED) ?? [];
   const typedFrom = innerText.length - typed.length;
-  const all = getEsqlLexerTokens(innerText)
+  const { tokens: lexed, unreadOffsets } = readEsqlLexer(innerText);
+  const all = lexed
     .filter(isVisibleToken)
     .filter(({ start }) => start >= location.min)
     .slice(name.split(' ').length)
@@ -46,5 +55,6 @@ export const readBeforeCursor = (
     tokens: all.filter(({ end }) => end <= typedFrom),
     typed,
     openBrackets: countOf(all, '(') - countOf(all, ')'),
+    hasUnreadText: unreadOffsets.some((offset) => offset >= location.min && offset < typedFrom),
   };
 };

@@ -93,16 +93,28 @@ const fixedOf = (nodes: readonly SpecNode[]): string[] =>
     }
   });
 
+const isExpression = (expected: Expected): boolean =>
+  expected.kind === 'slot' && expected.slot.role === 'expression';
+
 /**
  * Finds where the end of the tokens is in the spec of a command: what can come next there.
- * The tokens are what is written of the command after its name, up to the cursor.
+ * The tokens are what is written of the command after its name, up to the cursor. Where
+ * something is written that the lexer made no token of, only an expression can go on: it
+ * reads the text itself.
  */
-export const matchSpec = (spec: CommandSpec, tokens: SpecToken[]): SpecPosition => {
+export const matchSpec = (
+  spec: CommandSpec,
+  tokens: SpecToken[],
+  hasUnreadText = false
+): SpecPosition => {
   const reading: Reading = { tokens, index: 0, expected: [], fixed: new Set(fixedOf(spec)) };
   const outcome = readNodes(spec, reading);
 
   // Tokens that are left over once everything is written do not belong to the spec.
   if (outcome === 'invalid' || (outcome === 'written' && !isAtCursor(reading))) {
+    return INVALID;
+  }
+  if (hasUnreadText && !reading.expected.some(isExpression)) {
     return INVALID;
   }
 

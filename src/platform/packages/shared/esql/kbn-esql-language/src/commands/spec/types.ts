@@ -24,12 +24,14 @@ export type {
  */
 
 /** The keywords a spec can have: one that is not listed is a compile error. */
-export type Keyword = 'BY';
+export type Keyword = 'BY' | 'INFO';
 
 /** A word of the language, written as it is. */
 export interface KeywordNode {
   kind: 'keyword';
   text: Keyword;
+  /** What the editor says about it, where its name alone does not. */
+  detail?: string;
 }
 
 /** The symbols a spec can have. */
@@ -76,10 +78,10 @@ export const listOf = <Slot extends SlotNode & Listable>(node: Slot): Slot => ({
   list: true,
 });
 
-export const keyword = <Text extends Keyword>(text: Text): KeywordNode & { text: Text } => ({
-  kind: 'keyword',
-  text,
-});
+export const keyword = <Text extends Keyword>(
+  text: Text,
+  options: Pick<KeywordNode, 'detail'> = {}
+): KeywordNode & { text: Text } => ({ kind: 'keyword', text, ...options });
 
 export const symbol = (text: SymbolText): SymbolNode => ({ kind: 'symbol', text });
 

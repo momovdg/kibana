@@ -60,7 +60,7 @@ export const offer = (expected: Expected, context: OfferContext): Offer => {
     case 'slot':
       return offerSlot(expected, context);
     case 'keyword':
-      return [buildKeywordItem(expected.text)];
+      return [buildKeywordItem(expected)];
     case 'symbol':
       return [format(assignCompletionItem, 'assignment')];
     case 'separator':
