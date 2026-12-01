@@ -17,7 +17,7 @@ import {
 import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../registry/types';
 import { format } from './format';
 import { buildKeywordItem } from './keyword';
-import type { Expected } from './reading';
+import type { Expected, ExpectedSlot } from './reading';
 import { offerColumns } from './slots/column';
 import { offerConstants } from './slots/constant';
 import { offerExpressions } from './slots/expression';
@@ -40,12 +40,11 @@ export interface OfferContext {
   touching?: string;
 }
 
-type Offer = Promise<ISuggestionItem[]> | ISuggestionItem[];
+export type Offer = Promise<ISuggestionItem[]> | ISuggestionItem[];
 
-const offerSlot = (
-  { slot, listed, after, followedBy }: Extract<Expected, { kind: 'slot' }>,
-  context: OfferContext
-): Offer => {
+const offerSlot = (expected: ExpectedSlot, context: OfferContext): Offer => {
+  const { slot, listed, followedBy } = expected;
+
   switch (slot.role) {
     case 'column':
       return offerColumns(slot, listed, context);
@@ -54,12 +53,12 @@ const offerSlot = (
     case 'newName':
       return offerNewName(followedBy, context);
     case 'expression':
-      return offerExpressions(slot, after, context);
+      return offerExpressions(slot, expected, context, offer);
   }
 };
 
 /** The suggestions for one thing the spec allows at the cursor, by what kind of thing it is. */
-export const offer = (expected: Expected, context: OfferContext): Offer => {
+export function offer(expected: Expected, context: OfferContext): Offer {
   const { followsWord } = context;
 
   switch (expected.kind) {
@@ -75,4 +74,4 @@ export const offer = (expected: Expected, context: OfferContext): Offer => {
     case 'end':
       return [newLineCompleteItem, format(pipeCompleteItem, 'pipe', { followsWord })];
   }
-};
+}

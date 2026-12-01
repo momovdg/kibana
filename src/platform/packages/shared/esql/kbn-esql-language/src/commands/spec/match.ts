@@ -37,7 +37,8 @@ const fixedOf = (nodes: readonly SpecNode[]): string[] =>
       case 'keyword':
       case 'word':
       case 'symbol':
-        return [node.text];
+        // Each word of a keyword of several words.
+        return node.text.split(' ');
       case 'optional':
       case 'repeat':
         return fixedOf(node.nodes);
@@ -71,7 +72,8 @@ const withoutDuplicates = (expected: Expected[]): Expected[] => {
  * The tokens are what is written of the command after its name, up to the cursor.
  *
  * Where the text can be read in several ways, the readings whose values fit their slots are
- * the ones kept, and all of them where none does. Where something is written that the lexer
+ * the ones kept, and all of them where none does. Where an expression reaches the cursor, what
+ * the spec has after it is kept with it, for the code that knows whether it is whole. Where something is written that the lexer
  * made no token of, only an expression can go on: it reads the text itself.
  */
 export const matchSpec = (
@@ -88,8 +90,13 @@ export const matchSpec = (
     written: [],
   };
   const readings = readNodes(spec, start).filter(followsSpec);
-  const fitting = readings.filter(({ written }) => written.every(fits));
-  const expected = withoutDuplicates((fitting.length ? fitting : readings).flatMap(expectedOf));
+  const sure = readings.filter(({ pending }) => !pending);
+  const fitting = sure.filter(({ written }) => written.every(fits));
+  // What can come after an expression that reaches the cursor, once it is whole.
+  const then = withoutDuplicates(readings.filter(({ pending }) => pending).flatMap(expectedOf));
+  const expected = withoutDuplicates((fitting.length ? fitting : sure).flatMap(expectedOf)).map(
+    (item) => (then.length && isExpression(item) ? { ...item, then } : item)
+  );
 
   if (!expected.length || (hasUnreadText && !expected.some(isExpression))) {
     return INVALID;

@@ -24,27 +24,46 @@ type FixedNode = KeywordNode | WordNode | SymbolNode;
 const symbolOf = (node: SpecNode | undefined): SymbolNode['text'] | undefined =>
   node?.kind === 'symbol' ? node.text : undefined;
 
-const isWritten = (node: FixedNode, reading: Reading): boolean =>
-  nextToken(reading)?.text.toUpperCase() === node.text;
+const keywordOf = (node: SpecNode | undefined): KeywordNode['text'] | undefined =>
+  node?.kind === 'keyword' ? node.text : undefined;
 
-/** What can come at the cursor for it: a word is offered with the symbol that follows it. */
-const expectedFor = (node: FixedNode, followedBy: Reading['followedBy']) =>
-  node.kind === 'symbol' ? node : { ...node, followedBy };
+const wordsOf = ({ text }: FixedNode): string[] => text.split(' ');
+
+/** How many of the words of a keyword are written next, one after the other. */
+const countWritten = (node: FixedNode, { tokens, index }: Reading): number => {
+  const count = wordsOf(node).findIndex(
+    (word, position) => tokens[index + position]?.text.toUpperCase() !== word
+  );
+
+  return count === -1 ? wordsOf(node).length : count;
+};
+
+/**
+ * What can come at the cursor for it. A word is offered with the symbol that follows it, and
+ * what is left of a keyword of several words where its first words are written.
+ */
+const expectedFor = (node: FixedNode, followedBy: Reading['followedBy'], written = 0) =>
+  node.kind === 'symbol'
+    ? node
+    : {
+        ...node,
+        followedBy,
+        ...(written > 0 && { rest: wordsOf(node).slice(written).join(' ') }),
+      };
 
 /** A keyword, a word or a symbol is written as it is, in any case. */
 const readFixed = (node: FixedNode, reading: Reading): Reading => {
-  if (isAtCursor(reading)) {
-    return expecting(reading, expectedFor(node, reading.followedBy));
-  }
-  if (!isWritten(node, reading)) {
-    return invalid(reading);
+  const written = countWritten(node, reading);
+  const read = { ...reading, index: reading.index + written };
+
+  if (written === wordsOf(node).length) {
+    return read;
   }
 
-  return {
-    ...reading,
-    index: reading.index + 1,
-    keyword: node.kind === 'keyword' ? node.text : reading.keyword,
-  };
+  // The cursor is before it, or in it: what is left of it is what comes next.
+  return isAtCursor(read)
+    ? expecting(read, expectedFor(node, reading.followedBy, written))
+    : invalid(reading);
 };
 
 /** A part that may be left out is there when its keyword is written. */
@@ -56,7 +75,7 @@ const readOptional = ({ nodes }: OptionalNode, reading: Reading): Reading[] => {
     return [expecting(reading, expectedFor(first, symbolOf(nodes[1])), 'written')];
   }
 
-  return isWritten(first, reading) ? readNodes(nodes, reading) : [reading];
+  return countWritten(first, reading) > 0 ? readNodes(nodes, reading) : [reading];
 };
 
 /** Each form the text follows is a way to read it. */
@@ -65,7 +84,7 @@ const readChoice = ({ forms }: ChoiceNode, reading: Reading): Reading[] =>
 
 /** The parts once, then again after each comma. */
 const readRepeat = (node: RepeatNode, reading: Reading): Reading[] =>
-  readNodes(node.nodes, reading).flatMap((read) => {
+  readNodes(node.nodes, { ...reading, inRepeat: true }).flatMap((read) => {
     if (read.outcome !== 'written') {
       return [read];
     }
@@ -82,7 +101,7 @@ const readRepeat = (node: RepeatNode, reading: Reading): Reading[] =>
 const readNode = (node: SpecNode, reading: Reading): Reading[] => {
   switch (node.kind) {
     case 'slot':
-      return [readSlot(node, reading)];
+      return readSlot(node, reading);
     case 'keyword':
     case 'word':
     case 'symbol':
@@ -105,7 +124,11 @@ export function readNodes(nodes: readonly SpecNode[], reading: Reading): Reading
     (readings, node, position) =>
       readings.flatMap((read) =>
         read.outcome === 'written'
-          ? readNode(node, { ...read, followedBy: symbolOf(nodes[position + 1]) })
+          ? readNode(node, {
+              ...read,
+              keyword: keywordOf(nodes[position - 1]),
+              followedBy: symbolOf(nodes[position + 1]),
+            })
           : [read]
       ),
     [reading]

@@ -10,7 +10,17 @@
 import { matchSpec } from './match';
 import type { SpecToken } from './tokens';
 import { Location } from '../registry/types';
-import { choice, keyword, listOf, optional, repeat, slot, symbol, type CommandSpec } from './types';
+import {
+  choice,
+  keyword,
+  listOf,
+  optional,
+  optionalOneOf,
+  repeat,
+  slot,
+  symbol,
+  type CommandSpec,
+} from './types';
 
 /** The tokens of a text, split at spaces: enough to say where each one starts and ends. */
 const tokensOf = (text: string): SpecToken[] =>
@@ -106,7 +116,7 @@ describe('matchSpec', () => {
 
     it('leaves the rest of the command to an expression', () => {
       expect(matchSpec(withOptional, tokensOf('10 BY bytes + 1 , extension')).expected).toEqual([
-        { kind: 'slot', slot: expressions, listed: [], after: 'BY' },
+        { kind: 'slot', slot: expressions, listed: [], after: 'BY', start: 6 },
       ]);
     });
 
@@ -204,6 +214,58 @@ describe('matchSpec', () => {
 
     it('offers nothing where an item is not finished before a comma', () => {
       expect(matchSpec(pairs, tokensOf('bytes AS ,')).isInvalid).toBe(true);
+    });
+  });
+
+  describe('an expression that is not the last part', () => {
+    const expression = slot('expression', { functions: Location.SORT });
+    const ordered: CommandSpec = [
+      repeat(
+        expression,
+        optionalOneOf(keyword('ASC'), keyword('DESC')),
+        optionalOneOf(keyword('NULLS FIRST'), keyword('NULLS LAST'))
+      ),
+    ];
+    // Each form of a choice is read in turn, so what is expected comes form by form: the
+    // order is not that of the spec, and it is not what orders the suggestions.
+    const texts = (text: string) =>
+      matchSpec(ordered, tokensOf(text))
+        .expected.map((expected) =>
+          expected.kind === 'keyword' ? (expected.rest ?? expected.text) : expected.kind
+        )
+        .sort();
+
+    it('goes on at the cursor, with what the spec has after it for when it is whole', () => {
+      const [expected] = matchSpec(ordered, tokensOf('bytes + 1')).expected;
+
+      expect(expected).toMatchObject({ kind: 'slot', slot: expression, start: 0 });
+      expect(
+        expected.kind === 'slot' &&
+          expected.then?.map((next) => (next.kind === 'keyword' ? next.text : next.kind)).sort()
+      ).toEqual(['ASC', 'DESC', 'NULLS FIRST', 'NULLS LAST', 'end', 'separator']);
+    });
+
+    it('ends where a keyword of the spec is written', () => {
+      expect(texts('bytes + 1 ASC')).toEqual(['NULLS FIRST', 'NULLS LAST', 'end', 'separator']);
+    });
+
+    it('ends at a comma outside its brackets, where it is repeated', () => {
+      expect(texts('round ( bytes , 1 ) , extension DESC')).toEqual([
+        'NULLS FIRST',
+        'NULLS LAST',
+        'end',
+        'separator',
+      ]);
+    });
+
+    it('expects what is left of a keyword of several words', () => {
+      expect(texts('bytes NULLS')).toEqual(['FIRST', 'LAST']);
+      expect(texts('bytes NULLS FIRST')).toEqual(['end', 'separator']);
+    });
+
+    it('offers nothing where a keyword comes with no expression before it', () => {
+      expect(matchSpec(ordered, tokensOf('ASC')).isInvalid).toBe(true);
+      expect(matchSpec(ordered, tokensOf('bytes ASC DESC')).isInvalid).toBe(true);
     });
   });
 });

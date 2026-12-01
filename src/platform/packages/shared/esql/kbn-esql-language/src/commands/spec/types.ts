@@ -24,7 +24,7 @@ export type {
  */
 
 /** The keywords a spec can have: one that is not listed is a compile error. */
-export type Keyword = 'AS' | 'BY' | 'INFO' | 'ON';
+export type Keyword = 'AS' | 'ASC' | 'BY' | 'DESC' | 'INFO' | 'NULLS FIRST' | 'NULLS LAST' | 'ON';
 
 /** A word of the language, written as it is. */
 export interface KeywordNode {
@@ -135,3 +135,7 @@ export const choice = (...forms: ChoiceNode['forms']): ChoiceNode => ({ kind: 'c
 
 /** One or more of the same parts, separated by commas. */
 export const repeat = (...nodes: SpecNode[]): RepeatNode => ({ kind: 'repeat', nodes });
+
+/** At most one of several keywords: any of them may be written, or none. */
+export const optionalOneOf = (...keywords: KeywordNode[]): ChoiceNode =>
+  choice(...keywords.map((node) => [optional(node)]));

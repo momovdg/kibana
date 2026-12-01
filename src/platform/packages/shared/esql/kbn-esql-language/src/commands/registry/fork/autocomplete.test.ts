@@ -27,6 +27,7 @@ import {
   suggest,
   getFieldNamesByType,
   withSpace,
+  withSpacedKeywords,
   getFunctionSignaturesByReturnType,
 } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
@@ -199,25 +200,27 @@ describe('FORK Autocomplete', () => {
         });
 
         test('sort', async () => {
-          await forkExpectSuggestions(
-            'FROM a | FORK (SORT ',
-            EXPECTED_FIELD_AND_FUNCTION_SUGGESTIONS
-          );
+          await forkExpectSuggestions('FROM a | FORK (SORT ', [
+            ...withSpace(getFieldNamesByType('any')),
+            ...getFunctionSignaturesByReturnType(Location.SORT, 'any', { scalar: true }),
+          ]);
           await forkExpectSuggestions('FROM a | FORK (SORT integerField ', [
-            'ASC',
-            'DESC',
+            'ASC ',
+            'DESC ',
             ', ',
             '| ',
             '\n',
-            'NULLS FIRST',
-            'NULLS LAST',
-            ...getFunctionSignaturesByReturnType(
-              Location.SORT,
-              'any',
-              {
-                operators: true,
-              },
-              ['integer']
+            'NULLS FIRST ',
+            'NULLS LAST ',
+            ...withSpacedKeywords(
+              getFunctionSignaturesByReturnType(
+                Location.SORT,
+                'any',
+                {
+                  operators: true,
+                },
+                ['integer']
+              )
             ),
           ]);
         });

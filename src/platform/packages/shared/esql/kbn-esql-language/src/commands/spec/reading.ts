@@ -10,15 +10,30 @@
 import type { SpecToken } from './tokens';
 import type { Keyword, KeywordNode, SlotNode, SymbolNode, SymbolText, WordNode } from './types';
 
+/** A slot the spec allows at the cursor. */
+export interface ExpectedSlot {
+  kind: 'slot';
+  slot: SlotNode;
+  /** What is already written of it, where it is a list. */
+  listed: string[];
+  /** The keyword it comes after, where there is one. */
+  after?: Keyword;
+  /** The symbol that comes right after it, where there is one. */
+  followedBy?: SymbolText;
+  /** Where what is written of it starts in the query, where something is. */
+  start?: number;
+  /** What the spec allows after it once it is whole, where only it can tell that it is. */
+  then?: Expected[];
+}
+
 /** What the spec allows at the cursor. */
 export type Expected =
+  | ExpectedSlot
   /**
-   * A slot, with what is already written of it where it is a list, the keyword it comes after
-   * where there is one, and the symbol that comes right after it where there is one.
+   * A keyword, or a word that acts as one, with the symbol right after it where there is one,
+   * and what is left of it to write where its first words are written.
    */
-  | { kind: 'slot'; slot: SlotNode; listed: string[]; after?: Keyword; followedBy?: SymbolText }
-  /** A keyword, or a word that acts as one, with the symbol right after it where there is one. */
-  | ((KeywordNode | WordNode) & { followedBy?: SymbolText })
+  | ((KeywordNode | WordNode) & { followedBy?: SymbolText; rest?: string })
   | SymbolNode
   /** The comma before the next item of a list. */
   | { kind: 'separator' }
@@ -51,10 +66,17 @@ export interface Reading {
   expected: Expected[];
   /** The values read, each with its slot. */
   written: WrittenValue[];
-  /** The last keyword read. */
+  /** The keyword right before the part being read, where there is one. */
   keyword?: Keyword;
   /** The symbol right after the part being read, where there is one. */
   followedBy?: SymbolText;
+  /** The parts being read are repeated: a comma ends one. */
+  inRepeat?: boolean;
+  /**
+   * An expression is read up to the cursor as if it were whole: what this reading expects can
+   * only come once it is.
+   */
+  pending?: boolean;
 }
 
 export const isAtCursor = ({ tokens, index }: Reading): boolean => index >= tokens.length;

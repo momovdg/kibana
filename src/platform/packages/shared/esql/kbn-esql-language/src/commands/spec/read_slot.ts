@@ -65,9 +65,58 @@ const readValue = (slot: SlotNode, listed: string[], reading: Reading): Reading 
     : read;
 };
 
-/** One value, or for a list one value after each comma. */
-export const readSlot = (slot: SlotNode, reading: Reading): Reading =>
-  // An expression is read by the code that offers it: it has the rest of the command.
-  slot.role === 'expression'
-    ? expecting(reading, { kind: 'slot', slot, listed: [], after: reading.keyword })
-    : readValue(slot, [], reading);
+const BRACKETS: Record<string, number> = { '(': 1, '[': 1, '{': 1, ')': -1, ']': -1, '}': -1 };
+
+/**
+ * The index where an expression ends: the first part of the spec written after it, outside
+ * its brackets. A keyword of the spec ends it, and so does a comma where it is repeated.
+ */
+const endOfExpression = (reading: Reading): number => {
+  const { tokens } = reading;
+  let depth = 0;
+
+  for (let index = reading.index; index < tokens.length; index++) {
+    const token = tokens[index];
+    const endsIt = isFixed(token, reading) || (reading.inRepeat === true && isSeparator(token));
+
+    if (depth === 0 && endsIt) {
+      return index;
+    }
+
+    depth += BRACKETS[token.text] ?? 0;
+  }
+
+  return tokens.length;
+};
+
+/**
+ * An expression is read by the code that offers it. A list of them has the rest of the
+ * command. One on its own ends where the spec goes on; where it reaches the cursor it can go
+ * on there, and what follows it can come too once it is whole, which only that code can tell:
+ * what is being typed at the cursor is a part of it that is not read here.
+ */
+const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
+  const atCursor = expecting(reading, {
+    kind: 'slot',
+    slot,
+    listed: [],
+    after: reading.keyword,
+    start: nextToken(reading)?.start,
+  });
+
+  if (isList(slot)) {
+    return [atCursor];
+  }
+
+  const end = endOfExpression(reading);
+
+  if (end < reading.tokens.length) {
+    return [end === reading.index ? invalid(reading) : { ...reading, index: end }];
+  }
+
+  return [atCursor, { ...reading, index: end, pending: true }];
+};
+
+/** A slot each way it can be read: one value, or for a list one value after each comma. */
+export const readSlot = (slot: SlotNode, reading: Reading): Reading[] =>
+  slot.role === 'expression' ? readExpression(slot, reading) : [readValue(slot, [], reading)];

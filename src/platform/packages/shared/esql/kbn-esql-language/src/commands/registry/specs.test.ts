@@ -77,7 +77,7 @@ describe('the specs of the commands', () => {
   it('have only keywords that the grammar has, where they are written', () => {
     const unknown = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
       keywordsOf(spec)
-        .filter((keyword) => lexAfter(name, keyword).join() !== keyword)
+        .filter((keyword) => lexAfter(name, keyword).join(' ') !== keyword)
         .map((keyword) => `${name}: ${keyword}`)
     );
 

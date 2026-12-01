@@ -14,6 +14,8 @@ import {
   getFunctionSignaturesByReturnType,
   suggest,
   getOperatorSuggestions,
+  withSpace,
+  withSpacedKeywords,
 } from '../../../__tests__/commands/autocomplete';
 
 import {
@@ -25,7 +27,7 @@ import {
 import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
 
-const expectedFieldSuggestions = getFieldNamesByType('any');
+const expectedFieldSuggestions = withSpace(getFieldNamesByType('any'));
 const expectedFunctionSuggestions = getFunctionSignaturesByReturnType(Location.SORT, 'any', {
   scalar: true,
 });
@@ -45,7 +47,7 @@ const sortExpectSuggestions = (
 ) => {
   return expectSuggestions(
     query,
-    expectedSuggestions,
+    withSpacedKeywords(expectedSuggestions),
     context,
     'sort',
     mockCallbacks,
@@ -75,7 +77,9 @@ describe('SORT Autocomplete', () => {
         ...expectedFieldSuggestions,
         ...expectedFunctionSuggestions,
       ]);
-      const filteredFieldSuggestions = expectedFieldSuggestions.filter((s) => s !== 'keywordField');
+      const filteredFieldSuggestions = expectedFieldSuggestions.filter(
+        (s) => s !== 'keywordField '
+      );
       await sortExpectSuggestions('from a | sort keywordField, ', [
         ...filteredFieldSuggestions,
         ...expectedFunctionSuggestions,
@@ -88,22 +92,22 @@ describe('SORT Autocomplete', () => {
 
     it('suggests modifers after complete column name', async () => {
       await sortExpectSuggestions('from a | sort keywordField', [
-        '\n',
+        'keywordField\n',
         'keywordField, ',
         'keywordField | ',
-        'keywordField ASC',
-        'keywordField DESC',
-        'keywordField NULLS FIRST',
-        'keywordField NULLS LAST',
+        'keywordField ASC ',
+        'keywordField DESC ',
+        'keywordField NULLS FIRST ',
+        'keywordField NULLS LAST ',
       ]);
       await sortExpectSuggestions('from a | sort keywordField, doubleField', [
-        '\n',
+        'doubleField\n',
         'doubleField, ',
         'doubleField | ',
-        'doubleField ASC',
-        'doubleField DESC',
-        'doubleField NULLS FIRST',
-        'doubleField NULLS LAST',
+        'doubleField ASC ',
+        'doubleField DESC ',
+        'doubleField NULLS FIRST ',
+        'doubleField NULLS LAST ',
       ]);
     });
 
@@ -179,19 +183,27 @@ describe('SORT Autocomplete', () => {
         '| ',
         ...stringOperatorSuggestions,
       ]);
+      // The word at the cursor is still being typed: all that can come there stays on offer.
       await sortExpectSuggestions('from a | sort keywordField ASC', [
         '\n',
-        'ASC NULLS FIRST',
-        'ASC NULLS LAST',
-        'ASC, ',
-        'ASC | ',
+        'ASC',
+        'DESC',
+        'NULLS FIRST',
+        'NULLS LAST',
+        ', ',
+        '| ',
+        ...stringOperatorSuggestions,
       ]);
+      // The word at the cursor is still being typed: all that can come there stays on offer.
       await sortExpectSuggestions('from a | sort keywordField asc', [
         '\n',
-        'asc NULLS FIRST',
-        'asc NULLS LAST',
-        'asc, ',
-        'asc | ',
+        'ASC',
+        'DESC',
+        'NULLS FIRST',
+        'NULLS LAST',
+        ', ',
+        '| ',
+        ...stringOperatorSuggestions,
       ]);
     });
 
@@ -213,12 +225,16 @@ describe('SORT Autocomplete', () => {
         ', ',
         '| ',
       ]);
+      // The word at the cursor is still being typed: all that can come there stays on offer.
       await sortExpectSuggestions('from a | sort keywordField desc', [
         '\n',
-        'desc NULLS FIRST',
-        'desc NULLS LAST',
-        'desc, ',
-        'desc | ',
+        'ASC',
+        'DESC',
+        'NULLS FIRST',
+        'NULLS LAST',
+        ', ',
+        '| ',
+        ...stringOperatorSuggestions,
       ]);
     });
   });
@@ -266,62 +282,22 @@ describe('SORT Autocomplete', () => {
         '| ',
         ...stringOperatorSuggestions,
       ]);
-      await sortExpectSuggestions('from a | sort keywordField nulls ', [
-        '\n',
-        'ASC',
-        'DESC',
-        'NULLS FIRST',
-        'NULLS LAST',
-        ', ',
-        '| ',
-        ...stringOperatorSuggestions,
-      ]);
+      // The first word of the keyword is written: what is left of it is what comes next.
+      await sortExpectSuggestions('from a | sort keywordField nulls ', ['FIRST', 'LAST']);
     });
 
     test('when user types NULLS FIRST', async () => {
-      await sortExpectSuggestions('from a | sort keywordField NULLS F', [
-        '\n',
-        'ASC',
-        'DESC',
-        'NULLS FIRST',
-        'NULLS LAST',
-        ', ',
-        '| ',
-        ...stringOperatorSuggestions,
-      ]);
-      await sortExpectSuggestions('from a | sort keywordField NULLS FI', [
-        '\n',
-        'ASC',
-        'DESC',
-        'NULLS FIRST',
-        'NULLS LAST',
-        ', ',
-        '| ',
-        ...stringOperatorSuggestions,
-      ]);
+      // The first word of the keyword is written: what is left of it is what comes next.
+      await sortExpectSuggestions('from a | sort keywordField NULLS F', ['FIRST', 'LAST']);
+      // The first word of the keyword is written: what is left of it is what comes next.
+      await sortExpectSuggestions('from a | sort keywordField NULLS FI', ['FIRST', 'LAST']);
     });
 
     test('when user types NULLS LAST', async () => {
-      await sortExpectSuggestions('from a | sort keywordField NULLS L', [
-        '\n',
-        'ASC',
-        'DESC',
-        'NULLS LAST',
-        'NULLS FIRST',
-        ', ',
-        '| ',
-        ...stringOperatorSuggestions,
-      ]);
-      await sortExpectSuggestions('from a | sort keywordField NULLS LAS', [
-        '\n',
-        'ASC',
-        'DESC',
-        'NULLS LAST',
-        'NULLS FIRST',
-        ', ',
-        '| ',
-        ...stringOperatorSuggestions,
-      ]);
+      // The first word of the keyword is written: what is left of it is what comes next.
+      await sortExpectSuggestions('from a | sort keywordField NULLS L', ['FIRST', 'LAST']);
+      // The first word of the keyword is written: what is left of it is what comes next.
+      await sortExpectSuggestions('from a | sort keywordField NULLS LAS', ['FIRST', 'LAST']);
     });
 
     test('after nulls are entered, suggests comma or pipe', async () => {

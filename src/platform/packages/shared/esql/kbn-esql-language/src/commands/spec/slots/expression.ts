@@ -10,13 +10,13 @@
 import { isColumn, isOptionNode } from '@elastic/esql';
 import type { ESQLAstAllCommands, ESQLAstField } from '@elastic/esql/types';
 import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
-import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
 import { suggestFieldsList } from '../../definitions/utils/autocomplete/fields_list';
-import { newLineAndPipeCompleteItems } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import type { OfferContext } from '../offer';
+import type { ExpectedSlot } from '../reading';
 import type { ExpressionSlot, Keyword } from '../types';
 import { formatExpressionItem, isWrittenWhole } from './expression_format';
+import { offerOneExpression, type OfferNext } from './expression_one';
 
 /**
  * The expressions already written: what the command has after the keyword, or all it has
@@ -58,40 +58,16 @@ const offerList = (
     getFunctionsToIgnore: ignoredFunctions && (() => ignoredFunctions),
   });
 
-/**
- * What starts or continues one expression, from the code the commands share for expressions.
- * Once it is whole, and of the type the slot asks for, the command can end.
- */
-const offerOne = async (
-  { functions, type, subqueries }: ExpressionSlot,
-  [expressionRoot]: ESQLAstField[],
-  { query, command, callbacks, context, cursorPosition }: OfferContext
-): Promise<ISuggestionItem[]> => {
-  const { suggestions, computed } = await suggestForExpression({
-    query,
-    expressionRoot,
-    command,
-    cursorPosition,
-    location: functions,
-    context,
-    callbacks,
-    options: { preferredExpressionType: type, allowSubquery: subqueries },
-  });
-  const { expressionType, isComplete, insideFunction } = computed;
-  const isWhole = isComplete && !insideFunction && (!type || expressionType === type);
-
-  return isWhole ? [...suggestions, ...newLineAndPipeCompleteItems] : suggestions;
-};
-
 const isOperator = ({ kind, category }: ISuggestionItem): boolean =>
   kind === 'Operator' || category === SuggestionCategory.OPERATOR;
 
 export const offerExpressions = async (
   slot: ExpressionSlot,
-  after: Keyword | undefined,
-  context: OfferContext
+  expected: ExpectedSlot,
+  context: OfferContext,
+  offerNext: OfferNext
 ): Promise<ISuggestionItem[]> => {
-  const written = readWritten(context.command, after);
+  const written = readWritten(context.command, expected.after);
   const callbacks =
     slot.columns === false
       ? { ...context.callbacks, getByType: async () => [] }
@@ -101,8 +77,10 @@ export const offerExpressions = async (
     return [];
   }
 
-  const offerAll = slot.list ? offerList : offerOne;
-  const items = await offerAll(slot, written, { ...context, callbacks });
+  const withCallbacks = { ...context, callbacks };
+  const { items, then } = slot.list
+    ? { items: await offerList(slot, written, withCallbacks), then: [] }
+    : await offerOneExpression(slot, expected, withCallbacks, offerNext);
 
   const cursor = {
     isInBrackets: context.openBrackets > 0,
@@ -110,7 +88,10 @@ export const offerExpressions = async (
     followsWritten: isWrittenWhole(context.touching),
   };
 
-  return items
-    .filter((item) => slot.operators !== false || !isOperator(item))
-    .map((item) => formatExpressionItem(item, cursor));
+  return [
+    ...items
+      .filter((item) => slot.operators !== false || !isOperator(item))
+      .map((item) => formatExpressionItem(item, cursor)),
+    ...then,
+  ];
 };

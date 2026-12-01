@@ -20,13 +20,14 @@ const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLower
  * by a symbol comes with it, as a name comes with its `=`.
  */
 export const buildKeywordItem = (
-  { text, detail, followedBy }: Extract<Expected, { kind: 'keyword' | 'word' }>,
+  { text, detail, followedBy, rest = text }: Extract<Expected, { kind: 'keyword' | 'word' }>,
   { followsWord }: Pick<OfferContext, 'followsWord'>
 ): ISuggestionItem => {
   const item = format(
     {
       label: text,
-      text,
+      // Where its first words are written, what is left of it.
+      text: rest,
       kind: 'Reference',
       detail: detail ?? capitalized(text),
       category: SuggestionCategory.LANGUAGE_KEYWORD,
