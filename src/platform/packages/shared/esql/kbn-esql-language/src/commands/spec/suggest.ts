@@ -9,6 +9,7 @@
 
 import type { ICommandMethods } from '../registry/registry';
 import type { ICommandContext } from '../registry/types';
+import { fitsSlot } from './fit';
 import { matchSpec } from './match';
 import { offer } from './offer';
 import { readBeforeCursor } from './tokens';
@@ -22,7 +23,11 @@ export const createSpecAutocomplete =
   (spec: CommandSpec): ICommandMethods<ICommandContext>['autocomplete'] =>
   async (query, command, callbacks, context, cursorPosition = query.length) => {
     const before = readBeforeCursor(query.substring(0, cursorPosition), command);
-    const { expected } = matchSpec(spec, before.tokens, before.hasUnreadText);
+    const { expected } = matchSpec(spec, before.tokens, {
+      hasUnreadText: before.hasUnreadText,
+      // While a word is typed, the editor filters by it: every form stays on offer.
+      fits: before.typed ? undefined : fitsSlot(context),
+    });
     const { typed, openBrackets } = before;
     const offerContext = {
       query,

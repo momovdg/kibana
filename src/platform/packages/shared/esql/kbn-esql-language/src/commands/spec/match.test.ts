@@ -10,7 +10,7 @@
 import { matchSpec } from './match';
 import type { SpecToken } from './tokens';
 import { Location } from '../registry/types';
-import { keyword, listOf, optional, slot, symbol, type CommandSpec } from './types';
+import { choice, keyword, listOf, optional, repeat, slot, symbol, type CommandSpec } from './types';
 
 /** The tokens of a text, split at spaces: enough to say where each one starts and ends. */
 const tokensOf = (text: string): SpecToken[] =>
@@ -32,7 +32,7 @@ describe('matchSpec', () => {
   });
 
   it('offers nothing where something is written that the lexer made no token of', () => {
-    expect(matchSpec(spec, [], true).isInvalid).toBe(true);
+    expect(matchSpec(spec, [], { hasUnreadText: true }).isInvalid).toBe(true);
   });
 
   it('expects the end of a command that has nothing after its name', () => {
@@ -154,6 +154,56 @@ describe('matchSpec', () => {
 
     it('offers nothing where it is written in the place of a value', () => {
       expect(matchSpec(assigned, tokensOf('=')).isInvalid).toBe(true);
+    });
+  });
+
+  describe('a choice of forms, repeated', () => {
+    const name = slot('newName');
+    const pairs: CommandSpec = [
+      repeat(choice([column, keyword('AS'), name], [name, symbol('='), column])),
+    ];
+    const kinds = (text: string, options?: Parameters<typeof matchSpec>[2]) =>
+      matchSpec(pairs, tokensOf(text), options).expected.map((expected) =>
+        expected.kind === 'slot' ? expected.slot.role : expected.kind
+      );
+
+    it('expects what starts any of the forms', () => {
+      expect(matchSpec(pairs, []).expected).toEqual([
+        { kind: 'slot', slot: column, listed: [] },
+        { kind: 'slot', slot: name, listed: [], followedBy: '=' },
+      ]);
+    });
+
+    it('expects what goes on any form the text can be', () => {
+      expect(kinds('bytes')).toEqual(['keyword', 'symbol']);
+    });
+
+    it('keeps the forms whose values fit their slots', () => {
+      const isColumn = ({ slot: { role } }: { slot: { role: string } }) => role === 'column';
+
+      expect(kinds('bytes', { fits: isColumn })).toEqual(['keyword']);
+      expect(kinds('bytes', { fits: (value) => !isColumn(value) })).toEqual(['symbol']);
+    });
+
+    it('keeps every form where no form fits', () => {
+      expect(kinds('bytes', { fits: () => false })).toEqual(['keyword', 'symbol']);
+    });
+
+    it('follows the form that is written', () => {
+      expect(kinds('bytes AS')).toEqual(['newName']);
+      expect(kinds('size =')).toEqual(['column']);
+    });
+
+    it('expects the comma or the end of the command after an item', () => {
+      expect(kinds('bytes AS size')).toEqual(['separator', 'end']);
+    });
+
+    it('starts again after a comma', () => {
+      expect(kinds('bytes AS size , total = sum ,')).toEqual(['column', 'newName']);
+    });
+
+    it('offers nothing where an item is not finished before a comma', () => {
+      expect(matchSpec(pairs, tokensOf('bytes AS ,')).isInvalid).toBe(true);
     });
   });
 });

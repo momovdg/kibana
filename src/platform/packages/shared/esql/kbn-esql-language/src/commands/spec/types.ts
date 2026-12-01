@@ -24,7 +24,7 @@ export type {
  */
 
 /** The keywords a spec can have: one that is not listed is a compile error. */
-export type Keyword = 'BY' | 'INFO';
+export type Keyword = 'AS' | 'BY' | 'INFO';
 
 /** A word of the language, written as it is. */
 export interface KeywordNode {
@@ -49,7 +49,19 @@ export interface OptionalNode {
   nodes: readonly [KeywordNode, ...SpecNode[]];
 }
 
-export type SpecNode = SlotNode | KeywordNode | SymbolNode | OptionalNode;
+/** One of several forms: whichever the text follows. */
+export interface ChoiceNode {
+  kind: 'choice';
+  forms: ReadonlyArray<readonly SpecNode[]>;
+}
+
+/** One or more of the same parts, separated by commas. */
+export interface RepeatNode {
+  kind: 'repeat';
+  nodes: readonly SpecNode[];
+}
+
+export type SpecNode = SlotNode | KeywordNode | SymbolNode | OptionalNode | ChoiceNode | RepeatNode;
 
 /** The syntax of a command after its name. */
 export type CommandSpec = readonly SpecNode[];
@@ -90,3 +102,9 @@ export const optional = (...nodes: OptionalNode['nodes']): OptionalNode => ({
   kind: 'optional',
   nodes,
 });
+
+/** One of several forms, each written as a list of its parts. */
+export const choice = (...forms: ChoiceNode['forms']): ChoiceNode => ({ kind: 'choice', forms });
+
+/** One or more of the same parts, separated by commas. */
+export const repeat = (...nodes: SpecNode[]): RepeatNode => ({ kind: 'repeat', nodes });

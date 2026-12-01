@@ -37,7 +37,10 @@ const keywordsOf = (nodes: readonly SpecNode[]): Keyword[] =>
       case 'keyword':
         return [node.text];
       case 'optional':
+      case 'repeat':
         return keywordsOf(node.nodes);
+      case 'choice':
+        return node.forms.flatMap(keywordsOf);
       case 'slot':
       case 'symbol':
         return [];

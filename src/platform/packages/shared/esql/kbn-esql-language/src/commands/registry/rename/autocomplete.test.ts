@@ -8,7 +8,11 @@
  */
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
 import { autocomplete } from './autocomplete';
-import { expectSuggestions, getFieldNamesByType } from '../../../__tests__/commands/autocomplete';
+import {
+  expectSuggestions,
+  getFieldNamesByType,
+  withSpace,
+} from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 
 const renameExpectSuggestions = (
@@ -33,7 +37,7 @@ describe('RENAME Autocomplete', () => {
   });
 
   it('suggests fields', async () => {
-    const expectedSuggestions = [' = ', ...getFieldNamesByType('any')];
+    const expectedSuggestions = [' = ', ...withSpace(getFieldNamesByType('any'))];
     await renameExpectSuggestions('from a | rename ', expectedSuggestions);
     await renameExpectSuggestions('from a | rename fie', expectedSuggestions);
     await renameExpectSuggestions('from a | rename field AS foo,', [...expectedSuggestions, ' = ']);
@@ -59,7 +63,10 @@ describe('RENAME Autocomplete', () => {
   });
 
   it('suggests fields after =', async () => {
-    await renameExpectSuggestions('from a | rename field = ', getFieldNamesByType('any'));
+    await renameExpectSuggestions(
+      'from a | rename field = ',
+      withSpace(getFieldNamesByType('any'))
+    );
   });
 
   it('suggests pipe and comma after complete expression', async () => {

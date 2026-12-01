@@ -39,7 +39,7 @@ export interface OfferContext {
 type Offer = Promise<ISuggestionItem[]> | ISuggestionItem[];
 
 const offerSlot = (
-  { slot, listed, after }: Extract<Expected, { kind: 'slot' }>,
+  { slot, listed, after, followedBy }: Extract<Expected, { kind: 'slot' }>,
   context: OfferContext
 ): Offer => {
   switch (slot.role) {
@@ -48,7 +48,7 @@ const offerSlot = (
     case 'constant':
       return offerConstants(slot);
     case 'newName':
-      return offerNewName(context);
+      return offerNewName(followedBy, context);
     case 'expression':
       return offerExpressions(slot, after, context);
   }

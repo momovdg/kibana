@@ -270,7 +270,7 @@ describe('FORK Autocomplete', () => {
         test('rename', async () => {
           await forkExpectSuggestions('FROM a | FORK (RENAME ', [
             ' = ',
-            ...getFieldNamesByType('any'),
+            ...withSpace(getFieldNamesByType('any')),
           ]);
           await forkExpectSuggestions('FROM a | FORK (RENAME textField ', ['AS ']);
           await forkExpectSuggestions('FROM a | FORK (RENAME field ', ['= ']);

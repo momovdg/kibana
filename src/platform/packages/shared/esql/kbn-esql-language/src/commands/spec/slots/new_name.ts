@@ -11,15 +11,26 @@ import { getNewUserDefinedColumnSuggestion } from '../../registry/complete_items
 import type { ISuggestionItem } from '../../registry/types';
 import { write } from '../format';
 import type { OfferContext } from '../offer';
+import type { SymbolText } from '../types';
 
-/** A name for something new, as the editor proposes one: with the `=` that follows it. */
-export const offerNewName = ({ callbacks }: OfferContext): ISuggestionItem[] => {
+/**
+ * A name for something new, as the editor proposes one: with the `=` that follows it. Where
+ * no `=` follows, the name is left to the user.
+ */
+export const offerNewName = (
+  followedBy: SymbolText | undefined,
+  { callbacks }: OfferContext
+): ISuggestionItem[] => {
+  if (followedBy !== '=') {
+    return [];
+  }
+
   const name = callbacks?.getSuggestedUserDefinedColumnName?.() || '';
 
   return [
     {
       ...getNewUserDefinedColumnSuggestion(name),
-      text: write(name, 'value') + write('=', 'assignment'),
+      text: write(name, 'value') + write(followedBy, 'assignment'),
     },
   ];
 };

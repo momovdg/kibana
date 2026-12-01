@@ -642,7 +642,8 @@ describe('autocomplete', () => {
     ]);
 
     // RENAME field AS
-    testSuggestions('FROM index1 | RENAME field A/', ['AS ']);
+    // Both forms stay on offer while the word is typed: the editor filters by it.
+    testSuggestions('FROM index1 | RENAME field A/', ['AS ', '= ']);
 
     // STATS argument
     testSuggestions('FROM index1 | STATS f/', [

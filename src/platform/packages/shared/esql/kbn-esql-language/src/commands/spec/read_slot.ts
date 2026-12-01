@@ -7,13 +7,13 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { isAtCursor, type Outcome, type Reading } from './reading';
+import { expecting, invalid, isAtCursor, nextToken, type Reading } from './reading';
 import type { SpecToken } from './tokens';
 import type { SlotNode } from './types';
 
 const SEPARATOR = ',';
 
-const isSeparator = (token: SpecToken | undefined): boolean => token?.text === SEPARATOR;
+export const isSeparator = (token: SpecToken | undefined): boolean => token?.text === SEPARATOR;
 
 const isFixed = ({ text }: SpecToken, { fixed }: Reading): boolean => fixed.has(text.toUpperCase());
 
@@ -37,46 +37,37 @@ const endOfValue = (reading: Reading): number => {
   return index;
 };
 
-/** One value, or for a list one value after each comma. */
-export const readSlot = (slot: SlotNode, reading: Reading): Outcome => {
-  const { tokens, expected, keyword: after } = reading;
-  const listed: string[] = [];
+/** One value of a slot, or for a list one more value of it after those already listed. */
+const readValue = (slot: SlotNode, listed: string[], reading: Reading): Reading => {
+  const token = nextToken(reading);
 
-  // An expression is read by the code that offers it: it has the rest of the command.
-  if (slot.role === 'expression') {
-    expected.push({ kind: 'slot', slot, listed, after });
-
-    return 'cursor';
+  if (!token) {
+    return expecting(reading, { kind: 'slot', slot, listed, followedBy: reading.followedBy });
+  }
+  if (isSeparator(token) || isFixed(token, reading)) {
+    return invalid(reading);
   }
 
-  let hasMore = true;
+  const end = endOfValue(reading);
+  const text = reading.tokens
+    .slice(reading.index, end)
+    .map((part) => part.text)
+    .join('');
+  const read = { ...reading, index: end, written: [...reading.written, { slot, text }] };
 
-  while (hasMore) {
-    if (isAtCursor(reading)) {
-      expected.push({ kind: 'slot', slot, listed });
-
-      return 'cursor';
-    }
-    if (isSeparator(tokens[reading.index]) || isFixed(tokens[reading.index], reading)) {
-      return 'invalid';
-    }
-
-    const end = endOfValue(reading);
-
-    listed.push(
-      tokens
-        .slice(reading.index, end)
-        .map(({ text }) => text)
-        .join('')
-    );
-    hasMore = isList(slot) && isSeparator(tokens[end]);
-    reading.index = hasMore ? end + 1 : end;
+  if (isList(slot) && isSeparator(read.tokens[end])) {
+    return readValue(slot, [...listed, text], { ...read, index: end + 1 });
   }
 
   // A list can go on after any of its items.
-  if (isList(slot) && isAtCursor(reading)) {
-    expected.push({ kind: 'separator' });
-  }
-
-  return 'written';
+  return isList(slot) && isAtCursor(read)
+    ? expecting(read, { kind: 'separator' }, 'written')
+    : read;
 };
+
+/** One value, or for a list one value after each comma. */
+export const readSlot = (slot: SlotNode, reading: Reading): Reading =>
+  // An expression is read by the code that offers it: it has the rest of the command.
+  slot.role === 'expression'
+    ? expecting(reading, { kind: 'slot', slot, listed: [], after: reading.keyword })
+    : readValue(slot, [], reading);

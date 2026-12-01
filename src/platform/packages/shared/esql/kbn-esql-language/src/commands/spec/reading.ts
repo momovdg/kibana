@@ -8,30 +8,25 @@
  */
 
 import type { SpecToken } from './tokens';
-import type { Keyword, KeywordNode, SlotNode, SymbolNode } from './types';
+import type { Keyword, KeywordNode, SlotNode, SymbolNode, SymbolText } from './types';
 
 /** What the spec allows at the cursor. */
 export type Expected =
   /**
-   * A slot, with what is already written of it where it is a list, and the keyword it comes
-   * after where there is one.
+   * A slot, with what is already written of it where it is a list, the keyword it comes after
+   * where there is one, and the symbol that comes right after it where there is one.
    */
-  | { kind: 'slot'; slot: SlotNode; listed: string[]; after?: Keyword }
+  | { kind: 'slot'; slot: SlotNode; listed: string[]; after?: Keyword; followedBy?: SymbolText }
   | KeywordNode
   | SymbolNode
   /** The comma before the next item of a list. */
   | { kind: 'separator' }
   | { kind: 'end' };
 
-/** The reading of the tokens so far: how many are read, and what can come at the cursor. */
-export interface Reading {
-  tokens: SpecToken[];
-  index: number;
-  expected: Expected[];
-  /** The keywords and symbols of the spec: one of them is never the value of a slot. */
-  fixed: ReadonlySet<string>;
-  /** The last keyword read. */
-  keyword?: Keyword;
+/** A value that is written, with the slot it is read as. */
+export interface WrittenValue {
+  slot: SlotNode;
+  text: string;
 }
 
 /**
@@ -40,4 +35,36 @@ export interface Reading {
  */
 export type Outcome = 'written' | 'cursor' | 'invalid';
 
+/**
+ * One way to read the tokens by the spec, as far as it goes. Where the spec has a choice, the
+ * tokens are read each way, so there are several.
+ */
+export interface Reading {
+  tokens: SpecToken[];
+  /** The keywords and symbols of the spec: one of them is never the value of a slot. */
+  fixed: ReadonlySet<string>;
+  /** How many tokens are read. */
+  index: number;
+  outcome: Outcome;
+  /** What can come at the cursor, in the order of the spec. */
+  expected: Expected[];
+  /** The values read, each with its slot. */
+  written: WrittenValue[];
+  /** The last keyword read. */
+  keyword?: Keyword;
+  /** The symbol right after the part being read, where there is one. */
+  followedBy?: SymbolText;
+}
+
 export const isAtCursor = ({ tokens, index }: Reading): boolean => index >= tokens.length;
+
+export const nextToken = ({ tokens, index }: Reading): SpecToken | undefined => tokens[index];
+
+/** The reading, with something more that can come at the cursor. */
+export const expecting = (
+  reading: Reading,
+  expected: Expected,
+  outcome: Outcome = 'cursor'
+): Reading => ({ ...reading, outcome, expected: [...reading.expected, expected] });
+
+export const invalid = (reading: Reading): Reading => ({ ...reading, outcome: 'invalid' });

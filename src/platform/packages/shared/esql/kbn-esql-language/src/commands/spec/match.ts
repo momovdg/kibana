@@ -7,10 +7,10 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { readSlot } from './read_slot';
-import { isAtCursor, type Expected, type Outcome, type Reading } from './reading';
+import { readNodes } from './read_nodes';
+import { isAtCursor, type Expected, type Reading, type WrittenValue } from './reading';
 import type { SpecToken } from './tokens';
-import type { CommandSpec, KeywordNode, OptionalNode, SpecNode, SymbolNode } from './types';
+import type { CommandSpec, SpecNode } from './types';
 
 /** Where the cursor is in the spec of a command. */
 export interface SpecPosition {
@@ -20,65 +20,14 @@ export interface SpecPosition {
   isInvalid: boolean;
 }
 
-const INVALID: SpecPosition = { expected: [], isInvalid: true };
-
-/** A keyword or a symbol is written as it is, in any case. */
-const readFixed = (node: KeywordNode | SymbolNode, reading: Reading): Outcome => {
-  if (isAtCursor(reading)) {
-    reading.expected.push(node);
-
-    return 'cursor';
-  }
-  if (reading.tokens[reading.index].text.toUpperCase() !== node.text) {
-    return 'invalid';
-  }
-
-  reading.index++;
-  reading.keyword = node.kind === 'keyword' ? node.text : reading.keyword;
-
-  return 'written';
-};
-
-/** A part that may be left out is there when its keyword is written. */
-const readOptional = ({ nodes }: OptionalNode, reading: Reading): Outcome => {
-  const [first] = nodes;
-
-  // It can start at the cursor, and so can what comes after it.
-  if (isAtCursor(reading)) {
-    reading.expected.push(first);
-
-    return 'written';
-  }
-
-  return reading.tokens[reading.index].text.toUpperCase() === first.text
-    ? readNodes(nodes, reading)
-    : 'written';
-};
-
-const readNode = (node: SpecNode, reading: Reading): Outcome => {
-  switch (node.kind) {
-    case 'slot':
-      return readSlot(node, reading);
-    case 'keyword':
-    case 'symbol':
-      return readFixed(node, reading);
-    case 'optional':
-      return readOptional(node, reading);
-  }
-};
-
-/** Reads the parts of a spec in order, up to the one the cursor is in. */
-function readNodes(nodes: readonly SpecNode[], reading: Reading): Outcome {
-  for (const node of nodes) {
-    const outcome = readNode(node, reading);
-
-    if (outcome !== 'written') {
-      return outcome;
-    }
-  }
-
-  return 'written';
+interface MatchOptions {
+  /** Something is written that the lexer made no token of. */
+  hasUnreadText?: boolean;
+  /** Whether a written value can be what its slot takes. It tells two readings apart. */
+  fits?: (value: WrittenValue) => boolean;
 }
+
+const INVALID: SpecPosition = { expected: [], isInvalid: true };
 
 const fixedOf = (nodes: readonly SpecNode[]): string[] =>
   nodes.flatMap((node) => {
@@ -89,37 +38,61 @@ const fixedOf = (nodes: readonly SpecNode[]): string[] =>
       case 'symbol':
         return [node.text];
       case 'optional':
+      case 'repeat':
         return fixedOf(node.nodes);
+      case 'choice':
+        return node.forms.flatMap(fixedOf);
     }
   });
 
 const isExpression = (expected: Expected): boolean =>
   expected.kind === 'slot' && expected.slot.role === 'expression';
 
+// Tokens that are left over once everything is written do not belong to the spec.
+const followsSpec = (reading: Reading): boolean =>
+  reading.outcome === 'cursor' || (reading.outcome === 'written' && isAtCursor(reading));
+
+const expectedOf = ({ outcome, expected }: Reading): Expected[] =>
+  outcome === 'written' ? [...expected, { kind: 'end' }] : expected;
+
+const withoutDuplicates = (expected: Expected[]): Expected[] => {
+  const seen = new Set<string>();
+
+  return expected.filter((item) => {
+    const key = JSON.stringify(item);
+
+    return seen.has(key) ? false : Boolean(seen.add(key));
+  });
+};
+
 /**
  * Finds where the end of the tokens is in the spec of a command: what can come next there.
- * The tokens are what is written of the command after its name, up to the cursor. Where
- * something is written that the lexer made no token of, only an expression can go on: it
- * reads the text itself.
+ * The tokens are what is written of the command after its name, up to the cursor.
+ *
+ * Where the text can be read in several ways, the readings whose values fit their slots are
+ * the ones kept, and all of them where none does. Where something is written that the lexer
+ * made no token of, only an expression can go on: it reads the text itself.
  */
 export const matchSpec = (
   spec: CommandSpec,
   tokens: SpecToken[],
-  hasUnreadText = false
+  { hasUnreadText = false, fits = () => true }: MatchOptions = {}
 ): SpecPosition => {
-  const reading: Reading = { tokens, index: 0, expected: [], fixed: new Set(fixedOf(spec)) };
-  const outcome = readNodes(spec, reading);
-
-  // Tokens that are left over once everything is written do not belong to the spec.
-  if (outcome === 'invalid' || (outcome === 'written' && !isAtCursor(reading))) {
-    return INVALID;
-  }
-  if (hasUnreadText && !reading.expected.some(isExpression)) {
-    return INVALID;
-  }
-
-  return {
-    expected: outcome === 'written' ? [...reading.expected, { kind: 'end' }] : reading.expected,
-    isInvalid: false,
+  const start: Reading = {
+    tokens,
+    fixed: new Set(fixedOf(spec)),
+    index: 0,
+    outcome: 'written',
+    expected: [],
+    written: [],
   };
+  const readings = readNodes(spec, start).filter(followsSpec);
+  const fitting = readings.filter(({ written }) => written.every(fits));
+  const expected = withoutDuplicates((fitting.length ? fitting : readings).flatMap(expectedOf));
+
+  if (!expected.length || (hasUnreadText && !expected.some(isExpression))) {
+    return INVALID;
+  }
+
+  return { expected, isInvalid: false };
 };
