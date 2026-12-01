@@ -11,9 +11,11 @@ import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import {
   assignCompletionItem,
   commaCompleteItem,
-  newLineAndPipeCompleteItems,
+  newLineCompleteItem,
+  pipeCompleteItem,
 } from '../registry/complete_items';
 import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../registry/types';
+import { format } from './format';
 import { buildKeywordItem } from './keyword';
 import type { Expected } from './reading';
 import { offerColumns } from './slots/column';
@@ -58,10 +60,10 @@ export const offer = (expected: Expected, context: OfferContext): Offer => {
     case 'keyword':
       return [buildKeywordItem(expected.text)];
     case 'symbol':
-      return [assignCompletionItem];
+      return [format(assignCompletionItem, 'assignment')];
     case 'separator':
-      return [commaCompleteItem];
+      return [format(commaCompleteItem, 'separator')];
     case 'end':
-      return newLineAndPipeCompleteItems;
+      return [newLineCompleteItem, format(pipeCompleteItem, 'pipe')];
   }
 };

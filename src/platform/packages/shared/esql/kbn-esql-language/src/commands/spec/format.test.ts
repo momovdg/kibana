@@ -1,0 +1,59 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the "Elastic License
+ * 2.0", the "GNU Affero General Public License v3.0 only", and the "Server Side
+ * Public License v 1"; you may not use this file except in compliance with, at
+ * your election, the "Elastic License 2.0", the "GNU Affero General Public
+ * License v3.0 only", or the "Server Side Public License, v 1".
+ */
+
+import type { ISuggestionItem } from '../registry/types';
+import { format, write, type Inserted } from './format';
+
+const item = (text: string): ISuggestionItem => ({
+  label: text,
+  text,
+  kind: 'Keyword',
+  detail: '',
+});
+
+describe('the spacing of what the editor inserts', () => {
+  it.each<[Inserted, string, string]>([
+    ['value', 'bytes', 'bytes '],
+    ['listed', 'bytes', 'bytes'],
+    ['keyword', 'BY', 'BY '],
+    ['assignment', '=', '= '],
+    ['separator', ',', ', '],
+    ['pipe', '|', '| '],
+  ])('writes a %s after a space', (kind, text, expected) => {
+    expect(format(item(text), kind).text).toBe(expected);
+    expect(write(text, kind)).toBe(expected);
+  });
+
+  it.each<[Inserted, string, string]>([
+    ['separator', ',', ', '],
+    ['pipe', '|', ' | '],
+    ['keyword', 'BY', ' BY '],
+  ])('writes a %s right against a word', (kind, text, expected) => {
+    expect(format(item(text), kind, { followsWord: true }).text).toBe(expected);
+  });
+
+  it('replaces whatever spacing an item came with', () => {
+    expect(format(item('| '), 'pipe').text).toBe('| ');
+    expect(format(item(' , '), 'separator').text).toBe(', ');
+  });
+
+  it('makes a comma take the place of the space before it', () => {
+    expect(format(item(','), 'separator').replacementRangeStrategy).toEqual({
+      kind: 'trailing_whitespace',
+    });
+    expect(
+      format(item(','), 'separator', { followsWord: true }).replacementRangeStrategy
+    ).toBeUndefined();
+    expect(format(item('|'), 'pipe').replacementRangeStrategy).toBeUndefined();
+  });
+
+  it('opens the suggestions again after an item', () => {
+    expect(format(item('bytes'), 'value').command).toBeDefined();
+  });
+});

@@ -8,18 +8,21 @@
  */
 
 import { SuggestionCategory } from '../../language/autocomplete/utils/sorting/types';
-import { withAutoSuggest } from '../definitions/utils/autocomplete/helpers';
 import type { ISuggestionItem } from '../registry/types';
+import { format } from './format';
 import type { Keyword } from './types';
 
 const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLowerCase()}`;
 
-/** A keyword as the editor offers it: followed by a space, and the suggestions open again. */
+/** A keyword as the editor offers it. */
 export const buildKeywordItem = (text: Keyword): ISuggestionItem =>
-  withAutoSuggest({
-    label: text,
-    text: `${text} `,
-    kind: 'Reference',
-    detail: capitalized(text),
-    category: SuggestionCategory.LANGUAGE_KEYWORD,
-  });
+  format(
+    {
+      label: text,
+      text,
+      kind: 'Reference',
+      detail: capitalized(text),
+      category: SuggestionCategory.LANGUAGE_KEYWORD,
+    },
+    'keyword'
+  );

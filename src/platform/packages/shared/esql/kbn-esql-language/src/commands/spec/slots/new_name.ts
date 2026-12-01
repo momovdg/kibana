@@ -9,9 +9,17 @@
 
 import { getNewUserDefinedColumnSuggestion } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
+import { write } from '../format';
 import type { OfferContext } from '../offer';
 
 /** A name for something new, as the editor proposes one: with the `=` that follows it. */
-export const offerNewName = ({ callbacks }: OfferContext): ISuggestionItem[] => [
-  getNewUserDefinedColumnSuggestion(callbacks?.getSuggestedUserDefinedColumnName?.() || ''),
-];
+export const offerNewName = ({ callbacks }: OfferContext): ISuggestionItem[] => {
+  const name = callbacks?.getSuggestedUserDefinedColumnName?.() || '';
+
+  return [
+    {
+      ...getNewUserDefinedColumnSuggestion(name),
+      text: write(name, 'value') + write('=', 'assignment'),
+    },
+  ];
+};

@@ -41,6 +41,6 @@ describe('KEEP Autocomplete', () => {
   });
 
   it('suggests command and pipe after a field has been used in KEEP', async () => {
-    keepExpectSuggestions('FROM logs* | KEEP doubleField ', ['| ', ',', '\n']);
+    keepExpectSuggestions('FROM logs* | KEEP doubleField ', ['| ', ', ', '\n']);
   });
 });

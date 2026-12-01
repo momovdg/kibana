@@ -9,8 +9,9 @@
 
 import { buildConstantsDefinitions } from '../../definitions/utils/literals';
 import type { ISuggestionItem } from '../../registry/types';
+import { format } from '../format';
 import type { ConstantSlot } from '../types';
 
-/** The values the editor proposes for a constant. One is followed by a space. */
+/** The values the editor proposes for a constant. */
 export const offerConstants = ({ suggestedValues = [] }: ConstantSlot): ISuggestionItem[] =>
-  buildConstantsDefinitions([...suggestedValues], '', { advanceCursorAndOpenSuggestions: true });
+  buildConstantsDefinitions([...suggestedValues], '').map((item) => format(item, 'value'));

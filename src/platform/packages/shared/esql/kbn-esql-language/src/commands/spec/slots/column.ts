@@ -7,13 +7,13 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { withAutoSuggest } from '../../definitions/utils/autocomplete/helpers';
 import {
   commaCompleteItem,
   newLineCompleteItem,
   pipeCompleteItem,
 } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
+import { format } from '../format';
 import type { OfferContext } from '../offer';
 import type { ColumnSlot } from '../types';
 
@@ -26,13 +26,13 @@ const unquoted = (name: string): string => name.replace(/`/g, '');
 const getFollowUps = (canListMore: boolean): ISuggestionItem[] =>
   [
     newLineCompleteItem,
-    { ...pipeCompleteItem, text: ' | ' },
-    ...(canListMore ? [withAutoSuggest({ ...commaCompleteItem, text: ', ' })] : []),
+    format(pipeCompleteItem, 'pipe', { followsWord: true }),
+    ...(canListMore ? [format(commaCompleteItem, 'separator', { followsWord: true })] : []),
   ].map((item) => ({ ...item, preserveTypedPrefix: true, requiresExistingColumnMatch: true }));
 
 /**
- * The columns of the query so far. One on its own is followed by a space, and the suggestions
- * open again. In a list, the columns already listed are left out where each is listed once.
+ * The columns of the query so far. In a list, the columns already listed are left out where
+ * each is listed once.
  */
 export const offerColumns = async (
   { list, unique, types }: ColumnSlot,
@@ -43,8 +43,11 @@ export const offerColumns = async (
   const columns = (await callbacks?.getByType?.(types ? [...types] : 'any', used)) ?? [];
 
   if (!list) {
-    return columns.map((column) => withAutoSuggest({ ...column, text: `${column.text} ` }));
+    return columns.map((column) => format(column, 'value'));
   }
 
-  return [...getFollowUps(columns.length > 0), ...columns.map((column) => withAutoSuggest(column))];
+  return [
+    ...getFollowUps(columns.length > 0),
+    ...columns.map((column) => format(column, 'listed')),
+  ];
 };

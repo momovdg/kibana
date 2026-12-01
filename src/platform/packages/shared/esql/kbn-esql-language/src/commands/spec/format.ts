@@ -1,0 +1,78 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the "Elastic License
+ * 2.0", the "GNU Affero General Public License v3.0 only", and the "Server Side
+ * Public License v 1"; you may not use this file except in compliance with, at
+ * your election, the "Elastic License 2.0", the "GNU Affero General Public
+ * License v3.0 only", or the "Server Side Public License, v 1".
+ */
+
+import { ReplacementRangeStrategyKind } from '../../language/autocomplete/utils/prefix_range';
+import { withAutoSuggest } from '../definitions/utils/autocomplete/helpers';
+import type { ISuggestionItem } from '../registry/types';
+
+/*
+ * How what the editor inserts is spaced, so that a query reads the same whatever command is
+ * being written. It is decided here, by the kind of thing inserted, and nowhere else: the
+ * code that offers something says what it is, not how it is spaced.
+ */
+
+/** Whether a space stands before and after a kind of thing. */
+interface Spacing {
+  before: boolean;
+  after: boolean;
+}
+
+/**
+ * The kinds of thing a spec has, each with its spacing. A new kind (a bracket, a brace) is a
+ * line here.
+ */
+const SPACING = {
+  /** A value on its own: a column, a constant, a name. */
+  value: { before: true, after: true },
+  /** A value of a list: the comma that can follow sticks to it. */
+  listed: { before: true, after: false },
+  keyword: { before: true, after: true },
+  /** The `=` between a name and what it is given. */
+  assignment: { before: true, after: true },
+  /** The comma of a list: it sticks to the word before it. */
+  separator: { before: false, after: true },
+  pipe: { before: true, after: true },
+} as const satisfies Record<string, Spacing>;
+
+export type Inserted = keyof typeof SPACING;
+
+/** A text with the space that follows a thing of its kind. */
+export const write = (text: string, kind: Inserted): string =>
+  SPACING[kind].after ? `${text} ` : text;
+
+interface FormatOptions {
+  /**
+   * The item comes right against a word that is still at the cursor, as what follows a column
+   * that is typed in full. Without it, the cursor is after a space.
+   */
+  followsWord?: boolean;
+}
+
+/**
+ * An item as the editor inserts it: spaced by the rule of its kind, whatever spacing it came
+ * with, and the suggestions open again after it.
+ */
+export const format = (
+  item: ISuggestionItem,
+  kind: Inserted,
+  { followsWord = false }: FormatOptions = {}
+): ISuggestionItem => {
+  const { before } = SPACING[kind];
+  const text = write(item.text.trim(), kind);
+
+  return withAutoSuggest({
+    ...item,
+    text: before && followsWord ? ` ${text}` : text,
+    // What sticks to the word before it takes the place of the space the cursor is after.
+    ...(!before &&
+      !followsWord && {
+        replacementRangeStrategy: { kind: ReplacementRangeStrategyKind.TRAILING_WHITESPACE },
+      }),
+  });
+};
