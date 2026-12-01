@@ -9,7 +9,9 @@
 
 import { isColumn, isOptionNode } from '@elastic/esql';
 import type { ESQLAstAllCommands, ESQLAstField } from '@elastic/esql/types';
+import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
 import { suggestFieldsList } from '../../definitions/utils/autocomplete/fields_list';
+import { newLineAndPipeCompleteItems } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import type { OfferContext } from '../offer';
 import type { ExpressionSlot, Keyword } from '../types';
@@ -39,20 +41,52 @@ const columnsOf = (expressions: ESQLAstField[]): string[] =>
  * the comma, and the end of the command. The code the commands share for expressions
  * decides all of it.
  */
-export const offerExpressions = async (
+const offerList = (
   { functions, unique }: ExpressionSlot,
-  after: Keyword | undefined,
+  written: ESQLAstField[],
   { query, command, callbacks, context, cursorPosition }: OfferContext
-): Promise<ISuggestionItem[]> => {
-  const written = readWritten(command, after);
-
-  if (!written) {
-    return [];
-  }
-
-  return suggestFieldsList(query, command, written, functions, callbacks, context, cursorPosition, {
+): Promise<ISuggestionItem[]> =>
+  suggestFieldsList(query, command, written, functions, callbacks, context, cursorPosition, {
     ignoredColumnsForEmptyExpression: unique ? columnsOf(written) : [],
     allowSingleColumnFields: true,
     disableNewColumnSuggestion: true,
   });
+
+/**
+ * What starts or continues one expression, from the code the commands share for expressions.
+ * Once it is whole, and of the type the slot asks for, the command can end.
+ */
+const offerOne = async (
+  { functions, type, subqueries }: ExpressionSlot,
+  [expressionRoot]: ESQLAstField[],
+  { query, command, callbacks, context, cursorPosition }: OfferContext
+): Promise<ISuggestionItem[]> => {
+  const { suggestions, computed } = await suggestForExpression({
+    query,
+    expressionRoot,
+    command,
+    cursorPosition,
+    location: functions,
+    context,
+    callbacks,
+    options: { preferredExpressionType: type, allowSubquery: subqueries },
+  });
+  const { expressionType, isComplete, insideFunction } = computed;
+  const isWhole = isComplete && !insideFunction && (!type || expressionType === type);
+
+  return isWhole ? [...suggestions, ...newLineAndPipeCompleteItems] : suggestions;
+};
+
+export const offerExpressions = async (
+  slot: ExpressionSlot,
+  after: Keyword | undefined,
+  context: OfferContext
+): Promise<ISuggestionItem[]> => {
+  const written = readWritten(context.command, after);
+
+  if (!written || !context.callbacks?.getByType) {
+    return [];
+  }
+
+  return slot.list ? offerList(slot, written, context) : offerOne(slot, written, context);
 };

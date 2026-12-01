@@ -7,6 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import type { PreferredExpressionType } from '../definitions/utils/autocomplete/expressions/types';
 import type { Location } from '../registry/types';
 
 /*
@@ -38,7 +39,7 @@ export interface ConstantSlot {
 
 /**
  * A slot that takes an expression: columns, functions and operators. It goes on to the end
- * of the command, so it is the last thing of a spec. Only a list of them so far.
+ * of the command, so it is the last thing of a spec.
  */
 export interface ExpressionSlot extends Listable {
   kind: 'slot';
@@ -47,6 +48,10 @@ export interface ExpressionSlot extends Listable {
   functions: Location;
   /** In a list: a column on its own is listed once. */
   unique?: boolean;
+  /** The type the expression has to have: the command can end only once it has it. */
+  type?: PreferredExpressionType;
+  /** Whether a query in brackets can stand where the expression takes a list of values. */
+  subqueries?: boolean;
 }
 
 /**
@@ -88,8 +93,8 @@ type OptionsOf<Role extends SlotRole> = Omit<SlotOf<Role>, 'kind' | 'role' | 'li
 export type OptionsArgument<Role extends SlotRole> = keyof OptionsOf<Role> extends never
   ? []
   : Partial<OptionsOf<Role>> extends OptionsOf<Role>
-  ? [options?: OptionsOf<Role>]
-  : [options: OptionsOf<Role>];
+    ? [options?: OptionsOf<Role>]
+    : [options: OptionsOf<Role>];
 
 /** A slot, by what it takes: the options are the ones of that role. */
 export const slot = <Role extends SlotRole>(
@@ -97,7 +102,7 @@ export const slot = <Role extends SlotRole>(
   ...[options]: OptionsArgument<Role>
 ): SlotOf<Role> =>
   // The role and its own options make the slot of that role.
-  ({ kind: 'slot', role, ...options } as SlotOf<Role>);
+  ({ kind: 'slot', role, ...options }) as SlotOf<Role>;
 
 /** One or more of a slot, separated by commas. */
 export const listOf = <Slot extends SlotNode & Listable>(node: Slot): Slot => ({
