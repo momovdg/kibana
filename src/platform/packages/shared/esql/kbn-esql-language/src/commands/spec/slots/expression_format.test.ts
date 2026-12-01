@@ -9,7 +9,7 @@
 
 import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../../registry/types';
-import { formatExpressionItem, type ExpressionCursor } from './expression_format';
+import { formatExpressionItem, isWrittenWhole, type ExpressionCursor } from './expression_format';
 
 const item = (text: string, rest: Partial<ISuggestionItem> = {}): ISuggestionItem => ({
   label: text,
@@ -19,8 +19,16 @@ const item = (text: string, rest: Partial<ISuggestionItem> = {}): ISuggestionIte
   ...rest,
 });
 
-const afterSpace: ExpressionCursor = { isInBrackets: false, followsWord: false };
-const inBrackets: ExpressionCursor = { isInBrackets: true, followsWord: false };
+const afterSpace: ExpressionCursor = {
+  isInBrackets: false,
+  followsWord: false,
+  followsWritten: false,
+};
+const inBrackets: ExpressionCursor = {
+  isInBrackets: true,
+  followsWord: false,
+  followsWritten: false,
+};
 
 describe('the spacing of what an expression offers', () => {
   it('follows a column or a literal with a space', () => {
@@ -48,8 +56,7 @@ describe('the spacing of what an expression offers', () => {
       replacementRangeStrategy: { kind: 'trailing_whitespace' },
     });
     expect(
-      formatExpressionItem(comma, { isInBrackets: true, followsWord: true })
-        .replacementRangeStrategy
+      formatExpressionItem(comma, { ...inBrackets, followsWord: true }).replacementRangeStrategy
     ).toBeUndefined();
   });
 
@@ -61,5 +68,41 @@ describe('the spacing of what an expression offers', () => {
     ['a key with its colon', item('"boost": ', { kind: 'Constant' })],
   ])('leaves %s as it is', (_name, given) => {
     expect(formatExpressionItem(given, afterSpace)).toBe(given);
+  });
+
+  describe('right against something written', () => {
+    const afterWritten: ExpressionCursor = { ...afterSpace, followsWritten: true };
+
+    it('starts what comes next with a space', () => {
+      expect(formatExpressionItem(item('bytes'), afterWritten).text).toBe(' bytes ');
+      expect(
+        formatExpressionItem(item('ABS($0)', { kind: 'Function', asSnippet: true }), afterWritten)
+          .text
+      ).toBe(' ABS($0)');
+      expect(formatExpressionItem(item('| ', { kind: 'Keyword' }), afterWritten).text).toBe(' | ');
+    });
+
+    it('leaves the comma, the new line and what inserts nothing as they are', () => {
+      const comma = item(',', { kind: 'Keyword', category: SuggestionCategory.COMMA });
+
+      expect(formatExpressionItem(comma, { ...afterWritten, followsWord: true }).text).toBe(', ');
+      expect(formatExpressionItem(item('\n', { kind: 'Keyword' }), afterWritten).text).toBe('\n');
+      expect(formatExpressionItem(item('', { kind: 'Issue' }), afterWritten).text).toBe('');
+    });
+
+    it.each([
+      ['an operator', '>', true],
+      ['an assignment', '=', true],
+      ['a comma', ',', true],
+      ['a closing bracket', ')', true],
+      ['a closed string', '"a"', true],
+      ['a word being typed', 'byt', false],
+      ['an opening bracket', '(', false],
+      ['an opening brace', '{', false],
+      ['a cast', '::', false],
+      ['nothing', undefined, false],
+    ])('is so after %s: %s', (_name, touching, expected) => {
+      expect(isWrittenWhole(touching)).toBe(expected);
+    });
   });
 });

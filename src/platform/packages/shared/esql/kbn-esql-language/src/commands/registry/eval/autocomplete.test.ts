@@ -13,6 +13,7 @@ import {
   expectSuggestions,
   getFieldNamesByType,
   withSpace,
+  withSpaceBefore,
   withSpacedKeywords,
   getFunctionSignaturesByReturnType,
   getOperatorSuggestions,
@@ -69,7 +70,7 @@ describe('EVAL Autocomplete', () => {
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
 
-    await evalExpectSuggestions('from a | eval col0 = /', [
+    await evalExpectSuggestions('from a | eval col0 = ', [
       ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
@@ -80,7 +81,7 @@ describe('EVAL Autocomplete', () => {
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
 
-    await evalExpectSuggestions('from a | eval col0 = 1, col1 = /', [
+    await evalExpectSuggestions('from a | eval col0 = 1, col1 = ', [
       ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
@@ -93,13 +94,13 @@ describe('EVAL Autocomplete', () => {
     //   ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     // ]);
 
-    await evalExpectSuggestions('from a | eval /', [
+    await evalExpectSuggestions('from a | eval ', [
       ' = ',
       ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
 
-    await evalExpectSuggestions('from a | eval col0 = /', [
+    await evalExpectSuggestions('from a | eval col0 = ', [
       ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
@@ -243,7 +244,7 @@ describe('EVAL Autocomplete', () => {
       '(ROW $0)',
       '(TS $0)',
     ]);
-    await evalExpectSuggestions('from index | EVAL doubleField not in /', [
+    await evalExpectSuggestions('from index | EVAL doubleField not in ', [
       '($0)',
       '(FROM $0)',
       '(ROW $0)',
@@ -252,11 +253,15 @@ describe('EVAL Autocomplete', () => {
   });
 
   test('after assignment', async () => {
-    await evalExpectSuggestions('from a | eval a=/', [
-      ...withSpace(getFieldNamesByType('any')),
-      ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
-    ]);
-    await evalExpectSuggestions('from a | eval a=abs(doubleField), b= /', [
+    // Right against the `=`, what comes next has the space before it.
+    await evalExpectSuggestions(
+      'from a | eval a=',
+      withSpaceBefore([
+        ...withSpace(getFieldNamesByType('any')),
+        ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
+      ])
+    );
+    await evalExpectSuggestions('from a | eval a=abs(doubleField), b= ', [
       ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
     ]);
@@ -487,17 +492,21 @@ describe('EVAL Autocomplete', () => {
 
   test('discards query after cursor', async () => {
     // Smoke testing for suggestions in previous position than the end of the statement
-    await evalExpectSuggestions('from a | eval col0 = abs(doubleField) / | eval abs(col0)', [
-      '\n',
-      ...getFunctionSignaturesByReturnType(
-        Location.EVAL,
-        'any',
-        { operators: true, skipAssign: true },
-        ['double']
-      ),
-      ', ',
-      '| ',
-    ]);
+    // The cursor is right against the closing bracket: what comes next has the space before it.
+    await evalExpectSuggestions(
+      'from a | eval col0 = abs(doubleField) / | eval abs(col0)',
+      withSpaceBefore([
+        '\n',
+        ...getFunctionSignaturesByReturnType(
+          Location.EVAL,
+          'any',
+          { operators: true, skipAssign: true },
+          ['double']
+        ),
+        ', ',
+        '| ',
+      ])
+    );
 
     const expectedFields = getFieldNamesByType(['double', 'integer', 'long', 'unsigned_long']);
     (mockCallbacks.getByType as jest.Mock).mockResolvedValue(

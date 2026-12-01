@@ -36,6 +36,8 @@ export interface OfferContext {
   openBrackets: number;
   /** The cursor is right against something written, with nothing being typed. */
   followsWord: boolean;
+  /** The token that ends right at the cursor, where there is one. */
+  touching?: string;
 }
 
 type Offer = Promise<ISuggestionItem[]> | ISuggestionItem[];

@@ -387,11 +387,18 @@ export const withSpace = (texts: string[]): string[] =>
   texts.map((text) => (text ? `${text} ` : text));
 
 /**
+ * Texts as the editor inserts them right against something written, as an operator or a
+ * closing bracket: with a space before. The comma sticks, and the new line has none.
+ */
+export const withSpaceBefore = (texts: string[]): string[] =>
+  texts.map((text) => (/^[\n,]/.test(text) ? text : ` ${text}`));
+
+/**
  * Texts as a command read from its spec inserts them: an operator made of words that takes
  * nothing after it, as `IS NULL`, is followed by a space.
  */
 export const withSpacedKeywords = (texts: string[]): string[] =>
-  texts.map((text) => (/^[A-Z]+( [A-Z]+)*$/.test(text) ? `${text} ` : text));
+  texts.map((text) => (/^ ?[A-Z]+( [A-Z]+)*$/.test(text) ? `${text} ` : text));
 
 export function getOperatorSuggestions(
   operators: Array<{ name: string; signatures: Array<{ params: unknown[] }> }>

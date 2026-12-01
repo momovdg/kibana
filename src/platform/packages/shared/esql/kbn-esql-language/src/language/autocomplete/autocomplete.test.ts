@@ -1396,7 +1396,8 @@ describe('autocomplete', () => {
 
     testSuggestions(
       'FROM kibana_sample_data_logs | WHERE agent NOT IN (FROM kibana_sample_data_logs)/',
-      ['\n', 'AND $0', 'OR $0', '| ']
+      // Right against the closing bracket, what comes next has the space before it.
+      ['\n', ' AND $0', ' OR $0', ' | ']
     );
 
     it.each([

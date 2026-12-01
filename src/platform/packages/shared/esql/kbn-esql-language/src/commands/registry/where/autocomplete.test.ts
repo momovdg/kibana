@@ -17,6 +17,7 @@ import {
   mockFieldsWithTypes,
   getOperatorSuggestions,
   withSpace,
+  withSpaceBefore,
   withSpacedKeywords,
   suggest,
 } from '../../../__tests__/commands/autocomplete';
@@ -449,11 +450,17 @@ describe('WHERE Autocomplete', () => {
       'from index | WHERE (doubleField in (FROM index | KEEP doubleField))',
       'from index | WHERE (doubleField not in (FROM index | KEEP doubleField)) ',
     ])('suggests null checks after a parenthesized IN subquery (%s)', async (query) => {
-      await whereExpectSuggestions(query, [
+      const expected = [
         '\n',
         ...getOperatorSuggestions([...logicalOperators, ...nullCheckOperators]),
         '| ',
-      ]);
+      ];
+
+      // Right against the closing bracket, what comes next has the space before it.
+      await whereExpectSuggestions(
+        query,
+        query.endsWith(' ') ? expected : withSpaceBefore(expected)
+      );
     });
 
     test('suggestions after IS (NOT) NULL', async () => {

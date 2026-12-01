@@ -16,7 +16,7 @@ import { newLineAndPipeCompleteItems } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import type { OfferContext } from '../offer';
 import type { ExpressionSlot, Keyword } from '../types';
-import { formatExpressionItem } from './expression_format';
+import { formatExpressionItem, isWrittenWhole } from './expression_format';
 
 /**
  * The expressions already written: what the command has after the keyword, or all it has
@@ -107,6 +107,7 @@ export const offerExpressions = async (
   const cursor = {
     isInBrackets: context.openBrackets > 0,
     followsWord: !/\s$/.test(context.query.substring(0, context.cursorPosition)),
+    followsWritten: isWrittenWhole(context.touching),
   };
 
   return items

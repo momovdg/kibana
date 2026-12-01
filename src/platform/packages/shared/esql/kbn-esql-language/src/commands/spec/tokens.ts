@@ -37,6 +37,8 @@ export interface BeforeCursor {
    * starts there, with no space between.
    */
   followsWord: boolean;
+  /** The token that ends right at the cursor, where there is one. */
+  touching?: string;
   /** The lexer reports something written that it makes no token of: the text cannot be followed. */
   hasUnreadText: boolean;
 }
@@ -63,6 +65,7 @@ export const readBeforeCursor = (
   return {
     tokens: all.filter(({ end }) => end <= typedFrom),
     typed,
+    touching: last?.end === innerText.length ? last.text : undefined,
     followsWord: !typed && /\S$/.test(innerText),
     openBrackets: countOf(all, '(') - countOf(all, ')'),
     hasUnreadText: unreadOffsets.some(

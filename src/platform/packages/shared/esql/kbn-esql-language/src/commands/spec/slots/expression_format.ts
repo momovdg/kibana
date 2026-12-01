@@ -17,24 +17,25 @@ export interface ExpressionCursor {
   isInBrackets: boolean;
   /** Right against a word, with no space between. */
   followsWord: boolean;
+  /**
+   * Right against something that is written whole, as an operator, a comma, a closing bracket
+   * or a closing quote: what comes next is not a part of it.
+   */
+  followsWritten: boolean;
 }
+
+// A word is still being typed. An opening bracket or brace, the `::` of a cast and the dot of
+// a name take what comes next right against them.
+const TAKES_NO_SPACE_AFTER = /[\w`(\[{.:?]$/;
+
+/** Whether what ends at the cursor is written whole, and what comes next stands apart from it. */
+export const isWrittenWhole = (touching: string | undefined): boolean =>
+  touching !== undefined && !TAKES_NO_SPACE_AFTER.test(touching);
 
 // A value that comes with the symbol after it, as `name = `, `"key": ` or `column, `.
 const WITH_ITS_SYMBOL = /[=:,]\s*$/;
 
-/**
- * An item of an expression, spaced by the rules every command shares. The code the commands
- * share for expressions says what can come; how it is spaced is decided here. What inserts
- * more than itself, as a function with its brackets or a value with its comma, is left as it
- * is.
- */
-export const formatExpressionItem = (
-  item: ISuggestionItem,
-  { isInBrackets, followsWord }: ExpressionCursor
-): ISuggestionItem => {
-  if (item.category === SuggestionCategory.COMMA) {
-    return format(item, 'separator', { followsWord });
-  }
+const spaceAfter = (item: ISuggestionItem, { isInBrackets }: ExpressionCursor): ISuggestionItem => {
   if (item.asSnippet || WITH_ITS_SYMBOL.test(item.text)) {
     return item;
   }
@@ -48,4 +49,27 @@ export const formatExpressionItem = (
   }
 
   return item;
+};
+
+/**
+ * An item of an expression, spaced by the rules every command shares. The code the commands
+ * share for expressions says what can come; how it is spaced is decided here. What inserts
+ * more than itself, as a function with its brackets or a value with its comma, keeps what it
+ * has after it.
+ */
+export const formatExpressionItem = (
+  item: ISuggestionItem,
+  cursor: ExpressionCursor
+): ISuggestionItem => {
+  if (item.category === SuggestionCategory.COMMA) {
+    return format(item, 'separator', { followsWord: cursor.followsWord });
+  }
+
+  const spaced = spaceAfter(item, cursor);
+  // The new line, and what inserts nothing, have no text to space.
+  const hasText = spaced.text.trim().length > 0;
+
+  return cursor.followsWritten && hasText && !spaced.text.startsWith(' ')
+    ? { ...spaced, text: ` ${spaced.text}` }
+    : spaced;
 };
