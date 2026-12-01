@@ -9,8 +9,9 @@
 
 import { i18n } from '@kbn/i18n';
 import { Commands } from '../../definitions/keywords';
-import { newLineAndPipeCompleteItems } from '../complete_items';
+import { createSpecAutocomplete } from '../../spec/suggest';
 import type { ICommand } from '../registry';
+import { describeSpec } from './spec';
 
 const columnNames = [
   'name',
@@ -28,7 +29,7 @@ const columnNames = [
 export const describeCommand: ICommand = {
   name: Commands.DESCRIBE,
   methods: {
-    autocomplete: () => Promise.resolve(newLineAndPipeCompleteItems),
+    autocomplete: createSpecAutocomplete(describeSpec),
     columnsAfter: () => columnNames.map((name) => ({ name, type: 'keyword', userDefined: false })),
     summary: () => ({ newColumns: new Set(columnNames) }),
   },

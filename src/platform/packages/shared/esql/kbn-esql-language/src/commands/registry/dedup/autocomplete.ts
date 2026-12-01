@@ -6,17 +6,8 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
-import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import type { ICommandCallbacks } from '../types';
-import { type ISuggestionItem, type ICommandContext } from '../types';
-import { newLineAndPipeCompleteItems } from '../complete_items';
 
-export async function autocomplete(
-  query: string,
-  command: ESQLAstAllCommands,
-  callbacks?: ICommandCallbacks,
-  context?: ICommandContext,
-  cursorPosition?: number
-): Promise<ISuggestionItem[]> {
-  return newLineAndPipeCompleteItems;
-}
+import { createSpecAutocomplete } from '../../spec/suggest';
+import { dedupSpec } from './spec';
+
+export const autocomplete = createSpecAutocomplete(dedupSpec);

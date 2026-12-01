@@ -9,6 +9,7 @@
 
 import { isColumn, isOptionNode } from '@elastic/esql';
 import type { ESQLAstAllCommands, ESQLAstField } from '@elastic/esql/types';
+import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
 import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
 import { suggestFieldsList } from '../../definitions/utils/autocomplete/fields_list';
 import { newLineAndPipeCompleteItems } from '../../registry/complete_items';
@@ -42,14 +43,18 @@ const columnsOf = (expressions: ESQLAstField[]): string[] =>
  * decides all of it.
  */
 const offerList = (
-  { functions, unique }: ExpressionSlot,
+  { functions, unique, named, type, subqueries, ignoredFunctions }: ExpressionSlot,
   written: ESQLAstField[],
   { query, command, callbacks, context, cursorPosition }: OfferContext
 ): Promise<ISuggestionItem[]> =>
   suggestFieldsList(query, command, written, functions, callbacks, context, cursorPosition, {
     ignoredColumnsForEmptyExpression: unique ? columnsOf(written) : [],
-    allowSingleColumnFields: true,
-    disableNewColumnSuggestion: true,
+    // Without a name, a column on its own is a whole item, and no name is proposed.
+    allowSingleColumnFields: !named,
+    disableNewColumnSuggestion: !named,
+    preferredExpressionType: type,
+    allowSubquery: subqueries,
+    getFunctionsToIgnore: ignoredFunctions && (() => ignoredFunctions),
   });
 
 /**
@@ -77,16 +82,26 @@ const offerOne = async (
   return isWhole ? [...suggestions, ...newLineAndPipeCompleteItems] : suggestions;
 };
 
+const isOperator = ({ kind, category }: ISuggestionItem): boolean =>
+  kind === 'Operator' || category === SuggestionCategory.OPERATOR;
+
 export const offerExpressions = async (
   slot: ExpressionSlot,
   after: Keyword | undefined,
   context: OfferContext
 ): Promise<ISuggestionItem[]> => {
   const written = readWritten(context.command, after);
+  const callbacks =
+    slot.columns === false
+      ? { ...context.callbacks, getByType: async () => [] }
+      : context.callbacks;
 
-  if (!written || !context.callbacks?.getByType) {
+  if (!written || !callbacks?.getByType) {
     return [];
   }
 
-  return slot.list ? offerList(slot, written, context) : offerOne(slot, written, context);
+  const offerAll = slot.list ? offerList : offerOne;
+  const items = await offerAll(slot, written, { ...context, callbacks });
+
+  return slot.operators === false ? items.filter((item) => !isOperator(item)) : items;
 };

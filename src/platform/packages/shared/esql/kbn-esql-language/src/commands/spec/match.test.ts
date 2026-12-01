@@ -31,6 +31,11 @@ describe('matchSpec', () => {
     });
   });
 
+  it('expects the end of a command that has nothing after its name', () => {
+    expect(matchSpec([], [])).toEqual({ expected: [{ kind: 'end' }], isInvalid: false });
+    expect(matchSpec([], tokensOf('bytes')).isInvalid).toBe(true);
+  });
+
   it('expects the end of the command once every slot is written', () => {
     expect(matchSpec(spec, tokensOf('bytes'))).toEqual({
       expected: [{ kind: 'end' }],

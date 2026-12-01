@@ -37,6 +37,11 @@ export interface ConstantSlot {
   suggestedValues?: readonly string[];
 }
 
+export interface IgnoredFunctions {
+  names: string[];
+  allowedInsideFunctions?: Record<string, string[]>;
+}
+
 /**
  * A slot that takes an expression: columns, functions and operators. It goes on to the end
  * of the command, so it is the last thing of a spec.
@@ -52,6 +57,14 @@ export interface ExpressionSlot extends Listable {
   type?: PreferredExpressionType;
   /** Whether a query in brackets can stand where the expression takes a list of values. */
   subqueries?: boolean;
+  /** In a list: each expression can be given a name, as `name = expression`. */
+  named?: boolean;
+  /** Functions that are not offered, and for each the functions it is still offered inside. */
+  ignoredFunctions?: IgnoredFunctions;
+  /** False where no column can be read: nothing comes before the command. */
+  columns?: false;
+  /** False where the editor does not offer operators after a value. */
+  operators?: false;
 }
 
 /**
