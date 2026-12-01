@@ -10,6 +10,7 @@
 import { buildConstantsDefinitions } from '../../definitions/utils/literals';
 import type { ISuggestionItem } from '../../registry/types';
 import { format } from '../format';
+import type { OfferContext } from '../offer';
 import type { ConstantSlot } from '../types';
 
 /**
@@ -18,9 +19,10 @@ import type { ConstantSlot } from '../types';
  */
 export const offerConstants = (
   { suggestedValues = [], suggestedNextValues = suggestedValues, detail = '' }: ConstantSlot,
-  listed: string[]
+  listed: string[],
+  { followsWord }: OfferContext
 ): ISuggestionItem[] =>
   buildConstantsDefinitions(
     [...(listed.length ? suggestedNextValues : suggestedValues)],
     detail
-  ).map((item) => format(item, 'value'));
+  ).map((item) => format(item, 'value', { followsWord }));

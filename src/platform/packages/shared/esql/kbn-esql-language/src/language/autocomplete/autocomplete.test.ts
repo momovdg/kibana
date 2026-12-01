@@ -297,7 +297,10 @@ describe('autocomplete', () => {
 
     testSuggestions(
       `from a | ${command} keywordField,/`,
-      [...getFieldNamesByType('any').filter((name) => name !== 'keywordField')],
+      // Right against the comma, a column comes with the space before it.
+      getFieldNamesByType('any')
+        .filter((name) => name !== 'keywordField')
+        .map((name) => ` ${name}`),
       ','
     );
 

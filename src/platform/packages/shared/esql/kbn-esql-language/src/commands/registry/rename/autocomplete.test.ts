@@ -40,7 +40,11 @@ describe('RENAME Autocomplete', () => {
     const expectedSuggestions = [' = ', ...withSpace(getFieldNamesByType('any'))];
     await renameExpectSuggestions('from a | rename ', expectedSuggestions);
     await renameExpectSuggestions('from a | rename fie', expectedSuggestions);
-    await renameExpectSuggestions('from a | rename field AS foo,', [...expectedSuggestions, ' = ']);
+    // Right against the comma, what comes next has the space before it.
+    await renameExpectSuggestions(
+      'from a | rename field AS foo,',
+      expectedSuggestions.map((text) => ` ${text}`)
+    );
     await renameExpectSuggestions('from a | rename field = foo, ', expectedSuggestions);
     await renameExpectSuggestions('from a | rename field AS foo, fie', expectedSuggestions);
     await renameExpectSuggestions('from a | rename field = foo, fie', expectedSuggestions);

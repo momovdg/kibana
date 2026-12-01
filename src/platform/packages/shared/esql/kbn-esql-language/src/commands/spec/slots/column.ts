@@ -37,17 +37,17 @@ const getFollowUps = (canListMore: boolean): ISuggestionItem[] =>
 export const offerColumns = async (
   { list, unique, types }: ColumnSlot,
   listed: string[],
-  { callbacks, typed }: OfferContext
+  { callbacks, typed, followsWord }: OfferContext
 ): Promise<ISuggestionItem[]> => {
   const used = list && unique ? [...listed, typed].filter(Boolean).map(unquoted) : [];
   const columns = (await callbacks?.getByType?.(types ? [...types] : 'any', used)) ?? [];
 
   if (!list) {
-    return columns.map((column) => format(column, 'value'));
+    return columns.map((column) => format(column, 'value', { followsWord }));
   }
 
   return [
     ...getFollowUps(columns.length > 0),
-    ...columns.map((column) => format(column, 'listed')),
+    ...columns.map((column) => format(column, 'listed', { followsWord })),
   ];
 };

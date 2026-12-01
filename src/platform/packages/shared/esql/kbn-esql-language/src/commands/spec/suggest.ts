@@ -28,7 +28,7 @@ export const createSpecAutocomplete =
       // While a word is typed, the editor filters by it: every form stays on offer.
       fits: before.typed ? undefined : fitsSlot(context),
     });
-    const { typed, openBrackets } = before;
+    const { typed, openBrackets, followsWord } = before;
     const offerContext = {
       query,
       command,
@@ -37,6 +37,7 @@ export const createSpecAutocomplete =
       cursorPosition,
       typed,
       openBrackets,
+      followsWord,
     };
     const items = await Promise.all(expected.map((item) => offer(item, offerContext)));
 

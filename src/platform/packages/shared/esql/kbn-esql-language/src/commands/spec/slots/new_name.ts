@@ -9,7 +9,7 @@
 
 import { getNewUserDefinedColumnSuggestion } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
-import { write } from '../format';
+import { format, write } from '../format';
 import type { OfferContext } from '../offer';
 import type { SymbolText } from '../types';
 
@@ -19,18 +19,16 @@ import type { SymbolText } from '../types';
  */
 export const offerNewName = (
   followedBy: SymbolText | undefined,
-  { callbacks }: OfferContext
+  { callbacks, followsWord }: OfferContext
 ): ISuggestionItem[] => {
   if (followedBy !== '=') {
     return [];
   }
 
   const name = callbacks?.getSuggestedUserDefinedColumnName?.() || '';
+  const item = format({ ...getNewUserDefinedColumnSuggestion(name), text: name }, 'value', {
+    followsWord,
+  });
 
-  return [
-    {
-      ...getNewUserDefinedColumnSuggestion(name),
-      text: write(name, 'value') + write(followedBy, 'assignment'),
-    },
-  ];
+  return [{ ...item, text: item.text + write(followedBy, 'assignment') }];
 };

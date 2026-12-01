@@ -32,6 +32,11 @@ export interface BeforeCursor {
   typed: string;
   /** How many brackets are open at the cursor. */
   openBrackets: number;
+  /**
+   * The cursor is right against something written, with nothing being typed: what comes next
+   * starts there, with no space between.
+   */
+  followsWord: boolean;
   /** The lexer reports something written that it makes no token of: the text cannot be followed. */
   hasUnreadText: boolean;
 }
@@ -58,6 +63,7 @@ export const readBeforeCursor = (
   return {
     tokens: all.filter(({ end }) => end <= typedFrom),
     typed,
+    followsWord: !typed && /\S$/.test(innerText),
     openBrackets: countOf(all, '(') - countOf(all, ')'),
     hasUnreadText: unreadOffsets.some(
       (offset) =>

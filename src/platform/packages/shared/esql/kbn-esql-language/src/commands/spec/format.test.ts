@@ -38,6 +38,14 @@ describe('the spacing of what the editor inserts', () => {
     expect(format(item(text), kind, { followsWord: true }).text).toBe(expected);
   });
 
+  it.each<[Inserted, string, string]>([
+    ['value', 'bytes', ' bytes '],
+    ['listed', 'bytes', ' bytes'],
+    ['assignment', '=', ' = '],
+  ])('writes a %s right against what is written with a space before it', (kind, text, expected) => {
+    expect(format(item(text), kind, { followsWord: true }).text).toBe(expected);
+  });
+
   it('replaces whatever spacing an item came with', () => {
     expect(format(item('| '), 'pipe').text).toBe('| ');
     expect(format(item(' , '), 'separator').text).toBe(', ');

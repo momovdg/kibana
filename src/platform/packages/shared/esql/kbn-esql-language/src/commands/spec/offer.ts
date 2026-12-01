@@ -34,6 +34,8 @@ export interface OfferContext {
   typed: string;
   /** How many brackets are open at the cursor. */
   openBrackets: number;
+  /** The cursor is right against something written, with nothing being typed. */
+  followsWord: boolean;
 }
 
 type Offer = Promise<ISuggestionItem[]> | ISuggestionItem[];
@@ -46,7 +48,7 @@ const offerSlot = (
     case 'column':
       return offerColumns(slot, listed, context);
     case 'constant':
-      return offerConstants(slot, listed);
+      return offerConstants(slot, listed, context);
     case 'newName':
       return offerNewName(followedBy, context);
     case 'expression':
@@ -56,17 +58,19 @@ const offerSlot = (
 
 /** The suggestions for one thing the spec allows at the cursor, by what kind of thing it is. */
 export const offer = (expected: Expected, context: OfferContext): Offer => {
+  const { followsWord } = context;
+
   switch (expected.kind) {
     case 'slot':
       return offerSlot(expected, context);
     case 'keyword':
     case 'word':
-      return [buildKeywordItem(expected)];
+      return [buildKeywordItem(expected, context)];
     case 'symbol':
-      return [format(assignCompletionItem, 'assignment')];
+      return [format(assignCompletionItem, 'assignment', { followsWord })];
     case 'separator':
-      return [format(commaCompleteItem, 'separator')];
+      return [format(commaCompleteItem, 'separator', { followsWord })];
     case 'end':
-      return [newLineCompleteItem, format(pipeCompleteItem, 'pipe')];
+      return [newLineCompleteItem, format(pipeCompleteItem, 'pipe', { followsWord })];
   }
 };

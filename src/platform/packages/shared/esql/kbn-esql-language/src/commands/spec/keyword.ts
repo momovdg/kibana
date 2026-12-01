@@ -10,6 +10,7 @@
 import { SuggestionCategory } from '../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../registry/types';
 import { format, write } from './format';
+import type { OfferContext } from './offer';
 import type { Expected } from './reading';
 
 const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLowerCase()}`;
@@ -18,11 +19,10 @@ const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLower
  * A keyword, or a word that acts as one, as the editor offers it. One that is always followed
  * by a symbol comes with it, as a name comes with its `=`.
  */
-export const buildKeywordItem = ({
-  text,
-  detail,
-  followedBy,
-}: Extract<Expected, { kind: 'keyword' | 'word' }>): ISuggestionItem => {
+export const buildKeywordItem = (
+  { text, detail, followedBy }: Extract<Expected, { kind: 'keyword' | 'word' }>,
+  { followsWord }: Pick<OfferContext, 'followsWord'>
+): ISuggestionItem => {
   const item = format(
     {
       label: text,
@@ -31,7 +31,8 @@ export const buildKeywordItem = ({
       detail: detail ?? capitalized(text),
       category: SuggestionCategory.LANGUAGE_KEYWORD,
     },
-    'keyword'
+    'keyword',
+    { followsWord }
   );
 
   return followedBy ? { ...item, text: item.text + write(followedBy, 'assignment') } : item;
