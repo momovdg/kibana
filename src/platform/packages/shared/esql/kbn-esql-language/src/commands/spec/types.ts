@@ -24,7 +24,7 @@ export type {
  */
 
 /** The keywords a spec can have: one that is not listed is a compile error. */
-export type Keyword = 'AS' | 'BY' | 'INFO';
+export type Keyword = 'AS' | 'BY' | 'INFO' | 'ON';
 
 /** A word of the language, written as it is. */
 export interface KeywordNode {

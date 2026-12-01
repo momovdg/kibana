@@ -9,6 +9,7 @@
 
 import type { SupportedDataType } from '../definitions/types';
 import type { PreferredExpressionType } from '../definitions/utils/autocomplete/expressions/types';
+import type { ConstantPlaceholderType } from '../registry/complete_items';
 import type { Location } from '../registry/types';
 
 /*
@@ -30,6 +31,8 @@ export interface ColumnSlot extends Listable {
   unique?: boolean;
   /** The types a column has to have. Any type where there is none. */
   types?: readonly SupportedDataType[];
+  /** In a list: `*` can stand for every column. */
+  wildcard?: boolean;
 }
 
 /** A slot that takes a name the user gives to something new, written before its `=`. */
@@ -48,6 +51,10 @@ export interface ConstantSlot extends Listable {
   suggestedNextValues?: readonly string[];
   /** What the editor says about the proposed values. */
   detail?: string;
+  /** Ready-made values the editor proposes to fill in, by kind of value. */
+  placeholders?: readonly ConstantPlaceholderType[];
+  /** Whether the editor proposes a control for the value, and the ones that exist. */
+  controls?: boolean;
 }
 
 export interface IgnoredFunctions {

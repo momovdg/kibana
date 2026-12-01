@@ -8,6 +8,7 @@
  */
 
 import {
+  allStarConstant,
   commaCompleteItem,
   newLineCompleteItem,
   pipeCompleteItem,
@@ -35,7 +36,7 @@ const getFollowUps = (canListMore: boolean): ISuggestionItem[] =>
  * each is listed once.
  */
 export const offerColumns = async (
-  { list, unique, types }: ColumnSlot,
+  { list, unique, types, wildcard }: ColumnSlot,
   listed: string[],
   { callbacks, typed, followsWord }: OfferContext
 ): Promise<ISuggestionItem[]> => {
@@ -48,6 +49,7 @@ export const offerColumns = async (
 
   return [
     ...getFollowUps(columns.length > 0),
+    ...(wildcard ? [format(allStarConstant, 'listed', { followsWord })] : []),
     ...columns.map((column) => format(column, 'listed', { followsWord })),
   ];
 };
