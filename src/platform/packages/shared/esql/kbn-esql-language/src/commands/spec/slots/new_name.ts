@@ -14,22 +14,20 @@ import { format, withSymbol } from '../format';
 import type { OfferContext } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { NewNameSlot } from '../types';
-import { entityOf } from './entity';
+import { fieldsOfWritten } from './entity';
 
-/** The entity whose fields the part a name is given to reads, where it reads one. */
+/** The slot of the entity whose fields the part a name is given to reads, where it reads one. */
 const entityNamed = ({ naming }: ExpectedSlot) =>
-  naming?.role === 'column' ? naming.of?.entity : undefined;
+  naming?.role === 'column' ? naming.of : undefined;
 
 /**
  * The fields a made-up name has to differ from, more than the columns of the query: those of
  * the entity that the part it names reads. None where that entity is not a known one.
  */
-const fieldsNamed = (expected: ExpectedSlot, { context }: OfferContext): string[] | undefined => {
+const fieldsNamed = (expected: ExpectedSlot, context: OfferContext): string[] | undefined => {
   const entity = entityNamed(expected);
 
-  return entity && expected.referred
-    ? entityOf(entity).fieldsOf?.(expected.referred, context)
-    : undefined;
+  return entity && fieldsOfWritten(entity, context);
 };
 
 /** A name made up by the editor, for what is given one before an `=`. */

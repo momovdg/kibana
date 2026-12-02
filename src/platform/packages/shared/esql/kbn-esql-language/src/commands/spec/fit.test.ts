@@ -10,6 +10,7 @@
 import { mockContext } from '../../__tests__/commands/context_fixtures';
 import { fitsSlot } from './fit';
 import type { WrittenValue } from './reading';
+import type { References } from './references';
 import { slot } from './types';
 
 const [policyName] = [...(mockContext.policies?.keys() ?? [])];
@@ -24,28 +25,34 @@ const name = slot('newName');
 const written = (node: WrittenValue['slot'], text: string, rest: Partial<WrittenValue> = {}) =>
   ({ slot: node, text, index: 0, end: 1, ...rest }) as WrittenValue;
 
-const fits = fitsSlot(mockContext);
-const before = [written(policy, `_any:${policyName}`)];
+/** A command in which a policy is written, or none. */
+const referencesWith = (policyWritten?: string): References => ({
+  writtenFor: () => [],
+  valueOf: (asked) => (asked === policy ? policyWritten : undefined),
+});
+
+const fits = fitsSlot({ context: mockContext, references: referencesWith(`_any:${policyName}`) });
+const fitsWithNoPolicy = fitsSlot({ context: mockContext, references: referencesWith() });
 
 describe('whether a written value can be what its slot takes', () => {
   it('is so for a column the query has', () => {
-    expect(fits(written(column, queryColumn), [])).toBe(true);
-    expect(fits(written(column, 'no_such_column'), [])).toBe(false);
+    expect(fits(written(column, queryColumn))).toBe(true);
+    expect(fits(written(column, 'no_such_column'))).toBe(false);
   });
 
   it('is so for a field of the entity the slot points at, not for a column of the query', () => {
-    expect(fits(written(field, policyField), before)).toBe(true);
-    expect(fits(written(field, queryColumn), before)).toBe(false);
-    expect(fits(written(field, policyField), [])).toBe(false);
+    expect(fits(written(field, policyField))).toBe(true);
+    expect(fits(written(field, queryColumn))).toBe(false);
+    expect(fitsWithNoPolicy(written(field, policyField))).toBe(false);
   });
 
   it('is so for a new name that the query does not have', () => {
-    expect(fits(written(name, 'no_such_column'), [])).toBe(true);
-    expect(fits(written(name, queryColumn), [])).toBe(false);
+    expect(fits(written(name, 'no_such_column'))).toBe(true);
+    expect(fits(written(name, queryColumn))).toBe(false);
   });
 
   it('is so for a new name that is not one of what it names could read', () => {
-    expect(fits(written(name, queryColumn, { naming: field }), before)).toBe(true);
-    expect(fits(written(name, policyField, { naming: field }), before)).toBe(false);
+    expect(fits(written(name, queryColumn, { naming: field }))).toBe(true);
+    expect(fits(written(name, policyField, { naming: field }))).toBe(false);
   });
 });

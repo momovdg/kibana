@@ -11,11 +11,14 @@ import { withAutoSuggest } from '../../definitions/utils/autocomplete/helpers';
 import { createSpecAutocomplete } from '../../spec/suggest';
 import type { ICommandCallbacks } from '../types';
 import { type ISuggestionItem, type ICommandContext } from '../types';
-import { getFullCommandMnemonics, getPosition } from './utils';
+import { getFullCommandMnemonics } from './utils';
 import { esqlCommandRegistry } from '..';
 import { joinSpec } from './spec';
 
 const joinAutocomplete = createSpecAutocomplete(joinSpec);
+
+// The type of the join, and what is typed of the word `JOIN` after it.
+const NAME_BEING_WRITTEN = /^\w+(\s+(JOIN|JOI|JO|J)?)?$/i;
 
 export async function autocomplete(
   query: string,
@@ -27,42 +30,26 @@ export async function autocomplete(
   if (!callbacks?.getByType || !callbacks?.getColumnsForQuery) {
     return [];
   }
-  const innerText = query.substring(0, cursorPosition);
-  let commandText: string = innerText;
+  const commandText = query.substring(command.location?.min ?? 0, cursorPosition);
 
-  if (command.location) {
-    commandText = innerText.slice(command.location.min);
+  // Once the two words of its name are written, with what separates them from the rest, the
+  // command follows its spec.
+  if (!NAME_BEING_WRITTEN.test(commandText)) {
+    return joinAutocomplete(query, command, callbacks, context, cursorPosition);
   }
 
-  const position = getPosition(commandText, command, cursorPosition);
+  const joinCommandDefinition = esqlCommandRegistry.getCommandByName('join');
+  const names = joinCommandDefinition ? getFullCommandMnemonics(joinCommandDefinition) : [];
 
-  switch (position.pos) {
-    case 'type':
-    case 'after_type':
-    case 'mnemonic': {
-      const joinCommandDefinition = esqlCommandRegistry.getCommandByName('join');
-      const allMnemonics = getFullCommandMnemonics(joinCommandDefinition!);
-      const filteredMnemonics = allMnemonics.filter(([mnemonic]) =>
-        mnemonic.startsWith(commandText.toUpperCase())
-      );
-
-      if (!filteredMnemonics.length) {
-        return [];
-      }
-
-      return filteredMnemonics.map(([mnemonic, description], i) =>
-        withAutoSuggest({
-          label: mnemonic,
-          text: mnemonic + ' $0',
-          asSnippet: true,
-          detail: description,
-          kind: 'Keyword',
-        })
-      );
-    }
-
-    default:
-      // Once the two words of its name are written, the rest follows its spec.
-      return joinAutocomplete(query, command, callbacks, context, cursorPosition);
-  }
+  return names
+    .filter(([name]) => name.startsWith(commandText.toUpperCase()))
+    .map(([name, description]) =>
+      withAutoSuggest({
+        label: name,
+        text: name + ' $0',
+        asSnippet: true,
+        detail: description,
+        kind: 'Keyword',
+      })
+    );
 }

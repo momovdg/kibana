@@ -15,7 +15,7 @@ import {
   getTimeseriesDateHistogramCompletionItem,
 } from '../../registry/complete_items';
 import type { ICommandContext, ISuggestionItem } from '../../registry/types';
-import { unquoted } from '../names';
+import { unquoted } from '../references';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { ExpressionSlot } from '../types';
@@ -36,12 +36,12 @@ const buildDateHistogram = (context: ICommandContext | undefined): ISuggestionIt
  */
 export const offerExpression = async (
   slot: ExpressionSlot,
-  { start, listed, referred, isNamed, then, afterWord }: ExpectedSlot,
+  { start, listed, isNamed, then, afterWord }: ExpectedSlot,
   context: OfferContext
 ): Promise<SlotOffer> => {
   const { type, subqueries, unique, columns, computed, aggregates, dateHistogram } = slot;
   const { query, command, cursorPosition, cursor } = context;
-  const scope = await scopeOf(slot, referred, context);
+  const scope = await scopeOf(slot, context);
 
   if (!scope.callbacks?.getByType) {
     return { items: [] };

@@ -19,7 +19,8 @@ import type { Cursor } from './cursor';
 import { format, kindOfSymbol } from './format';
 import { buildKeywordItem } from './keyword';
 import type { Expected, ExpectedSlot } from './reading';
-import type { CommandSpec, SymbolText } from './types';
+import type { References } from './references';
+import type { SymbolText } from './types';
 import { offerColumns } from './slots/column';
 import { offerConstants } from './slots/constant';
 import { offerEntities } from './slots/entity';
@@ -34,8 +35,8 @@ export interface OfferContext {
   context?: ICommandContext;
   cursorPosition: number;
   cursor: Omit<Cursor, 'hasUnreadText'>;
-  /** The spec of the command: a part of it can read another. */
-  spec: CommandSpec;
+  /** What is written in the command for the slots other slots point at. */
+  references: References;
 }
 
 /**
@@ -78,12 +79,15 @@ const offerSlot = (
   }
 };
 
-const offerAll = async (expected: Expected[], context: OfferContext): Promise<ISuggestionItem[]> =>
+export const offerAll = async (
+  expected: Expected[],
+  context: OfferContext
+): Promise<ISuggestionItem[]> =>
   (await Promise.all(expected.map((item) => offer(item, context)))).flat();
 
 /**
  * What comes after the word being typed, offered with it: one choice ends the word and goes
- * on. The editor shows these once the word is a column of the query.
+ * on. The editor shows these once the word is a column it knows.
  */
 const offerAfterWord = async (
   expected: Expected[],

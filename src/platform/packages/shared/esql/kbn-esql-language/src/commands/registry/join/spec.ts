@@ -25,5 +25,13 @@ export const joinSpec: CommandSpec = [
       defaultMessage: 'Specify JOIN field conditions',
     }),
   }),
-  repeat(slot('expression', { functions: Location.JOIN, type: 'boolean', joinedWith: index })),
+  repeat(
+    slot('expression', {
+      functions: Location.JOIN,
+      type: 'boolean',
+      joinedWith: index,
+      // `AS` renames; it has no place in a condition.
+      ignoredFunctions: { names: ['as'] },
+    })
+  ),
 ];

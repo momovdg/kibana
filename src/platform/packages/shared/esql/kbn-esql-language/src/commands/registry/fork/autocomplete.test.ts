@@ -317,8 +317,8 @@ describe('FORK Autocomplete', () => {
             'join_index ',
             'join_index_with_alias ',
             'lookup_index ',
-            'join_index_alias_1 $0',
-            'join_index_alias_2 $0',
+            'join_index_alias_1 ',
+            'join_index_alias_2 ',
           ]);
         });
 

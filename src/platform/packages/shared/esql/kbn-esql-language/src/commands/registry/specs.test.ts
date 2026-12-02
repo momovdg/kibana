@@ -138,12 +138,12 @@ describe('the specs of the commands', () => {
   });
 
   it('have a slot that points at an entity only where the slot of that entity is in the spec', () => {
-    const pointedAt = (slot: SlotNode) => {
+    const pointedAt = (slot: SlotNode): Array<SlotNode | undefined> => {
       switch (slot.role) {
         case 'column':
           return [slot.of, slot.matchedWith];
         case 'expression':
-          return [slot.joinedWith];
+          return [slot.joinedWith, slot.reads];
         default:
           return [];
       }
@@ -157,6 +157,28 @@ describe('the specs of the commands', () => {
     );
 
     expect(misplaced).toEqual([]);
+  });
+
+  it('have a slot that points at one other slot at most, with no option that it then ignores', () => {
+    const confused = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec).flatMap((slot) => {
+        if (slot.role === 'expression') {
+          return slot.reads && slot.joinedWith ? [`${name}: reads and joinedWith`] : [];
+        }
+        if (slot.role !== 'column' || !slot.of) {
+          return [];
+        }
+
+        // The fields of an entity are not columns of the query: what holds for those does not.
+        return [
+          ...(slot.matchedWith ? [`${name}: of and matchedWith`] : []),
+          ...(slot.types ? [`${name}: of and types`] : []),
+          ...(slot.list ? [`${name}: of in a list`] : []),
+        ];
+      })
+    );
+
+    expect(confused).toEqual([]);
   });
 
   it('have an option that holds for a part with a name, or one that is repeated, only there', () => {

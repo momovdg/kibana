@@ -18,8 +18,6 @@ export interface ExpectedSlot {
   listed: string[];
   /** The symbol that comes right after it, where there is one. */
   followedBy?: SymbolText;
-  /** What is written for the slot this one points at, where it points at one and it is written. */
-  referred?: string;
   /** A name is given to it: a new name and its symbol are written right before it. */
   isNamed?: boolean;
   /** For a new name: the slot of what it is the name of. */
@@ -127,27 +125,6 @@ export const withValue = (reading: Reading, slot: SlotNode, end: number): Readin
     index: end,
     written: [...written, { slot, text, name, naming, index, end }],
   };
-};
-
-/** The slot a slot points at, where what it takes depends on what is written for another. */
-const referenceOf = (slot: SlotNode): SlotNode | undefined => {
-  switch (slot.role) {
-    case 'column':
-      return slot.of ?? slot.matchedWith;
-    case 'expression':
-      return slot.joinedWith;
-    case 'constant':
-    case 'entity':
-    case 'newName':
-      return undefined;
-  }
-};
-
-/** What is written for the slot a slot points at. */
-export const referredBy = (slot: SlotNode, { written }: Reading): string | undefined => {
-  const reference = referenceOf(slot);
-
-  return reference && written.find((value) => value.slot === reference)?.text;
 };
 
 /**

@@ -8,23 +8,21 @@
  */
 
 import type { ESQLFieldWithMetadata } from '@kbn/esql-types';
-import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
 import { buildFieldsDefinitionsWithMetadata } from '../../definitions/utils';
 import type { GetColumnsByTypeFn, ICommandContext, ISuggestionItem } from '../../registry/types';
 import type { OfferContext } from '../offer';
-import type { EntityKind } from '../types';
-import { entityOf } from './entity';
+import type { EntityThatGives } from '../slot_types';
+import { entityOf, writtenEntity } from './entity';
 import type { EntityKindDefinition } from './entities/types';
 import type { ExpressionScope } from './expression_scope';
 
-type Shared = ReturnType<NonNullable<EntityKindDefinition['describeShared']>>;
+type Shared = ReturnType<EntityKindDefinition<'lookupIndex'>['shared']>;
 
 /** A column of the query that the entity has too, said to be shared. */
-const asShared = (item: ISuggestionItem, { note, documentation }: Shared): ISuggestionItem => ({
+const asShared = (item: ISuggestionItem, { note, ...marks }: Shared): ISuggestionItem => ({
   ...item,
+  ...marks,
   detail: item.detail ? `${item.detail} ${note}` : note,
-  category: SuggestionCategory.LOOKUP_COMMON_FIELD,
-  documentation: { value: documentation },
 });
 
 /**
@@ -35,7 +33,7 @@ const withJoined =
   (
     getByType: GetColumnsByTypeFn,
     joined: ESQLFieldWithMetadata[],
-    described: Shared | undefined,
+    shared: Shared,
     context: ICommandContext | undefined
   ): GetColumnsByTypeFn =>
   async (type, ignored, options) => {
@@ -51,24 +49,24 @@ const withJoined =
     );
 
     return [
-      ...ours.map((item) =>
-        described && theirLabels.has(item.label) ? asShared(item, described) : item
-      ),
+      ...ours.map((item) => (theirLabels.has(item.label) ? asShared(item, shared) : item)),
       ...theirs.filter(({ label }) => !ourLabels.has(label)),
     ];
   };
 
 /**
- * The scope of an expression that joins the query with an entity that is written: the columns
- * of that entity are read next to those of the query, which come first where both have one.
+ * The scope of an expression that joins the query with the entity written for a slot: the
+ * columns of that entity are read next to those of the query, which come first where both
+ * have one.
  */
 export const joinWith = async (
-  kind: EntityKind,
-  written: string,
-  { context, callbacks }: OfferContext
+  slot: EntityThatGives<'columns'>,
+  asked: OfferContext
 ): Promise<ExpressionScope> => {
-  const { columnsOf, describeShared } = entityOf(kind);
-  const joined = (await columnsOf?.(written, { context, callbacks })) ?? [];
+  const { context, callbacks } = asked;
+  const { columnsOf, shared } = entityOf(slot.entity);
+  const name = writtenEntity(slot, asked);
+  const joined = name === undefined ? [] : await columnsOf(name, { context, callbacks });
 
   if (!context || !joined.length) {
     return { context, callbacks };
@@ -83,8 +81,10 @@ export const joinWith = async (
     context: { ...context, columns },
     callbacks: callbacks?.getByType && {
       ...callbacks,
-      getByType: withJoined(callbacks.getByType, joined, describeShared?.(), context),
+      getByType: withJoined(callbacks.getByType, joined, shared(), context),
     },
-    shared: new Set(joined.map(({ name }) => name).filter((name) => context.columns.has(name))),
+    shared: new Set(
+      joined.map(({ name: column }) => column).filter((column) => context.columns.has(column))
+    ),
   };
 };

@@ -14,11 +14,8 @@ import { getSafeInsertText } from '../../../definitions/utils/autocomplete/helpe
 import type { ESQLPolicy, ICommandContext, ISuggestionItem } from '../../../registry/types';
 import type { EntityKindDefinition } from './types';
 
-// A policy is written with or without its mode, and with or without quotes.
-const nameOf = (written: string): string => written.replace(/^_[^:]*:/, '').replace(/"/g, '');
-
-const find = (written: string, context: ICommandContext | undefined): ESQLPolicy | undefined =>
-  context?.policies?.get(nameOf(written));
+const find = (name: string, context: ICommandContext | undefined): ESQLPolicy | undefined =>
+  context?.policies?.get(name);
 
 const buildPolicy = ({ name, sourceIndices }: ESQLPolicy): ISuggestionItem => ({
   label: name,
@@ -61,17 +58,18 @@ const buildModes = (): ISuggestionItem[] =>
   }));
 
 /** An enrich policy: its fields are the ones it adds, and it is matched on its match field. */
-export const policy: EntityKindDefinition = {
+export const policy: EntityKindDefinition<'policy'> = {
   list: ({ context }) => {
     const entities = [...(context?.policies?.values() ?? [])].map(buildPolicy);
 
     // Where there is none, the editor offers to make one.
     return { entities, actions: entities.length ? [] : [buildCreatePolicy()] };
   },
-  qualifiers: { startsWith: '_', items: buildModes },
-  fieldsOf: (written, context) => find(written, context)?.enrichFields,
-  describeMatch: (written, context) => {
-    const found = find(written, context);
+  // Where the enrich takes place across clusters: its mode.
+  qualifiers: { names: ENRICH_MODES.map(({ name }) => `_${name}`), items: buildModes },
+  fieldsOf: (name, context) => find(name, context)?.enrichFields,
+  describeMatch: (name, context) => {
+    const found = find(name, context);
 
     return (
       found &&

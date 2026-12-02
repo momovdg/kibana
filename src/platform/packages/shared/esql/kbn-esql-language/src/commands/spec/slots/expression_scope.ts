@@ -19,9 +19,8 @@ import type {
   ICommandCallbacks,
   ICommandContext,
 } from '../../registry/types';
-import { readWithRest } from '../rest';
 import { joinWith } from './expression_joined';
-import { definitionsOf, unquoted, type Definition } from '../names';
+import { unquoted, type Definition } from '../references';
 import type { OfferContext } from '../offer';
 import type { ExpressionSlot } from '../types';
 
@@ -94,10 +93,9 @@ const withColumns =
 /** The scope of a slot that reads another part of the command: with the names that part defines. */
 const withDefinitions = (
   reads: NonNullable<ExpressionSlot['reads']>,
-  { query, command, cursorPosition, cursor, spec, context, callbacks }: OfferContext
+  { references, context, callbacks }: OfferContext
 ): ExpressionScope => {
-  const tokens = readWithRest(query, cursorPosition, command, cursor);
-  const defined = context && toColumns(definitionsOf(reads, spec, tokens, query), context);
+  const defined = context && toColumns(references.writtenFor(reads), context);
 
   if (!context || !defined?.size) {
     return { context, callbacks };
@@ -119,14 +117,13 @@ const withDefinitions = (
  */
 export const scopeOf = async (
   { reads, joinedWith }: ExpressionSlot,
-  referred: string | undefined,
   context: OfferContext
 ): Promise<ExpressionScope> => {
   if (reads) {
     return withDefinitions(reads, context);
   }
 
-  return joinedWith && referred
-    ? joinWith(joinedWith.entity, referred, context)
+  return joinedWith
+    ? joinWith(joinedWith, context)
     : { context: context.context, callbacks: context.callbacks };
 };

@@ -57,21 +57,23 @@ describe('a name for something new', () => {
       naming: field,
     };
     const getSuggestedUserDefinedColumnName = jest.fn(() => 'col0');
-    const at = {
-      ...context,
-      context: mockContext,
-      callbacks: { getSuggestedUserDefinedColumnName },
-    };
+    const at = (written?: string) =>
+      ({
+        ...context,
+        context: mockContext,
+        callbacks: { getSuggestedUserDefinedColumnName },
+        references: { writtenFor: () => [], valueOf: () => written },
+      }) as unknown as OfferContext;
     const [known] = [...(mockContext.policies?.values() ?? [])];
 
     it('is made up so as to differ from the fields of that entity', () => {
-      expect(offerNewName(name, { ...expected, referred: known.name }, at)).toHaveLength(1);
+      expect(offerNewName(name, expected, at(known.name))).toHaveLength(1);
       expect(getSuggestedUserDefinedColumnName).toHaveBeenCalledWith(known.enrichFields);
     });
 
     it('is not proposed while the entity is not a known one', () => {
-      expect(offerNewName(name, { ...expected, referred: 'unknown' }, at)).toEqual([]);
-      expect(offerNewName(name, expected, at)).toEqual([]);
+      expect(offerNewName(name, expected, at('unknown'))).toEqual([]);
+      expect(offerNewName(name, expected, at())).toEqual([]);
     });
   });
 });

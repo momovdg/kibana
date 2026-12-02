@@ -18,32 +18,47 @@ import type { Location } from '../registry/types';
  * takes.
  */
 
-/** The kinds of entity a spec can have: one that is not listed is a compile error. */
-export type EntityKind = 'policy' | 'lookupIndex';
+/**
+ * The kinds of entity a spec can have, each with what it can be asked for once one is
+ * written: its `fields` by name, what a column of the query is in a `match` with it, or its
+ * `columns` to read next to those of the query.
+ */
+export interface EntityCapabilities {
+  policy: 'fields' | 'match';
+  lookupIndex: 'columns';
+}
+
+/** A kind that is not listed is a compile error. */
+export type EntityKind = keyof EntityCapabilities;
 
 /**
  * A slot that takes an entity: something that exists where the query runs and not in the
  * query, as an enrich policy.
  */
-export interface EntitySlot {
+export interface EntitySlot<Kind extends EntityKind = EntityKind> {
   kind: 'slot';
   role: 'entity';
-  entity: EntityKind;
+  entity: Kind;
 }
 
-/** A slot that takes a column of the query. */
+/** The slot of an entity of a kind that can give something: another kind is a compile error. */
+export type EntityThatGives<Capability extends EntityCapabilities[EntityKind]> = EntitySlot<
+  { [Kind in EntityKind]: Capability extends EntityCapabilities[Kind] ? Kind : never }[EntityKind]
+>;
+
+/** A slot that takes a column: one of the query, or a field of an entity. */
 export interface ColumnSlot {
   kind: 'slot';
   role: 'column';
   /** The types a column has to have. Any type where there is none. */
   types?: readonly SupportedDataType[];
   /** The column is a field of the entity written for that slot, not a column of the query. */
-  of?: EntitySlot;
+  of?: EntityThatGives<'fields'>;
   /**
    * The column is matched with the entity written for that slot: the editor says with what,
    * and offers none while it does not know that entity.
    */
-  matchedWith?: EntitySlot;
+  matchedWith?: EntityThatGives<'match'>;
   /** One or more of them, separated by commas, and what holds for the list. Set with `listOf`. */
   list?: {
     /** A column is listed once. */
@@ -131,7 +146,7 @@ export interface ExpressionSlot {
    * columns of that entity next to those of the query. A column both have is marked as
    * shared, and on its own it is a whole condition.
    */
-  joinedWith?: EntitySlot;
+  joinedWith?: EntityThatGives<'columns'>;
   /** The editor proposes a ready-made date histogram where the expression starts. */
   dateHistogram?: true;
   /** False where no column can be read: nothing comes before the command. */

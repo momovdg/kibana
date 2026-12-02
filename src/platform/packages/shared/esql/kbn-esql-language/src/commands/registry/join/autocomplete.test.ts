@@ -139,8 +139,8 @@ describe('JOIN Autocomplete', () => {
             'join_index ',
             'join_index_with_alias ',
             'lookup_index ',
-            'join_index_alias_1 $0',
-            'join_index_alias_2 $0',
+            'join_index_alias_1 ',
+            'join_index_alias_2 ',
           ],
         },
         mockCallbacks
@@ -322,6 +322,19 @@ describe('JOIN Autocomplete', () => {
         { contains: ['AND $0', 'OR $0', ', ', '| '] },
         mockCallbacks
       );
+    });
+
+    test('does not suggest AS in a condition: it renames, and nothing is renamed there', async () => {
+      for (const query of [
+        'FROM index | LOOKUP JOIN join_index ON keywordField ',
+        'FROM index | LOOKUP JOIN join_index ON integerField ',
+        'FROM index | LOOKUP JOIN join_index ON unknownField ',
+        'FROM index | LOOKUP JOIN join_index ON keywordField == textField ',
+      ]) {
+        const suggestions = await suggest(query, mockContext, 'join', mockCallbacks, autocomplete);
+
+        expect(suggestions.map(({ label }) => label)).not.toContain('AS');
+      }
     });
 
     describe('boolean operators and functions from PR #136104', () => {

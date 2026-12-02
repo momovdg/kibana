@@ -12,6 +12,7 @@ import { mockContext } from '../../../__tests__/commands/context_fixtures';
 import { Location, type ICommandCallbacks, type ISuggestionItem } from '../../registry/types';
 import { readCursor } from '../cursor';
 import type { OfferContext } from '../offer';
+import { createReferences } from '../references';
 import { choice, keyword, named, optional, repeat, slot, type CommandSpec } from '../types';
 import { scopeOf } from './expression_scope';
 
@@ -40,19 +41,21 @@ const at = (marked: string): OfferContext => {
   const commands = Walker.commands(Parser.parse(before).root);
   const command = commands[commands.length - 1];
 
+  const cursor = readCursor(before, command);
+
   return {
     query,
     command,
     callbacks,
     context: mockContext,
     cursorPosition,
-    cursor: readCursor(before, command),
-    spec,
+    cursor,
+    references: createReferences({ spec, query, command, cursorPosition, cursor }),
   };
 };
 
 const columnsFor = async (marked: string, type: string | string[] = 'any') => {
-  const scope = await scopeOf(aggregation, undefined, at(marked));
+  const scope = await scopeOf(aggregation, at(marked));
 
   return ((await scope.callbacks?.getByType?.(type)) ?? []).map(({ label }) => label);
 };
@@ -61,7 +64,7 @@ describe('what an expression reads of another part of its command', () => {
   it('is what the editor gives, where the slot reads no other part', async () => {
     const context = at('FROM a | STATS AVG(▮) BY abc = doubleField');
 
-    expect(await scopeOf(grouping, undefined, context)).toEqual({
+    expect(await scopeOf(grouping, context)).toEqual({
       context: mockContext,
       callbacks,
     });
@@ -70,7 +73,7 @@ describe('what an expression reads of another part of its command', () => {
   it('is what the editor gives, where the other part is not written', async () => {
     const context = at('FROM a | STATS AVG(▮)');
 
-    expect(await scopeOf(aggregation, undefined, context)).toEqual({
+    expect(await scopeOf(aggregation, context)).toEqual({
       context: mockContext,
       callbacks,
     });
@@ -86,7 +89,7 @@ describe('what an expression reads of another part of its command', () => {
 
   it('has each name with the type of its expression', async () => {
     const marked = 'FROM a | STATS AVG(▮) BY abc = doubleField, def = keywordField';
-    const { context } = await scopeOf(aggregation, undefined, at(marked));
+    const { context } = await scopeOf(aggregation, at(marked));
 
     expect(context?.columns.get('abc')).toMatchObject({ type: 'double', userDefined: true });
     expect(context?.columns.get('def')).toMatchObject({ type: 'keyword', userDefined: true });
@@ -139,7 +142,6 @@ describe('what an expression reads of another part of its command', () => {
   it('says where each name is written in the query', async () => {
     const { context } = await scopeOf(
       aggregation,
-      undefined,
       at('FROM a | STATS AVG(▮) BY abc = doubleField')
     );
 

@@ -11,11 +11,11 @@ import { buildFieldsDefinitions } from '../../definitions/utils/functions';
 import { allStarConstant } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import { format } from '../format';
-import { unquoted } from '../names';
+import { unquoted } from '../references';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { ColumnSlot } from '../types';
-import { entityOf } from './entity';
+import { entityOf, fieldsOfWritten, writtenEntity } from './entity';
 
 /**
  * The columns a slot takes: the fields of the entity it points at, or the columns of the
@@ -24,23 +24,21 @@ import { entityOf } from './entity';
  */
 const getColumns = async (
   { of, matchedWith, types }: ColumnSlot,
-  referred: string | undefined,
   used: string[],
-  { callbacks, context }: OfferContext
+  context: OfferContext
 ): Promise<ISuggestionItem[]> => {
   if (of) {
-    const fields = referred && entityOf(of.entity).fieldsOf?.(referred, context);
-
-    return buildFieldsDefinitions(fields || [], false);
+    return buildFieldsDefinitions(fieldsOfWritten(of, context) ?? [], false);
   }
 
-  const columns = (await callbacks?.getByType?.(types ? [...types] : 'any', used)) ?? [];
+  const columns = (await context.callbacks?.getByType?.(types ? [...types] : 'any', used)) ?? [];
 
   if (!matchedWith) {
     return columns;
   }
 
-  const detail = referred && entityOf(matchedWith.entity).describeMatch?.(referred, context);
+  const name = writtenEntity(matchedWith, context);
+  const detail = name && entityOf(matchedWith.entity).describeMatch(name, context.context);
 
   return detail ? columns.map((column) => ({ ...column, detail })) : [];
 };
@@ -51,13 +49,13 @@ const getColumns = async (
  */
 export const offerColumns = async (
   slot: ColumnSlot,
-  { listed, referred, afterWord = [] }: ExpectedSlot,
+  { listed, afterWord = [] }: ExpectedSlot,
   context: OfferContext
 ): Promise<SlotOffer> => {
   const { list } = slot;
   const { word, position } = context.cursor;
   const used = list?.unique ? [...listed, word?.text ?? ''].filter(Boolean).map(unquoted) : [];
-  const columns = await getColumns(slot, referred, used, context);
+  const columns = await getColumns(slot, used, context);
 
   if (!list) {
     return { items: columns.map((column) => format(column, 'value', position)) };

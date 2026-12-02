@@ -11,7 +11,7 @@ import { mockContext } from '../../../__tests__/commands/context_fixtures';
 import type { ICommandContext } from '../../registry/types';
 import type { OfferContext } from '../offer';
 import { slot } from '../types';
-import { entityOf, offerEntities } from './entity';
+import { entityOf, nameOf, offerEntities } from './entity';
 
 const policySlot = slot('entity', { entity: 'policy' });
 
@@ -44,7 +44,7 @@ describe('the entities a slot takes', () => {
 
   it('give way to what can be written before a name, once its first character is typed', async () => {
     expect(await labelsAt('_')).toEqual(['_any', '_coordinator', '_remote']);
-    expect(await labelsAt('_co')).toEqual(['_any', '_coordinator', '_remote']);
+    expect(await labelsAt('_CO')).toEqual(['_any', '_coordinator', '_remote']);
   });
 
   it('come back once what is before the name is written', async () => {
@@ -65,22 +65,25 @@ describe('the entities a slot takes', () => {
 
 describe('what the editor knows of a policy that is written', () => {
   const { fieldsOf, describeMatch } = entityOf('policy');
+  const written = (text: string) => nameOf('policy', text);
   const [name] = [...(mockContext.policies?.keys() ?? [])];
   const known = mockContext.policies?.get(name);
 
   it('is its fields, whatever is written before its name or around it', async () => {
-    expect(fieldsOf?.(name, mockContext)).toEqual(known?.enrichFields);
-    expect(fieldsOf?.(`_any:${name}`, mockContext)).toEqual(known?.enrichFields);
-    expect(fieldsOf?.(`"${name}"`, mockContext)).toEqual(known?.enrichFields);
+    expect(fieldsOf(written(name), mockContext)).toEqual(known?.enrichFields);
+    expect(fieldsOf(written(`_ANY:${name}`), mockContext)).toEqual(known?.enrichFields);
+    expect(fieldsOf(written(`"${name}"`), mockContext)).toEqual(known?.enrichFields);
   });
 
   it('is the field it is matched on', async () => {
-    expect(describeMatch?.(name, mockContext)).toContain(known?.matchField);
+    expect(describeMatch(name, mockContext)).toContain(known?.matchField);
   });
 
   it('is nothing where the policy is not a known one', async () => {
-    expect(fieldsOf?.('unknown', mockContext)).toBeUndefined();
-    expect(describeMatch?.('unknown', mockContext)).toBeUndefined();
+    expect(fieldsOf('unknown', mockContext)).toBeUndefined();
+    // What is before the colon is no mode of a policy: it is a part of the name.
+    expect(written(`_else:${name}`)).toBe(`_else:${name}`);
+    expect(describeMatch('unknown', mockContext)).toBeUndefined();
   });
 });
 
@@ -115,5 +118,14 @@ describe('the indices to look rows up in', () => {
   it('are no longer offered once the name of one is typed in full', async () => {
     expect(await offered('join_index', false)).toEqual([]);
     expect(await offered('JOIN_INDEX', false)).toEqual([]);
+    expect(await offered('_coordinator:join_index', false)).toEqual([]);
+  });
+
+  it('are each written as a value is, their other names too', async () => {
+    const texts = (await offerEntities(indexSlot, at('', { ...mockContext, joinSources }))).map(
+      ({ text }) => text
+    );
+
+    expect(texts).toEqual(['join_index ', 'join_alias ']);
   });
 });

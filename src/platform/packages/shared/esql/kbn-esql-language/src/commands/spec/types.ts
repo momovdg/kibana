@@ -7,7 +7,15 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { ListableSlot, ReadSlot, SlotNode, SlotOf, SlotRole } from './slot_types';
+import type {
+  EntityKind,
+  EntitySlot,
+  ListableSlot,
+  ReadSlot,
+  SlotNode,
+  SlotOf,
+  SlotRole,
+} from './slot_types';
 
 export type {
   EntityKind,
@@ -112,15 +120,21 @@ export type OptionsArgument<Role extends SlotRole> = keyof OptionsOf<Role> exten
     ? [options?: OptionsOf<Role>]
     : [options: OptionsOf<Role>];
 
-// A slot that is not said to read another part reads none: only such a slot can be read.
+// A slot is built as what its options say: one that is not said to read another part reads
+// none, so it can be read; and an entity is of the kind it is given, so what points at it
+// knows what it can give.
 type SlotBuilt<Role extends SlotRole, Options> = Role extends 'expression'
   ? Options extends { reads: object }
     ? SlotOf<Role>
     : ReadSlot
-  : SlotOf<Role>;
+  : Role extends 'entity'
+    ? Options extends { entity: infer Kind extends EntityKind }
+      ? EntitySlot<Kind>
+      : never
+    : SlotOf<Role>;
 
 /** A slot, by what it takes: the options are the ones of that role. */
-export const slot = <Role extends SlotRole, Args extends OptionsArgument<Role>>(
+export const slot = <Role extends SlotRole, const Args extends OptionsArgument<Role>>(
   role: Role,
   ...[options]: Args
 ): SlotBuilt<Role, Args[0]> =>

@@ -73,7 +73,7 @@ describe('ENRICH Autocomplete', () => {
 
   test('modes', async () => {
     await enrichExpectSuggestions(
-      `from a | enrich _/`,
+      `from a | enrich _`,
       modes.map((mode) => `_${mode}:$0`)
     );
     await enrichExpectSuggestions('from a | enrich _any: ', []);

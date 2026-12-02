@@ -9,12 +9,13 @@
 
 import type { ESQLFieldWithMetadata } from '@kbn/esql-types';
 import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../../../registry/types';
+import type { EntityCapabilities, EntityKind } from '../../slot_types';
 
 /** What a kind of entity is asked with: what the editor knows, and what is typed of a name. */
 export interface EntityEnv {
   context?: ICommandContext;
   callbacks?: ICommandCallbacks;
-  /** What is typed of the name at the cursor, where the entities are listed. */
+  /** What is typed of the name at the cursor, without what can be written before a name. */
   typed?: string;
 }
 
@@ -26,31 +27,48 @@ export interface EntityItems {
   actions?: ISuggestionItem[];
 }
 
-/**
- * A kind of entity: something that exists where the query runs, not in the query, as a
- * policy or an index. It says how the editor lists the ones there are, and what it knows of
- * one that is written.
- */
-export interface EntityKindDefinition {
+/** What every kind of entity says: how the editor lists the ones there are. */
+interface Listed {
   /** The entities there are, and what the editor can do where one is expected. */
   list: (env: EntityEnv) => EntityItems | Promise<EntityItems>;
   /**
-   * What can be written before the name, as `_any:` before a policy: the items, and the
-   * character each starts with. They are offered once that character is typed.
+   * What can be written before a name, with a colon between the two, as `_any:` before a
+   * policy. The editor offers the ones that have an item.
    */
-  qualifiers?: { startsWith: string; items: () => ISuggestionItem[] };
-  /**
-   * The names of the fields of an entity that is written, where a slot takes one of them.
-   * None where the entity is not known.
-   */
-  fieldsOf?: (written: string, context: ICommandContext | undefined) => string[] | undefined;
-  /**
-   * What the editor says of a column of the query that is matched with an entity that is
-   * written. None where the entity is not known.
-   */
-  describeMatch?: (written: string, context: ICommandContext | undefined) => string | undefined;
-  /** The columns of an entity that is written, where an expression reads them. */
-  columnsOf?: (written: string, env: EntityEnv) => Promise<ESQLFieldWithMetadata[]>;
-  /** What the editor says of a column that the query and the entity both have. */
-  describeShared?: () => { note: string; documentation: string };
+  qualifiers?: { names: readonly string[]; items?: () => ISuggestionItem[] };
 }
+
+/** What a kind can say of an entity that is written, by what it can be asked for. */
+interface Capabilities {
+  /** Its fields are names the editor knows: a slot can take one of them. */
+  fields: {
+    /** The names of its fields. None where the entity is not a known one. */
+    fieldsOf: (name: string, context: ICommandContext | undefined) => string[] | undefined;
+  };
+  /** A column of the query is matched with it. */
+  match: {
+    /** What the editor says of such a column. None where the entity is not a known one. */
+    describeMatch: (name: string, context: ICommandContext | undefined) => string | undefined;
+  };
+  /** Its columns can be read next to those of the query. */
+  columns: {
+    /** Its columns, asked for where the query runs. */
+    columnsOf: (name: string, env: EntityEnv) => Promise<ESQLFieldWithMetadata[]>;
+    /** How the editor marks a column that the query has too. */
+    shared: () => Pick<ISuggestionItem, 'category' | 'documentation'> & { note: string };
+  };
+}
+
+type UnionToIntersection<Union> = (Union extends unknown ? (given: Union) => void : never) extends (
+  given: infer Intersection
+) => void
+  ? Intersection
+  : never;
+
+/**
+ * A kind of entity: something that exists where the query runs, not in the query, as a
+ * policy or an index. It says how the editor lists the ones there are, and what it knows of
+ * one that is written: exactly what that kind is said to be able to give.
+ */
+export type EntityKindDefinition<Kind extends EntityKind = EntityKind> = Listed &
+  UnionToIntersection<Capabilities[EntityCapabilities[Kind]]>;

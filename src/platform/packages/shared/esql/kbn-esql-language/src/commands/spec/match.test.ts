@@ -460,44 +460,26 @@ describe('matchSpec', () => {
     });
   });
 
-  describe('a slot that points at another', () => {
+  describe('a new name', () => {
     const policy = slot('entity', { entity: 'policy' });
     const field = slot('column', { of: policy });
-    const match = slot('column', { matchedWith: policy });
-    const enriched: CommandSpec = [
-      policy,
-      optional(keyword('ON'), match),
-      optional(keyword('WITH'), repeat(named(field))),
-    ];
+    const enriched: CommandSpec = [policy, optional(keyword('WITH'), repeat(named(field)))];
 
-    it('comes with what is written for the slot it points at', () => {
-      expect(matchSpec(enriched, tokensOf('_any:languages ON'))).toEqual([
-        { kind: 'slot', slot: match, listed: [], referred: '_any:languages' },
-      ]);
-    });
-
-    it('gives the same to the new name of what points at it, with the slot it names', () => {
+    it('comes with the slot of what it is the name of', () => {
       const [name, value] = matchSpec(enriched, tokensOf('languages WITH'));
 
-      expect(name).toMatchObject({
-        slot: { role: 'newName' },
-        referred: 'languages',
-        naming: field,
-      });
-      expect(value).toMatchObject({ slot: field, referred: 'languages' });
+      expect(name).toMatchObject({ slot: { role: 'newName' }, naming: field });
+      expect(value).toMatchObject({ slot: field });
     });
 
-    it('tells a new name from a value by what the value can be, given what it points at', () => {
+    it('is told from a value with the slot it names, where it is written', () => {
       const fits = jest.fn(({ slot: { role } }: { slot: { role: string } }) => role === 'newName');
       const kinds = matchSpec(enriched, tokensOf('languages WITH total'), { fits }).map(
         ({ kind }) => kind
       );
 
       expect(kinds).toEqual(['symbol']);
-      expect(fits).toHaveBeenCalledWith(
-        expect.objectContaining({ text: 'total', naming: field }),
-        expect.arrayContaining([expect.objectContaining({ slot: policy, text: 'languages' })])
-      );
+      expect(fits).toHaveBeenCalledWith(expect.objectContaining({ text: 'total', naming: field }));
     });
   });
 });
