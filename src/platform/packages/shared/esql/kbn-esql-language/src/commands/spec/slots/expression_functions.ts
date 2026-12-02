@@ -7,73 +7,86 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { isFunctionExpression } from '@elastic/esql';
-import type { ESQLAstItem, ESQLSingleAstItem } from '@elastic/esql/types';
 import { FunctionDefinitionTypes } from '../../definitions/types';
 import type { ExpressionContextOptions } from '../../definitions/utils/autocomplete/expressions/types';
 import { getAllFunctions, getFunctionDefinition } from '../../definitions/utils/functions';
+import type { Location } from '../../registry/types';
+import type { Cursor } from '../cursor';
 import type { ExpressionSlot } from '../types';
 
 const { AGG, GROUPING, TIME_SERIES_AGG } = FunctionDefinitionTypes;
 
-/** The names of the functions called in a part of the tree, at any depth. */
-const functionsIn = (item: ESQLAstItem | undefined): string[] => {
-  if (!item) {
-    return [];
-  }
-  if (Array.isArray(item)) {
-    return item.flatMap(functionsIn);
-  }
+type Open = Cursor['open'];
 
-  return [
-    ...(isFunctionExpression(item) ? [item.name] : []),
-    ...('args' in item ? functionsIn(item.args) : []),
-  ];
-};
+/** Whether the cursor is in the call of a function of a type, at any depth. */
+const isInside = (type: FunctionDefinitionTypes, open: Open): boolean =>
+  open.some((name) => name !== undefined && getFunctionDefinition(name)?.type === type);
 
-const isOfType = (type: FunctionDefinitionTypes) => (name: string) =>
-  getFunctionDefinition(name)?.type === type;
-
-/** Whether an aggregating function is called in an expression. */
-export const hasAggregation = (root: ESQLSingleAstItem | undefined): boolean =>
-  functionsIn(root).some(isOfType(AGG));
+/** Whether the cursor is in the call of a function: not at the top of the expression. */
+export const isInCall = (open: Open): boolean => open.some((name) => name !== undefined);
 
 const namesOf = (type: FunctionDefinitionTypes): string[] =>
   getAllFunctions({ type }).map(({ name }) => name);
+
+/**
+ * The aggregations that cannot come where the cursor is: an aggregation takes none inside it,
+ * and one over time takes none of either kind.
+ *
+ * TO CHECK AGAINST ELASTICSEARCH, by hand: this is narrower than what the editor did before,
+ * which offered no aggregation once one was written anywhere in the item, and no function
+ * that the item already called. Queries to try are listed in the plan of this work, under
+ * "Manual checks against Elasticsearch".
+ */
+const nestedAggregations = (open: Open): FunctionDefinitionTypes[] => {
+  if (isInside(TIME_SERIES_AGG, open)) {
+    return [AGG, TIME_SERIES_AGG];
+  }
+
+  return isInside(AGG, open) ? [AGG] : [];
+};
 
 /**
  * The functions that are not offered in an expression, for the code the commands share for
  * expressions: it asks at the top of the expression, and for each parameter of a function.
  *
  * The functions the slot leaves out, always. Inside a function: a grouping function takes no
- * grouping function. And where the expression aggregates, no function is called twice and no
- * aggregation is nested in another, unless the parameter asks for one.
+ * grouping function; and where the expression aggregates, an aggregation takes no aggregation
+ * inside it, unless the parameter asks for one.
  */
 export const getFunctionsToIgnore =
   (
     { ignoredFunctions, aggregates }: ExpressionSlot,
-    root: ESQLSingleAstItem | undefined
+    open: Open
   ): ExpressionContextOptions['getFunctionsToIgnore'] =>
   (parameter) => {
     if (!parameter) {
       return ignoredFunctions;
     }
 
-    const written = aggregates ? functionsIn(root) : [];
     const takesAggregation = parameter.paramDefinitions.some(
       ({ hint }) => hint?.kind === 'aggregation'
     );
-    const nested = takesAggregation
-      ? []
-      : [AGG, TIME_SERIES_AGG].filter((type) => written.some(isOfType(type)));
+    const nested = aggregates && !takesAggregation ? nestedAggregations(open) : [];
 
     return {
       ...ignoredFunctions,
       names: [
         ...(ignoredFunctions?.names ?? []),
         ...(parameter.functionDefinition?.type === GROUPING ? namesOf(GROUPING) : []),
-        ...written,
         ...nested.flatMap(namesOf),
       ],
     };
   };
+
+/**
+ * Which functions an expression takes where the cursor is: those of the slot, or inside an
+ * aggregation over a time series, the ones that aggregate over time too.
+ */
+export const functionsAt = (
+  { functions, aggregates }: ExpressionSlot,
+  open: Open,
+  isTimeSeries: boolean | undefined
+): Location =>
+  isTimeSeries && aggregates?.overTimeSeries && isInside(AGG, open)
+    ? aggregates.overTimeSeries
+    : functions;

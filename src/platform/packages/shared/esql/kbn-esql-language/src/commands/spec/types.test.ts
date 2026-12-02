@@ -8,9 +8,12 @@
  */
 
 import { Location } from '../registry/types';
-import type { ExpressionSlot } from './slot_types';
+import type { ColumnSlot, ExpressionSlot } from './slot_types';
+import type { named } from './types';
 import {
   slot,
+  type ChoiceNode,
+  type KeywordNode,
   type Keyword,
   type OptionalNode,
   type OptionsArgument,
@@ -67,10 +70,28 @@ describe('the vocabulary of a spec', () => {
     expect(reader.reads).toBe(read);
   });
 
-  it('repeats at least one part', () => {
+  it('repeats at least one part, and chooses between forms that each have one', () => {
     const nothingRepeated: Accepts<RepeatNode['nodes'], []> = false;
+    const noForm: Accepts<ChoiceNode['forms'], []> = false;
+    const anEmptyForm: Accepts<ChoiceNode['forms'], [[]]> = false;
 
-    expect(nothingRepeated).toBe(false);
+    expect([nothingRepeated, noForm, anEmptyForm]).toEqual([false, false, false]);
+  });
+
+  it('gives a name to an expression only', () => {
+    const aKeyword: Accepts<Parameters<typeof named>[0], KeywordNode> = false;
+    const aColumn: Accepts<Parameters<typeof named>[0], ColumnSlot> = false;
+
+    expect([aKeyword, aColumn]).toEqual([false, false]);
+  });
+
+  it('takes an option that is there or not as there, not as a yes or a no', () => {
+    const switchedOff: Accepts<
+      OptionsArgument<'expression'>,
+      [{ functions: Location; computed: false }]
+    > = false;
+
+    expect(switchedOff).toBe(false);
   });
 
   it('starts a part that may be left out with a keyword', () => {

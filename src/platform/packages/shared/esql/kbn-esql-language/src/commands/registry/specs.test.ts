@@ -11,6 +11,7 @@ import { Parser } from '@elastic/esql';
 import { existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { isVisibleToken, readEsqlLexer } from '../../language/shared/lexer_scope';
+import { isGivenName } from '../spec/read_nodes';
 import type { CommandSpec, Keyword, SlotNode, SpecNode } from '../spec/types';
 import { esqlCommandRegistry } from '.';
 
@@ -76,16 +77,13 @@ const slotsOf = (spec: CommandSpec): SlotNode[] =>
 /** The slots that can be given a name: each comes right after a new name and its symbol. */
 const namedSlotsOf = (spec: CommandSpec): SpecNode[] =>
   sequencesOf(spec).flatMap((nodes) =>
-    nodes.filter((node, position) => {
-      const [name, symbol] = [nodes[position - 2], nodes[position - 1]];
+    nodes.filter((node, position) => node.kind === 'slot' && isGivenName(nodes, position))
+  );
 
-      return (
-        node.kind === 'slot' &&
-        name?.kind === 'slot' &&
-        name.role === 'newName' &&
-        symbol?.kind === 'symbol'
-      );
-    })
+/** The slots that come more than once: the parts of what is repeated. */
+const repeatedSlotsOf = (nodes: readonly SpecNode[]): SlotNode[] =>
+  sequencesOf(nodes).flatMap((sequence) =>
+    sequence.flatMap((node) => (node.kind === 'repeat' ? slotsOf(node.nodes) : []))
   );
 
 /**
@@ -137,6 +135,23 @@ describe('the specs of the commands', () => {
     expect(misplaced).toEqual([]);
     // The check has something to check.
     expect(readers.length).toBeGreaterThan(0);
+  });
+
+  it('have an option that holds for a part with a name, or one that is repeated, only there', () => {
+    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec).flatMap((slot) => {
+        if (slot.role !== 'expression') {
+          return [];
+        }
+
+        return [
+          ...(slot.computed && !namedSlotsOf(spec).includes(slot) ? [`${name}: computed`] : []),
+          ...(slot.unique && !repeatedSlotsOf(spec).includes(slot) ? [`${name}: unique`] : []),
+        ];
+      })
+    );
+
+    expect(misplaced).toEqual([]);
   });
 
   it('would catch a word that is no keyword of the grammar', () => {

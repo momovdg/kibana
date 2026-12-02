@@ -19,8 +19,8 @@ import type {
   ICommandCallbacks,
   ICommandContext,
 } from '../../registry/types';
-import { readWithRest } from '../cursor';
-import { namesDefinedFor, type DefinedName } from '../names';
+import { readWithRest } from '../rest';
+import { definitionsOf, unquoted, type Definition } from '../names';
 import type { OfferContext } from '../offer';
 import type { ExpressionSlot } from '../types';
 
@@ -29,8 +29,6 @@ export interface ExpressionScope {
   context?: ICommandContext;
   callbacks?: ICommandCallbacks;
 }
-
-const unquoted = (name: string): string => name.replace(/`/g, '');
 
 /** An expression read on its own. None where its text is not one: it defines nothing then. */
 const parse = (expression: string): ESQLSingleAstItem | undefined => {
@@ -42,25 +40,26 @@ const parse = (expression: string): ESQLSingleAstItem | undefined => {
 };
 
 /**
- * The names as columns, each typed from its expression read on its own against the columns
- * before the command. A column on its own defines nothing: it is the column it names, unless
- * it takes up a name given before it.
+ * What a part defines as columns, each typed from its expression read on its own against the
+ * columns before the command. A column on its own defines nothing: it is the column it names,
+ * unless it takes up a name given before it.
  */
 const toColumns = (
-  names: DefinedName[],
+  definitions: Definition[],
   { columns, unmappedFieldsStrategy }: ICommandContext
 ): Map<string, ESQLUserDefinedColumn> => {
   const defined = new Map<string, ESQLUserDefinedColumn>();
 
-  for (const { name, expression } of names) {
+  for (const { name, expression, location } of definitions) {
     const root = parse(expression);
-    const columnName = unquoted(name ?? expression);
+    // An expression with no name is written again as it is, quotes and all.
+    const columnName = name ? unquoted(name) : expression;
 
     if (root && (name || !isColumn(root) || defined.has(columnName))) {
       defined.set(columnName, {
         name: columnName,
         type: getExpressionType(root, columns, unmappedFieldsStrategy),
-        location: root.location,
+        location,
         userDefined: true,
       });
     }
@@ -102,7 +101,7 @@ export const scopeOf = (
   }
 
   const tokens = readWithRest(query, cursorPosition, command, cursor);
-  const defined = toColumns(namesDefinedFor(reads, spec, tokens, query), context);
+  const defined = toColumns(definitionsOf(reads, spec, tokens, query), context);
 
   if (!defined.size) {
     return { context, callbacks };

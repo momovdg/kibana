@@ -69,10 +69,13 @@ export interface OptionalNode {
   nodes: readonly [KeywordNode | WordNode, ...SpecNode[]];
 }
 
+/** The parts of one form of a choice: at least one. */
+export type Form = readonly [SpecNode, ...SpecNode[]];
+
 /** One of several forms: whichever the text follows. */
 export interface ChoiceNode {
   kind: 'choice';
-  forms: ReadonlyArray<readonly SpecNode[]>;
+  forms: readonly [Form, ...Form[]];
 }
 
 /** One or more of the same parts, separated by commas. */
@@ -153,9 +156,9 @@ export const choice = (...forms: ChoiceNode['forms']): ChoiceNode => ({ kind: 'c
 export const repeat = (...nodes: RepeatNode['nodes']): RepeatNode => ({ kind: 'repeat', nodes });
 
 /** A part that can be given a name, as `name = expression`: with the name, or without it. */
-export const named = (node: SpecNode): ChoiceNode =>
+export const named = (node: SlotOf<'expression'>): ChoiceNode =>
   choice([slot('newName'), symbol('='), node], [node]);
 
 /** At most one of several keywords: any of them may be written, or none. */
-export const optionalOneOf = (...keywords: KeywordNode[]): ChoiceNode =>
-  choice(...keywords.map((node) => [optional(node)]));
+export const optionalOneOf = (first: KeywordNode, ...others: KeywordNode[]): ChoiceNode =>
+  choice([optional(first)], ...others.map((node): Form => [optional(node)]));

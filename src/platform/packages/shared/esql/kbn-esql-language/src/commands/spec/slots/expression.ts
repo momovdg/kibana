@@ -10,21 +10,19 @@
 import { isColumn } from '@elastic/esql';
 import { ESQLVariableType } from '@kbn/esql-types';
 import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
-import { columnExists } from '../../definitions/utils/autocomplete/helpers';
 import {
   getDateHistogramCompletionItem,
   getTimeseriesDateHistogramCompletionItem,
 } from '../../registry/complete_items';
 import type { ICommandContext, ISuggestionItem } from '../../registry/types';
+import { unquoted } from '../names';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { ExpressionSlot } from '../types';
 import { formatExpressionItem } from './expression_format';
-import { getFunctionsToIgnore, hasAggregation } from './expression_functions';
+import { functionsAt, getFunctionsToIgnore, isInCall } from './expression_functions';
 import { findExpressionRoot } from './expression_root';
 import { scopeOf } from './expression_scope';
-
-const unquoted = (name: string): string => name.replace(/`/g, '');
 
 /** A ready-made date histogram: the one for a time series where the source is one. */
 const buildDateHistogram = (context: ICommandContext | undefined): ISuggestionItem =>
@@ -38,37 +36,32 @@ const buildDateHistogram = (context: ICommandContext | undefined): ISuggestionIt
  */
 export const offerExpression = async (
   slot: ExpressionSlot,
-  { start, listed, precededBy, then, afterWord }: ExpectedSlot,
+  { start, listed, isNamed, then, afterWord }: ExpectedSlot,
   context: OfferContext
 ): Promise<SlotOffer> => {
-  const { functions, type, subqueries, unique, columns, computed, aggregates, dateHistogram } =
-    slot;
+  const { type, subqueries, unique, columns, computed, aggregates, dateHistogram } = slot;
   const { query, command, cursorPosition, cursor } = context;
-
   const scope = scopeOf(slot, context);
 
   if (!scope.callbacks?.getByType) {
     return { items: [] };
   }
 
-  // Where no column can be read, none is offered, whatever the editor knows of: where nothing
-  // comes before the command, and at the top of an aggregation, outside the call to a function.
-  const readsColumns = columns !== false && !(aggregates && cursor.openBrackets === 0);
-  const callbacks = readsColumns
-    ? scope.callbacks
-    : { ...scope.callbacks, getByType: async () => [] };
-
+  // An aggregation is the call of a function at its top: what it reads comes inside the call.
+  const isTopOfAggregation = aggregates !== undefined && !isInCall(cursor.open);
+  // Where no column can be read, none is offered, whatever the editor knows of.
+  const callbacks =
+    columns === false || isTopOfAggregation
+      ? { ...scope.callbacks, getByType: async () => [] }
+      : scope.callbacks;
   // The word being typed is a part of the expression, though it is not read as written yet.
   const root = findExpressionRoot(command, start ?? cursor.word?.start);
-  // Inside an aggregation over a time series, the functions that aggregate over time too.
-  const overTimeSeries =
-    scope.context?.isTimeseriesSource && cursor.openBrackets > 0 && aggregates?.overTimeSeries;
   const { suggestions, computed: found } = await suggestForExpression({
     query,
     expressionRoot: root,
     command,
     cursorPosition,
-    location: overTimeSeries && hasAggregation(root) ? overTimeSeries : functions,
+    location: functionsAt(slot, cursor.open, scope.context?.isTimeseriesSource),
     context: scope.context,
     callbacks,
     options: {
@@ -76,30 +69,22 @@ export const offerExpression = async (
       allowSubquery: subqueries,
       // A column that is written on its own is one of the expressions written.
       ignoredColumnsForEmptyExpression: unique ? listed.map(unquoted) : undefined,
-      getFunctionsToIgnore: getFunctionsToIgnore(slot, root),
-      // An aggregation is a call to a function at its top: columns come inside the call.
+      getFunctionsToIgnore: getFunctionsToIgnore(slot, cursor.open),
       ...(aggregates && { suggestFields: false, controlType: ESQLVariableType.FUNCTIONS }),
     },
   });
-  const { expressionType, isComplete, insideFunction, position } = found;
+  const { expressionType, isComplete, insideFunction } = found;
   const hasItsType = !type || type === 'any' || expressionType === type;
   // Where a value is computed, a column on its own is whole only once it is given a name.
-  const computesNothing = computed === true && precededBy !== '=' && root && isColumn(root);
+  const computesNothing = computed && !isNamed && root && isColumn(root);
   const isWhole = isComplete && !insideFunction && hasItsType && !computesNothing;
-
-  // Nothing of it is written yet, or only a word that is no column.
-  const isUnknownWord =
-    root && isColumn(root) && !columnExists(root.parts.join('.'), scope.context);
-  const isStarting =
-    !insideFunction && (isUnknownWord || (!root && position === 'empty_expression'));
-  // At the top of an aggregation a control stands for a function: its bracket comes against it.
-  const isFunctionControl = ({ text }: ISuggestionItem): boolean =>
-    aggregates !== undefined && cursor.openBrackets === 0 && text.startsWith('??');
+  // Nothing of it is written before the cursor, or the word being typed there.
+  const isStarting = start === undefined;
 
   return {
     items: [
       ...suggestions.map((item) =>
-        isFunctionControl(item) ? item : formatExpressionItem(item, cursor)
+        formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
       ),
       ...(dateHistogram && isStarting ? [buildDateHistogram(scope.context)] : []),
     ],

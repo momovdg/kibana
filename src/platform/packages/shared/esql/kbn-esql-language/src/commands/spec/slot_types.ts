@@ -27,9 +27,9 @@ export interface ColumnSlot {
   /** One or more of them, separated by commas, and what holds for the list. Set with `listOf`. */
   list?: {
     /** A column is listed once. */
-    unique?: boolean;
+    unique?: true;
     /** `*` can stand for every column. */
-    wildcard?: boolean;
+    wildcard?: true;
   };
 }
 
@@ -73,11 +73,11 @@ export interface ExpressionSlot {
   /** Which functions an expression takes here, in the terms of the function definitions. */
   functions: Location;
   /** Where it comes more than once: a column on its own is written once. */
-  unique?: boolean;
+  unique?: true;
   /** The type the expression has to have: what follows it can come only once it has it. */
   type?: PreferredExpressionType;
   /** Whether a query in brackets can stand where the expression takes a list of values. */
-  subqueries?: boolean;
+  subqueries?: true;
   /** Functions that are not offered, and for each the functions it is still offered inside. */
   ignoredFunctions?: IgnoredFunctions;
   /**
@@ -85,7 +85,7 @@ export interface ExpressionSlot {
    * not take it for a whole expression, unless it is given a name: an operator is what the
    * user is most likely to write next.
    */
-  computed?: boolean;
+  computed?: true;
   /**
    * The expression aggregates. At its top it is a call to a function, so no column is offered
    * there, and the editor proposes a control for the function. No function is called twice in
@@ -102,7 +102,7 @@ export interface ExpressionSlot {
    */
   reads?: ReadSlot;
   /** The editor proposes a ready-made date histogram where the expression starts. */
-  dateHistogram?: boolean;
+  dateHistogram?: true;
   /** False where no column can be read: nothing comes before the command. */
   columns?: false;
 }

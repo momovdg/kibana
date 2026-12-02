@@ -9,7 +9,7 @@
 
 import { getNewUserDefinedColumnSuggestion } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
-import { format, write } from '../format';
+import { format, withSymbol } from '../format';
 import type { OfferContext } from '../offer';
 import type { SymbolText } from '../types';
 
@@ -32,5 +32,5 @@ export const offerNewName = (
     cursor.position
   );
 
-  return [{ ...item, text: item.text + write(followedBy, 'assignment') }];
+  return [withSymbol(item, followedBy)];
 };

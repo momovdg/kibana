@@ -10,7 +10,7 @@
 import { SuggestionCategory } from '../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../registry/types';
 import type { CursorPosition } from './cursor';
-import { format, write } from './format';
+import { format, withSymbol } from './format';
 import type { Expected } from './reading';
 
 const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLowerCase()}`;
@@ -36,5 +36,5 @@ export const buildKeywordItem = (
     position
   );
 
-  return followedBy ? { ...item, text: item.text + write(followedBy, 'assignment') } : item;
+  return withSymbol(item, followedBy);
 };

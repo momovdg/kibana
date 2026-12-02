@@ -7,21 +7,12 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { Parser } from '@elastic/esql';
-import type { ESQLSingleAstItem } from '@elastic/esql/types';
 import { FunctionDefinitionTypes } from '../../definitions/types';
 import type { FunctionParameterContext } from '../../definitions/utils/autocomplete/expressions/types';
 import { getFunctionDefinition } from '../../definitions/utils/functions';
 import { Location } from '../../registry/types';
 import { slot } from '../types';
-import { getFunctionsToIgnore, hasAggregation } from './expression_functions';
-
-/** The first thing written after the name of the last command of a query. */
-const rootOf = (query: string): ESQLSingleAstItem => {
-  const { commands } = Parser.parse(query).root;
-
-  return commands[commands.length - 1].args[0] as ESQLSingleAstItem;
-};
+import { functionsAt, getFunctionsToIgnore, isInCall } from './expression_functions';
 
 /** A parameter of a function, as the code the commands share for expressions describes it. */
 const parameterOf = (name: string, hint?: { kind: string }): FunctionParameterContext =>
@@ -31,55 +22,86 @@ const parameterOf = (name: string, hint?: { kind: string }): FunctionParameterCo
   }) as FunctionParameterContext;
 
 const plain = slot('expression', { functions: Location.STATS_BY });
-const aggregation = slot('expression', { functions: Location.STATS, aggregates: {} });
+const aggregation = slot('expression', {
+  functions: Location.STATS,
+  aggregates: { overTimeSeries: Location.STATS_TIMESERIES },
+});
 const typeOf = (name: string) => getFunctionDefinition(name)?.type;
+const { AGG, GROUPING, TIME_SERIES_AGG } = FunctionDefinitionTypes;
 
 describe('the functions an expression does not offer', () => {
   it('are those the slot leaves out, at the top of the expression and inside a function', () => {
     const ignoredFunctions = { names: ['match'] };
     const withIgnored = slot('expression', { functions: Location.EVAL, ignoredFunctions });
-    const ignore = getFunctionsToIgnore(withIgnored, undefined);
+    const ignore = getFunctionsToIgnore(withIgnored, ['round']);
 
     expect(ignore?.()).toBe(ignoredFunctions);
     expect(ignore?.(parameterOf('round'))?.names).toEqual(['match']);
   });
 
   it('are none at the top of an expression that leaves none out', () => {
-    expect(getFunctionsToIgnore(aggregation, rootOf('FROM a | STATS avg(b)'))?.()).toBeUndefined();
+    expect(getFunctionsToIgnore(aggregation, [])?.()).toBeUndefined();
   });
 
   it('are the grouping functions inside a grouping function, in any expression', () => {
-    const names = getFunctionsToIgnore(plain, undefined)?.(parameterOf('bucket'))?.names ?? [];
+    const names = getFunctionsToIgnore(plain, ['bucket'])?.(parameterOf('bucket'))?.names ?? [];
 
     expect(names).toContain('bucket');
-    expect(names.every((name) => typeOf(name) === FunctionDefinitionTypes.GROUPING)).toBe(true);
-    expect(getFunctionsToIgnore(plain, undefined)?.(parameterOf('round'))?.names).toEqual([]);
+    expect(names.every((name) => typeOf(name) === GROUPING)).toBe(true);
+    expect(getFunctionsToIgnore(plain, ['round'])?.(parameterOf('round'))?.names).toEqual([]);
   });
 
   describe('where the expression aggregates', () => {
-    const root = rootOf('FROM a | STATS round(avg(b))');
-    const ignore = getFunctionsToIgnore(aggregation, root);
+    const namesAt = (open: Array<string | undefined>, hint?: { kind: string }) =>
+      getFunctionsToIgnore(aggregation, open)?.(parameterOf(open[open.length - 1] ?? '', hint))
+        ?.names ?? [];
 
-    it('are the functions it already calls, and every aggregation once it has one', () => {
-      const names = ignore?.(parameterOf('round'))?.names ?? [];
+    it('are the aggregations inside an aggregation, at any depth', () => {
+      expect(namesAt(['avg'])).toEqual(expect.arrayContaining(['avg', 'max', 'count']));
+      expect(namesAt(['avg', 'round'])).toContain('max');
+      expect(namesAt(['avg', undefined, 'round'])).toContain('max');
+    });
 
-      expect(names).toEqual(expect.arrayContaining(['round', 'avg', 'max', 'count']));
-      expect(names.some((name) => typeOf(name) === FunctionDefinitionTypes.TIME_SERIES_AGG)).toBe(
-        false
+    it('are not the aggregations beside one: only inside it', () => {
+      // STATS ROUND(AVG(x)) + ROUND(▮
+      expect(namesAt(['round'])).toEqual([]);
+    });
+
+    it('are not the functions the expression already calls', () => {
+      expect(namesAt(['avg', 'round'])).not.toContain('round');
+    });
+
+    it('are not the ones that aggregate over time inside an aggregation, but are inside one of them', () => {
+      const [overTime] = [...new Set(['rate', 'avg_over_time'])].filter(
+        (name) => typeOf(name) === TIME_SERIES_AGG
       );
+
+      expect(namesAt(['avg']).some((name) => typeOf(name) === TIME_SERIES_AGG)).toBe(false);
+      expect(overTime).toBeDefined();
+      expect(namesAt(['avg', overTime]).some((name) => typeOf(name) === TIME_SERIES_AGG)).toBe(
+        true
+      );
+      expect(namesAt(['avg', overTime]).some((name) => typeOf(name) === AGG)).toBe(true);
     });
 
     it('are not the aggregations where the parameter asks for one', () => {
-      const names = ignore?.(parameterOf('round', { kind: 'aggregation' }))?.names ?? [];
-
-      expect(names).toContain('avg');
-      expect(names).not.toContain('max');
+      expect(namesAt(['avg'], { kind: 'aggregation' })).toEqual([]);
     });
+  });
+});
 
-    it('says whether an aggregation is called in it', () => {
-      expect(hasAggregation(root)).toBe(true);
-      expect(hasAggregation(rootOf('FROM a | STATS round(b)'))).toBe(false);
-      expect(hasAggregation(undefined)).toBe(false);
-    });
+describe('where the cursor is in an expression', () => {
+  it('is in the call of a function once a bracket of one is open, at any depth', () => {
+    expect(isInCall([])).toBe(false);
+    expect(isInCall([undefined])).toBe(false);
+    expect(isInCall(['avg', undefined])).toBe(true);
+  });
+
+  it('takes the functions over a time series only inside an aggregation, where the source is one', () => {
+    expect(functionsAt(aggregation, ['avg'], true)).toBe(Location.STATS_TIMESERIES);
+    expect(functionsAt(aggregation, ['round'], true)).toBe(Location.STATS);
+    expect(functionsAt(aggregation, [], true)).toBe(Location.STATS);
+    expect(functionsAt(aggregation, ['avg'], false)).toBe(Location.STATS);
+    expect(functionsAt(plain, ['avg'], true)).toBe(Location.STATS_BY);
   });
 });

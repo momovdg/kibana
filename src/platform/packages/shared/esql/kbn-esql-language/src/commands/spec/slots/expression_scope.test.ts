@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { Parser } from '@elastic/esql';
+import { Parser, Walker } from '@elastic/esql';
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
 import { Location, type ICommandCallbacks, type ISuggestionItem } from '../../registry/types';
 import { readCursor } from '../cursor';
@@ -36,7 +36,8 @@ const at = (marked: string): OfferContext => {
   const cursorPosition = marked.indexOf('▮');
   const query = marked.replace('▮', '');
   const before = query.slice(0, cursorPosition);
-  const { commands } = Parser.parse(before).root;
+  // The command the cursor is in: the last one to start, also in a query in brackets.
+  const commands = Walker.commands(Parser.parse(before).root);
   const command = commands[commands.length - 1];
 
   return {
@@ -111,6 +112,28 @@ describe('what an expression reads of another part of its command', () => {
     expect(await columnsFor('FROM a | STATS AVG(▮ BY abc = doubleField | KEEP abc')).toContain(
       'abc'
     );
+  });
+
+  it('has them where only some of the brackets open at the cursor are closed after it', async () => {
+    expect(await columnsFor('FROM a | STATS AVG(ROUND(▮) BY abc = doubleField')).toContain('abc');
+  });
+
+  it("has them in a query in brackets, whose own bracket is not the command's", async () => {
+    expect(
+      await columnsFor('FROM x | WHERE y IN (FROM a | STATS AVG(▮ BY abc = BUCKET(doubleField, 5))')
+    ).toContain('abc');
+  });
+
+  it('has an expression with no name under its text as it is written, quotes and all', async () => {
+    expect(await columnsFor('FROM a | STATS COUNT() WHERE ▮ BY `doubleField` + 1')).toContain(
+      '`doubleField` + 1'
+    );
+  });
+
+  it('says where each name is written in the query', () => {
+    const { context } = scopeOf(aggregation, at('FROM a | STATS AVG(▮) BY abc = doubleField'));
+
+    expect(context?.columns.get('abc')).toMatchObject({ location: { min: 24, max: 26 } });
   });
 
   it('does not read past the end of the command', async () => {

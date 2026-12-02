@@ -20,7 +20,7 @@ export interface SpecToken {
   isName?: boolean;
   /**
    * It stands for what is at the cursor, where what comes after the cursor is read too: what
-   * is being written there ends at it, with every bracket it has open.
+   * is being written there ends at it, and it closes the brackets that are left open there.
    */
   isHole?: boolean;
 }
@@ -40,8 +40,11 @@ export interface Cursor {
   /** The word being typed at the cursor: the editor filters the suggestions by it. */
   word?: SpecToken;
   position: CursorPosition;
-  /** How many brackets are open at the cursor. */
-  openBrackets: number;
+  /**
+   * The brackets open at the cursor, the outermost first: each with the name of the function
+   * it is the call of, or none where it only groups.
+   */
+  open: Array<string | undefined>;
   /** The lexer reports something written that it makes no token of: the text cannot be followed. */
   hasUnreadText: boolean;
 }
@@ -67,16 +70,14 @@ export const depthOf = ({ text }: SpecToken): number => DEPTH[text] ?? 0;
 export const isWrittenWhole = (touching: string | undefined): boolean =>
   touching !== undefined && !GOES_ON.test(touching);
 
-/** The tokens of a command in a text, after its name, with what the lexer could not read. */
-const lex = (text: string, { name, location }: ESQLAstAllCommands) => {
+/** The tokens of a text, with where the lexer could not read it. */
+export const lex = (text: string) => {
   const { tokens, unreadOffsets } = readEsqlLexer(text);
 
   return {
     unreadOffsets,
     tokens: tokens
       .filter(isVisibleToken)
-      .filter(({ start }) => start >= location.min)
-      .slice(name.split(' ').length)
       .map(({ text: tokenText, start, stop, type }): SpecToken => ({
         text: tokenText,
         start,
@@ -86,71 +87,50 @@ const lex = (text: string, { name, location }: ESQLAstAllCommands) => {
   };
 };
 
+/** Of the tokens of a text, those of a command after its name. */
+export const ofCommand = (tokens: SpecToken[], { name, location }: ESQLAstAllCommands) =>
+  tokens.filter(({ start }) => start >= location.min).slice(name.split(' ').length);
+
+/** The brackets left open by some tokens, each with the function it is the call of. */
+const openIn = (tokens: SpecToken[]): Cursor['open'] =>
+  tokens.reduce<Cursor['open']>((open, token, index) => {
+    const before = tokens[index - 1];
+
+    if (depthOf(token) > 0) {
+      // A bracket written right after a name is the call of a function.
+      return [...open, token.text === '(' && before?.isName ? before.text : undefined];
+    }
+
+    return depthOf(token) < 0 ? open.slice(0, -1) : open;
+  }, []);
+
 /** Reads what is written of a command up to the cursor. */
 export const readCursor = (innerText: string, command: ESQLAstAllCommands): Cursor => {
-  const { location } = command;
-  const { tokens: all, unreadOffsets } = lex(innerText, command);
+  const { tokens: lexed, unreadOffsets } = lex(innerText);
+  const all = ofCommand(lexed, command);
   const last = all[all.length - 1];
-  const isAfterWritten = isWrittenWhole(last?.end === innerText.length ? last.text : undefined);
+  const touching = last?.end === innerText.length ? last : undefined;
+  const isAfterWritten = isWrittenWhole(touching?.text);
   // The word is read from the text: the lexer gives no token for a character it does not know.
   const [typed = ''] = isAfterWritten ? [] : (innerText.match(WORD) ?? []);
-  const wordStart = innerText.length - typed.length;
-  const position = isAfterWritten ? 'after_written' : typed ? 'in_word' : 'at_start';
+  // A name in quotes is one word, whatever is written in it.
+  const wordStart = Math.min(
+    innerText.length - typed.length,
+    !isAfterWritten && touching?.isName ? touching.start : innerText.length
+  );
+  const word = innerText.slice(wordStart);
+  const position = isAfterWritten ? 'after_written' : word ? 'in_word' : 'at_start';
 
   return {
     tokens: all.filter(({ end }) => end <= wordStart),
-    word: typed ? { text: typed, start: wordStart, end: innerText.length } : undefined,
+    word: word ? { text: word, start: wordStart, end: innerText.length } : undefined,
     position,
-    openBrackets: all.reduce((depth, token) => depth + depthOf(token), 0),
+    open: openIn(all),
     hasUnreadText: unreadOffsets.some(
       (offset) =>
-        offset >= location.min &&
+        offset >= command.location.min &&
         // Before the word, or the quote that opens a string the cursor is in.
         (offset < wordStart || innerText[offset] === '"')
     ),
   };
-};
-
-const PIPE = '|';
-
-/** The tokens up to the end of a command, and how many brackets are open there. */
-const upToEnd = (tokens: SpecToken[], openBrackets: number) => {
-  const rest: SpecToken[] = [];
-  let depth = openBrackets;
-
-  for (const token of tokens) {
-    const after = depth + depthOf(token);
-
-    // It ends at a pipe, or at the bracket that closes the query it is in.
-    if (after < 0 || (after === 0 && token.text === PIPE)) {
-      break;
-    }
-
-    depth = after;
-    rest.push(token);
-  }
-
-  return { rest, depth };
-};
-
-/**
- * What is written of a command with what comes after the cursor in it, for a part of the
- * command that reads another one written further on. A hole stands for what is at the cursor.
- * A bracket that is open at the cursor and is not closed after it is closed by the hole.
- */
-export const readWithRest = (
-  query: string,
-  cursorPosition: number,
-  command: ESQLAstAllCommands,
-  { tokens: before, openBrackets }: Pick<Cursor, 'tokens' | 'openBrackets'>
-): SpecToken[] => {
-  const after = lex(query, command).tokens.filter(({ start }) => start >= cursorPosition);
-  const closed = upToEnd(after, openBrackets);
-  const { rest } = closed.depth > 0 ? upToEnd(after, 0) : closed;
-
-  return [
-    ...before,
-    { text: '', start: cursorPosition, end: cursorPosition, isHole: true },
-    ...rest,
-  ];
 };

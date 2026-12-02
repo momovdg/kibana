@@ -9,27 +9,31 @@
 
 import type { SpecToken } from './cursor';
 import { readSpec } from './match';
-import { isNamed } from './reading';
 import type { CommandSpec, SlotNode } from './types';
 
-/** A name a part of a command defines, with the text of the expression it stands for. */
-export interface DefinedName {
-  /** The name given to the expression, where one is: its own text is its name otherwise. */
+/** A name without the quotes it can be written in. */
+export const unquoted = (name: string): string => name.replace(/`/g, '');
+
+/** What a part of a command defines: an expression, under the name given to it or its own text. */
+export interface Definition {
+  /** The name given to the expression, where one is. */
   name?: string;
   expression: string;
+  /** Where the name is written in the query, or the expression where it has no name. */
+  location: { min: number; max: number };
 }
 
 /**
  * What is written in a command for a slot, each with the name given to it where the spec
  * lets it be named, as `name = expression`. The tokens are those of the whole command.
  */
-export const namesDefinedFor = (
+export const definitionsOf = (
   slot: SlotNode,
   spec: CommandSpec,
   tokens: SpecToken[],
   query: string
-): DefinedName[] => {
-  const found = new Map<number, DefinedName>();
+): Definition[] => {
+  const found = new Map<number, Definition>();
 
   for (const { written } of readSpec(spec, tokens)) {
     written.forEach((value, position) => {
@@ -40,9 +44,13 @@ export const namesDefinedFor = (
         return;
       }
 
+      const [first, last] = [valueTokens[0], valueTokens[valueTokens.length - 1]];
+      const named = value.name ? tokens[written[position - 1].index] : undefined;
+
       found.set(value.index, {
-        name: isNamed(written, position) ? written[position - 1].text : undefined,
-        expression: query.slice(tokens[value.index].start, tokens[value.end - 1].end),
+        name: value.name,
+        expression: query.slice(first.start, last.end),
+        location: { min: (named ?? first).start, max: (named ?? last).end - 1 },
       });
     });
   }

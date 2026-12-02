@@ -283,8 +283,8 @@ describe('matchSpec', () => {
       const [, unnamed] = matchSpec(fields, [], { fits });
       const [given] = matchSpec(fields, tokensOf('total ='), { fits });
 
-      expect(unnamed.kind === 'slot' && unnamed.precededBy).toBeUndefined();
-      expect(given).toMatchObject({ slot: expression, precededBy: '=' });
+      expect(unnamed.kind === 'slot' && unnamed.isNamed).toBeUndefined();
+      expect(given).toMatchObject({ slot: expression, isNamed: true });
     });
 
     it('takes the expression after the name and its symbol', () => {

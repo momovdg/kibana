@@ -8,7 +8,7 @@
  */
 
 import type { SpecToken } from './cursor';
-import { namesDefinedFor } from './names';
+import { definitionsOf, unquoted } from './names';
 import { Location } from '../registry/types';
 import { choice, keyword, named, optional, repeat, slot, type CommandSpec } from './types';
 
@@ -26,41 +26,60 @@ const tokensOf = (text: string): SpecToken[] =>
     isHole: part === '◌',
   }));
 
-const namesIn = (text: string) => namesDefinedFor(grouping, spec, tokensOf(text), text);
+const definedIn = (text: string) =>
+  definitionsOf(grouping, spec, tokensOf(text), text).map(({ name, expression }) => ({
+    name,
+    expression,
+  }));
 
-describe('the names a part of a command defines', () => {
-  it('are the ones given to what is written for the slot', () => {
-    expect(namesIn('AVG ( ◌ ) BY abc = bytes , total = bytes + 1')).toEqual([
+describe('what a part of a command defines', () => {
+  it('is each expression written for the slot, under the name given to it', () => {
+    expect(definedIn('AVG ( ◌ ) BY abc = bytes , total = bytes + 1')).toEqual([
       { name: 'abc', expression: 'bytes' },
       { name: 'total', expression: 'bytes + 1' },
     ]);
   });
 
-  it('are left out where no name is given: the expression is its own name', () => {
-    expect(namesIn('COUNT ( ) BY BUCKET ( bytes , 10 ) , bytes')).toEqual([
+  it('has no name where none is given: the expression is its own name', () => {
+    expect(definedIn('COUNT ( ) BY BUCKET ( bytes , 10 ) , bytes')).toEqual([
       { name: undefined, expression: 'BUCKET ( bytes , 10 )' },
       { name: undefined, expression: 'bytes' },
     ]);
   });
 
-  it('are not those of another slot', () => {
-    expect(namesIn('total = AVG ( bytes ) BY abc = bytes')).toEqual([
+  it('says where each is written: the name, or the expression that has none', () => {
+    const text = 'COUNT ( ) BY abc = bytes , bytes + 1';
+
+    expect(
+      definitionsOf(grouping, spec, tokensOf(text), text).map(({ location }) => location)
+    ).toEqual([
+      { min: 13, max: 15 },
+      { min: 27, max: 35 },
+    ]);
+  });
+
+  it('is nothing of another slot', () => {
+    expect(definedIn('total = AVG ( bytes ) BY abc = bytes')).toEqual([
       { name: 'abc', expression: 'bytes' },
     ]);
   });
 
-  it('are found after a bracket left open at the cursor: the hole closes it', () => {
-    expect(namesIn('AVG ( ◌ BY abc = bytes')).toEqual([{ name: 'abc', expression: 'bytes' }]);
-    expect(namesIn('AVG ( bytes BY abc = bytes')).toEqual([]);
+  it('is found after a bracket left open at the cursor: the hole closes it', () => {
+    expect(definedIn('AVG ( ◌ BY abc = bytes')).toEqual([{ name: 'abc', expression: 'bytes' }]);
+    expect(definedIn('AVG ( bytes BY abc = bytes')).toEqual([]);
   });
 
-  it('are found after an expression that is not started', () => {
-    expect(namesIn('◌ BY abc = bytes')).toEqual([{ name: 'abc', expression: 'bytes' }]);
-    expect(namesIn('BY abc = bytes')).toEqual([{ name: 'abc', expression: 'bytes' }]);
+  it('is found after an expression that is not started', () => {
+    expect(definedIn('◌ BY abc = bytes')).toEqual([{ name: 'abc', expression: 'bytes' }]);
+    expect(definedIn('BY abc = bytes')).toEqual([{ name: 'abc', expression: 'bytes' }]);
   });
 
-  it('are none where the part is not written, or not yet with an expression', () => {
-    expect(namesIn('AVG ( ◌ )')).toEqual([]);
-    expect(namesIn('AVG ( bytes ) BY abc = ◌')).toEqual([]);
+  it('is nothing where the part is not written, or not yet with an expression', () => {
+    expect(definedIn('AVG ( ◌ )')).toEqual([]);
+    expect(definedIn('AVG ( bytes ) BY abc = ◌')).toEqual([]);
+  });
+
+  it('has a name without the quotes it can be written in', () => {
+    expect(unquoted('`my field`')).toBe('my field');
   });
 });

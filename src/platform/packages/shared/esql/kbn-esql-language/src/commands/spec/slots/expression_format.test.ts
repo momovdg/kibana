@@ -20,10 +20,10 @@ const item = (text: string, rest: Partial<ISuggestionItem> = {}): ISuggestionIte
   ...rest,
 });
 
-type At = Pick<Cursor, 'position' | 'openBrackets'>;
+type At = Pick<Cursor, 'position' | 'open'>;
 
-const afterSpace: At = { position: 'at_start', openBrackets: 0 };
-const inBrackets: At = { position: 'at_start', openBrackets: 1 };
+const afterSpace: At = { position: 'at_start', open: [] };
+const inBrackets: At = { position: 'at_start', open: ['round'] };
 
 describe('the spacing of what an expression offers', () => {
   it('follows a column or a literal with a space', () => {
@@ -65,8 +65,20 @@ describe('the spacing of what an expression offers', () => {
     expect(formatExpressionItem(given, afterSpace)).toBe(given);
   });
 
+  it('leaves a control that stands for a function as it is: its bracket comes against it', () => {
+    const control = item('??function', { kind: 'Constant' });
+
+    expect(formatExpressionItem(control, afterSpace, { controlsAreFunctions: true })).toBe(control);
+    expect(formatExpressionItem(control, afterSpace).text).toBe('??function ');
+    expect(
+      formatExpressionItem(item('?value', { kind: 'Constant' }), afterSpace, {
+        controlsAreFunctions: true,
+      }).text
+    ).toBe('?value ');
+  });
+
   describe('right against something written', () => {
-    const afterWritten: At = { position: 'after_written', openBrackets: 0 };
+    const afterWritten: At = { position: 'after_written', open: [] };
 
     it('starts what comes next with a space', () => {
       expect(formatExpressionItem(item('bytes'), afterWritten).text).toBe(' bytes ');

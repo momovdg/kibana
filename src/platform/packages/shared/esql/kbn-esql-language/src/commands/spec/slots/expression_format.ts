@@ -31,22 +31,34 @@ const spaceAfter = (item: ISuggestionItem, isInBrackets: boolean): ISuggestionIt
   return item;
 };
 
+// A control that stands for a name, as the name of a function.
+const NAME_CONTROL = /^\?\?/;
+
+interface ExpressionFormat {
+  /** A control for a name stands for a function here: its bracket comes right against it. */
+  controlsAreFunctions?: boolean;
+}
+
 /**
  * An item of an expression, spaced by the rules every command shares. The code the commands
  * share for expressions says what can come; how it is spaced is decided here. What inserts
  * more than itself, as a function with its brackets or a value with its comma, keeps what it
- * has after it.
+ * has after it, and so does what a bracket comes right against.
  */
 export const formatExpressionItem = (
   item: ISuggestionItem,
-  { position, openBrackets }: Pick<Cursor, 'position' | 'openBrackets'>
+  { position, open }: Pick<Cursor, 'position' | 'open'>,
+  { controlsAreFunctions = false }: ExpressionFormat = {}
 ): ISuggestionItem => {
   if (item.category === SuggestionCategory.COMMA) {
     return format(item, 'separator', position);
   }
+  if (controlsAreFunctions && NAME_CONTROL.test(item.text)) {
+    return item;
+  }
 
   // In brackets, as the arguments of a function, a comma or the closing bracket follows.
-  const spaced = spaceAfter(item, openBrackets > 0);
+  const spaced = spaceAfter(item, open.length > 0);
   // The new line, and what inserts nothing, have no text to space.
   const hasText = spaced.text.trim().length > 0;
 

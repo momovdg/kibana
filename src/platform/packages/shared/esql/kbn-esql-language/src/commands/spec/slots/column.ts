@@ -9,11 +9,10 @@
 
 import { allStarConstant } from '../../registry/complete_items';
 import { format } from '../format';
+import { unquoted } from '../names';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { ColumnSlot } from '../types';
-
-const unquoted = (name: string): string => name.replace(/`/g, '');
 
 /**
  * The columns of the query so far. In a list, the columns already listed are left out where

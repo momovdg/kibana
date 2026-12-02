@@ -18,8 +18,8 @@ export interface ExpectedSlot {
   listed: string[];
   /** The symbol that comes right after it, where there is one. */
   followedBy?: SymbolText;
-  /** The symbol that comes right before it, where there is one. */
-  precededBy?: SymbolText;
+  /** A name is given to it: a new name and its symbol are written right before it. */
+  isNamed?: boolean;
   /** Where what is written of it starts in the query, where something is. */
   start?: number;
   /**
@@ -48,6 +48,8 @@ export type Expected =
 export interface WrittenValue {
   slot: SlotNode;
   text: string;
+  /** The name given to it, where one is, as `name = value`. */
+  name?: string;
   /** How many tokens are read before it. */
   index: number;
   /** How many tokens are read once it is. */
@@ -69,7 +71,7 @@ export interface Reading {
   /** The keywords, words and symbols of the spec: what ends a value. */
   fixed: ReadonlySet<string>;
   /** Of those, the words that are names for the grammar: one can be the value of a name. */
-  names: ReadonlySet<string>;
+  nameWords: ReadonlySet<string>;
   /** How many tokens are read. */
   index: number;
   outcome: Outcome;
@@ -79,8 +81,8 @@ export interface Reading {
   written: WrittenValue[];
   /** The symbol right after the part being read, where there is one. */
   followedBy?: SymbolText;
-  /** The symbol right before the part being read, where there is one. */
-  precededBy?: SymbolText;
+  /** The part being read is given a name: a new name and its symbol are read right before it. */
+  isNamed?: boolean;
   /**
    * An expression is read up to the cursor as if it were whole: what this reading expects can
    * only come once it is.
@@ -103,23 +105,15 @@ export const invalid = (reading: Reading): Reading => ({ ...reading, outcome: 'i
 
 /** The reading, with a value that is written from where it is up to a token. */
 export const withValue = (reading: Reading, slot: SlotNode, end: number): Reading => {
-  const text = reading.tokens
-    .slice(reading.index, end)
+  const { tokens, index, written, isNamed } = reading;
+  const text = tokens
+    .slice(index, end)
     .map((token) => token.text)
     .join('');
+  // The name is the value read right before: the symbol between the two is no value.
+  const name = isNamed ? written[written.length - 1]?.text : undefined;
 
-  return {
-    ...reading,
-    index: end,
-    written: [...reading.written, { slot, text, index: reading.index, end }],
-  };
-};
-
-/** Whether a written value is given a name: a new name and its symbol come right before it. */
-export const isNamed = (written: WrittenValue[], position: number): boolean => {
-  const before = written[position - 1];
-
-  return before?.slot.role === 'newName' && before.end + 1 === written[position].index;
+  return { ...reading, index: end, written: [...written, { slot, text, name, index, end }] };
 };
 
 /**
@@ -127,6 +121,4 @@ export const isNamed = (written: WrittenValue[], position: number): boolean => {
  * given a name is not on its own: it is that name which is written once.
  */
 export const listedFor = (slot: SlotNode, { written }: Reading): string[] =>
-  written
-    .filter((value, position) => value.slot === slot && !isNamed(written, position))
-    .map(({ text }) => text);
+  written.filter((value) => value.slot === slot && !value.name).map(({ text }) => text);

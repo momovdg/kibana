@@ -56,7 +56,7 @@ export const readSpec = (spec: CommandSpec, tokens: SpecToken[]): Reading[] => {
   return readNodes(spec, {
     tokens,
     fixed: new Set(fixed.map(({ text }) => text)),
-    names: new Set(fixed.filter(({ kind }) => kind === 'word').map(({ text }) => text)),
+    nameWords: new Set(fixed.filter(({ kind }) => kind === 'word').map(({ text }) => text)),
     index: 0,
     outcome: 'written',
     expected: [],

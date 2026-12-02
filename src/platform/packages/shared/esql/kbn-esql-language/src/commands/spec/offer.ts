@@ -19,7 +19,7 @@ import type { Cursor } from './cursor';
 import { format } from './format';
 import { buildKeywordItem } from './keyword';
 import type { Expected, ExpectedSlot } from './reading';
-import type { CommandSpec } from './types';
+import type { CommandSpec, SymbolText } from './types';
 import { offerColumns } from './slots/column';
 import { offerConstants } from './slots/constant';
 import { offerExpression } from './slots/expression';
@@ -47,6 +47,14 @@ export interface SlotOffer {
   afterWord?: Expected[];
 }
 
+/** A symbol of a spec, as the editor offers it: each one has its item. */
+const symbolItem = (text: SymbolText): ISuggestionItem => {
+  switch (text) {
+    case '=':
+      return assignCompletionItem;
+  }
+};
+
 const offerSlot = (
   expected: ExpectedSlot,
   context: OfferContext
@@ -70,7 +78,7 @@ const offerAll = async (expected: Expected[], context: OfferContext): Promise<IS
 
 /**
  * What comes after the word being typed, offered with it: one choice ends the word and goes
- * on. The editor shows these once the word is a whole column.
+ * on. The editor shows these once the word is a column of the query.
  */
 const offerAfterWord = async (
   expected: Expected[],
@@ -104,7 +112,7 @@ export async function offer(expected: Expected, context: OfferContext): Promise<
     case 'word':
       return [buildKeywordItem(expected, position)];
     case 'symbol':
-      return [format(assignCompletionItem, 'assignment', position)];
+      return [format(symbolItem(expected.text), 'assignment', position)];
     case 'separator':
       return [format(commaCompleteItem, 'separator', position)];
     case 'end':

@@ -52,7 +52,7 @@ const endOfValue = (reading: Reading): number => {
  */
 const canStartValue = (token: SpecToken, slot: SlotNode, reading: Reading): boolean =>
   !endsValue(token, reading) ||
-  (slot.role !== 'constant' && reading.names.has(token.text.toUpperCase()));
+  (slot.role !== 'constant' && reading.nameWords.has(token.text.toUpperCase()));
 
 /** The value of a slot. */
 const readValue = (slot: SlotNode, reading: Reading): Reading => {
@@ -90,7 +90,7 @@ const endOfExpression = (reading: Reading): number => {
       return index;
     }
 
-    // A closing bracket with none open is not its own. A hole closes all it has open.
+    // A closing bracket with none open is not its own. A hole closes what is left open.
     depth = tokens[index].isHole ? 0 : Math.max(0, depth + depthOf(tokens[index]));
   }
 
@@ -113,7 +113,7 @@ const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
     kind: 'slot',
     slot,
     listed: listedFor(slot, reading),
-    precededBy: reading.precededBy,
+    ...(reading.isNamed && { isNamed: true }),
     start: nextToken(reading)?.start,
   });
 

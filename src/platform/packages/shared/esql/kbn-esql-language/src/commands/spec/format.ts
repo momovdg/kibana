@@ -70,3 +70,7 @@ export const format = (
       }),
   });
 };
+
+/** An item that is always followed by a symbol, as a name by its `=`, with that symbol. */
+export const withSymbol = (item: ISuggestionItem, symbol: string | undefined): ISuggestionItem =>
+  symbol ? { ...item, text: item.text + write(symbol, 'assignment') } : item;
