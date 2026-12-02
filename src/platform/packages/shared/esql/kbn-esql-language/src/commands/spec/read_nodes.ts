@@ -7,6 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { isGivenName, slotNamedBy } from './named';
 import { isSeparator, readSlot } from './read_slot';
 import { expecting, invalid, isAtCursor, nextToken, type Reading } from './reading';
 import type {
@@ -113,18 +114,6 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
   }
 };
 
-/** Whether a part is given a name: a new name and its `=` come right before it. */
-export const isGivenName = (nodes: readonly SpecNode[], position: number): boolean => {
-  const [name, symbol] = [nodes[position - 2], nodes[position - 1]];
-
-  return (
-    name?.kind === 'slot' &&
-    name.role === 'newName' &&
-    symbol?.kind === 'symbol' &&
-    symbol.text === '='
-  );
-};
-
 /**
  * Reads the parts of a spec in order, each way the text can be read: a reading goes on while
  * its parts are written, and stops at the part the cursor is in.
@@ -138,6 +127,7 @@ export function readNodes(nodes: readonly SpecNode[], reading: Reading): Reading
               ...read,
               followedBy: symbolOf(nodes[position + 1]),
               isNamed: isGivenName(nodes, position),
+              naming: slotNamedBy(nodes, position),
             })
           : [read]
       ),

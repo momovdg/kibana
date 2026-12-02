@@ -18,7 +18,7 @@ interface MatchOptions {
   /** Something is written that the lexer made no token of. */
   hasUnreadText?: boolean;
   /** Whether a written value can be what its slot takes. It tells two readings apart. */
-  fits?: (value: WrittenValue) => boolean;
+  fits?: (value: WrittenValue, written: WrittenValue[]) => boolean;
 }
 
 /** The keywords, words and symbols of a spec, by kind. */
@@ -117,7 +117,7 @@ export const matchSpec = (
     const kept = readings.filter((reading) => {
       const last = reading.written[reading.written.length - 1];
 
-      return !last || last.end < reading.tokens.length || fits(last);
+      return !last || last.end < reading.tokens.length || fits(last, reading.written);
     });
 
     return kept.length ? kept : readings;

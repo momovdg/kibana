@@ -49,8 +49,9 @@ export interface Cursor {
   hasUnreadText: boolean;
 }
 
-// Everything from the last space, comma, `=`, bracket or colon to the cursor.
-const WORD = /[^\s,=:()[\]{}]+$/;
+// Everything from the last space, comma, `=`, bracket or cast (`::`) to the cursor. One colon
+// is a part of a word, as in `_any:policy`.
+const WORD = /(?:[^\s,=:()[\]{}]|(?<!:):(?!:))+$/;
 
 // The tokens the grammar reads as a name or a part of one, in any of its modes.
 const NAME_TOKENS = new Set(['UNQUOTED_IDENTIFIER', 'QUOTED_IDENTIFIER', 'ID_PATTERN', 'DOT']);

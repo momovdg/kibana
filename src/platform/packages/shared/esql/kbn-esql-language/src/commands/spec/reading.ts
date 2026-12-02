@@ -18,8 +18,12 @@ export interface ExpectedSlot {
   listed: string[];
   /** The symbol that comes right after it, where there is one. */
   followedBy?: SymbolText;
+  /** What is written for the slot this one points at, where it points at one and it is written. */
+  referred?: string;
   /** A name is given to it: a new name and its symbol are written right before it. */
   isNamed?: boolean;
+  /** For a new name: the slot of what it is the name of. */
+  naming?: SlotNode;
   /** Where what is written of it starts in the query, where something is. */
   start?: number;
   /**
@@ -50,6 +54,8 @@ export interface WrittenValue {
   text: string;
   /** The name given to it, where one is, as `name = value`. */
   name?: string;
+  /** For a new name: the slot of what it is the name of, as the value in `name = value`. */
+  naming?: SlotNode;
   /** How many tokens are read before it. */
   index: number;
   /** How many tokens are read once it is. */
@@ -83,6 +89,8 @@ export interface Reading {
   followedBy?: SymbolText;
   /** The part being read is given a name: a new name and its symbol are read right before it. */
   isNamed?: boolean;
+  /** The part being read is a new name: the slot of what it is the name of. */
+  naming?: SlotNode;
   /**
    * An expression is read up to the cursor as if it were whole: what this reading expects can
    * only come once it is.
@@ -106,6 +114,7 @@ export const invalid = (reading: Reading): Reading => ({ ...reading, outcome: 'i
 /** The reading, with a value that is written from where it is up to a token. */
 export const withValue = (reading: Reading, slot: SlotNode, end: number): Reading => {
   const { tokens, index, written, isNamed } = reading;
+  const naming = slot.role === 'newName' ? reading.naming : undefined;
   const text = tokens
     .slice(index, end)
     .map((token) => token.text)
@@ -113,7 +122,22 @@ export const withValue = (reading: Reading, slot: SlotNode, end: number): Readin
   // The name is the value read right before: the symbol between the two is no value.
   const name = isNamed ? written[written.length - 1]?.text : undefined;
 
-  return { ...reading, index: end, written: [...written, { slot, text, name, index, end }] };
+  return {
+    ...reading,
+    index: end,
+    written: [...written, { slot, text, name, naming, index, end }],
+  };
+};
+
+/** The slot a slot points at, where what it takes depends on what is written for another. */
+const referenceOf = (slot: SlotNode): SlotNode | undefined =>
+  slot.role === 'column' ? (slot.of ?? slot.matchedWith) : undefined;
+
+/** What is written for the slot a slot points at. */
+export const referredBy = (slot: SlotNode, { written }: Reading): string | undefined => {
+  const reference = referenceOf(slot);
+
+  return reference && written.find((value) => value.slot === reference)?.text;
 };
 
 /**

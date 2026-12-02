@@ -18,12 +18,32 @@ import type { Location } from '../registry/types';
  * takes.
  */
 
+/** The kinds of entity a spec can have: one that is not listed is a compile error. */
+export type EntityKind = 'policy';
+
+/**
+ * A slot that takes an entity: something that exists where the query runs and not in the
+ * query, as an enrich policy.
+ */
+export interface EntitySlot {
+  kind: 'slot';
+  role: 'entity';
+  entity: EntityKind;
+}
+
 /** A slot that takes a column of the query. */
 export interface ColumnSlot {
   kind: 'slot';
   role: 'column';
   /** The types a column has to have. Any type where there is none. */
   types?: readonly SupportedDataType[];
+  /** The column is a field of the entity written for that slot, not a column of the query. */
+  of?: EntitySlot;
+  /**
+   * The column is matched with the entity written for that slot: the editor says with what,
+   * and offers none while it does not know that entity.
+   */
+  matchedWith?: EntitySlot;
   /** One or more of them, separated by commas, and what holds for the list. Set with `listOf`. */
   list?: {
     /** A column is listed once. */
@@ -118,7 +138,7 @@ export interface ExpressionSlot {
  * the editor adds there. A new option is a change here, not a condition in the code that
  * reads specs.
  */
-export type SlotNode = ColumnSlot | NewNameSlot | ConstantSlot | ExpressionSlot;
+export type SlotNode = ColumnSlot | NewNameSlot | ConstantSlot | ExpressionSlot | EntitySlot;
 
 export type SlotRole = SlotNode['role'];
 

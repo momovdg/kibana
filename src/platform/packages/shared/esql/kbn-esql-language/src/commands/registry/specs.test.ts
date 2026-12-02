@@ -11,7 +11,7 @@ import { Parser } from '@elastic/esql';
 import { existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { isVisibleToken, readEsqlLexer } from '../../language/shared/lexer_scope';
-import { isGivenName } from '../spec/read_nodes';
+import { isGivenName } from '../spec/named';
 import type { CommandSpec, Keyword, SlotNode, SpecNode } from '../spec/types';
 import { esqlCommandRegistry } from '.';
 
@@ -135,6 +135,18 @@ describe('the specs of the commands', () => {
     expect(misplaced).toEqual([]);
     // The check has something to check.
     expect(readers.length).toBeGreaterThan(0);
+  });
+
+  it('have a column that points at an entity only where the slot of that entity is in the spec', () => {
+    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec)
+        .flatMap((slot) => (slot.role === 'column' ? [slot.of, slot.matchedWith] : []))
+        .filter((entity): entity is NonNullable<typeof entity> => entity !== undefined)
+        .filter((entity) => !slotsOf(spec).includes(entity))
+        .map(() => name)
+    );
+
+    expect(misplaced).toEqual([]);
   });
 
   it('have an option that holds for a part with a name, or one that is repeated, only there', () => {

@@ -8,7 +8,7 @@
  */
 
 import { Location } from '../registry/types';
-import type { ColumnSlot, ExpressionSlot } from './slot_types';
+import type { ColumnSlot, ConstantSlot, ExpressionSlot } from './slot_types';
 import type { named } from './types';
 import {
   slot,
@@ -78,11 +78,12 @@ describe('the vocabulary of a spec', () => {
     expect([nothingRepeated, noForm, anEmptyForm]).toEqual([false, false, false]);
   });
 
-  it('gives a name to an expression only', () => {
+  it('gives a name to an expression or a column only', () => {
     const aKeyword: Accepts<Parameters<typeof named>[0], KeywordNode> = false;
-    const aColumn: Accepts<Parameters<typeof named>[0], ColumnSlot> = false;
+    const aConstant: Accepts<Parameters<typeof named>[0], ConstantSlot> = false;
+    const aColumn: Accepts<Parameters<typeof named>[0], ColumnSlot> = true;
 
-    expect([aKeyword, aColumn]).toEqual([false, false]);
+    expect([aKeyword, aConstant, aColumn]).toEqual([false, false, true]);
   });
 
   it('takes an option that is there or not as there, not as a yes or a no', () => {

@@ -192,7 +192,7 @@ describe('matchSpec', () => {
     it('expects what starts any of the forms', () => {
       expect(matchSpec(pairs, [])).toEqual([
         { kind: 'slot', slot: column, listed: [] },
-        { kind: 'slot', slot: name, listed: [], followedBy: '=' },
+        { kind: 'slot', slot: name, listed: [], followedBy: '=', naming: column },
       ]);
     });
 
@@ -457,6 +457,47 @@ describe('matchSpec', () => {
       expect(kinds('avg ( bytes ) WHERE')).toEqual(['filter']);
       expect(kinds('avg ( bytes ) WHERE a > 1 ,')).toEqual(['aggregation', 'newName']);
       expect(kinds('total = avg ( bytes ) , max ( bytes ) BY')).toEqual(['grouping', 'newName']);
+    });
+  });
+
+  describe('a slot that points at another', () => {
+    const policy = slot('entity', { entity: 'policy' });
+    const field = slot('column', { of: policy });
+    const match = slot('column', { matchedWith: policy });
+    const enriched: CommandSpec = [
+      policy,
+      optional(keyword('ON'), match),
+      optional(keyword('WITH'), repeat(named(field))),
+    ];
+
+    it('comes with what is written for the slot it points at', () => {
+      expect(matchSpec(enriched, tokensOf('_any:languages ON'))).toEqual([
+        { kind: 'slot', slot: match, listed: [], referred: '_any:languages' },
+      ]);
+    });
+
+    it('gives the same to the new name of what points at it, with the slot it names', () => {
+      const [name, value] = matchSpec(enriched, tokensOf('languages WITH'));
+
+      expect(name).toMatchObject({
+        slot: { role: 'newName' },
+        referred: 'languages',
+        naming: field,
+      });
+      expect(value).toMatchObject({ slot: field, referred: 'languages' });
+    });
+
+    it('tells a new name from a value by what the value can be, given what it points at', () => {
+      const fits = jest.fn(({ slot: { role } }: { slot: { role: string } }) => role === 'newName');
+      const kinds = matchSpec(enriched, tokensOf('languages WITH total'), { fits }).map(
+        ({ kind }) => kind
+      );
+
+      expect(kinds).toEqual(['symbol']);
+      expect(fits).toHaveBeenCalledWith(
+        expect.objectContaining({ text: 'total', naming: field }),
+        expect.arrayContaining([expect.objectContaining({ slot: policy, text: 'languages' })])
+      );
     });
   });
 });

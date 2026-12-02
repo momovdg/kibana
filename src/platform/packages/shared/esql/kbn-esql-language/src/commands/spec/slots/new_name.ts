@@ -12,11 +12,30 @@ import { getNewUserDefinedColumnSuggestion } from '../../registry/complete_items
 import type { ISuggestionItem } from '../../registry/types';
 import { format, withSymbol } from '../format';
 import type { OfferContext } from '../offer';
-import type { NewNameSlot, SymbolText } from '../types';
+import type { ExpectedSlot } from '../reading';
+import type { NewNameSlot } from '../types';
+import { entityOf } from './entity';
+
+/** The entity whose fields the part a name is given to reads, where it reads one. */
+const entityNamed = ({ naming }: ExpectedSlot) =>
+  naming?.role === 'column' ? naming.of?.entity : undefined;
+
+/**
+ * The fields a made-up name has to differ from, more than the columns of the query: those of
+ * the entity that the part it names reads. None where that entity is not a known one.
+ */
+const fieldsNamed = (expected: ExpectedSlot, { context }: OfferContext): string[] | undefined => {
+  const entity = entityNamed(expected);
+
+  return entity && expected.referred
+    ? entityOf(entity).fieldsOf(expected.referred, context)
+    : undefined;
+};
 
 /** A name made up by the editor, for what is given one before an `=`. */
-const buildMadeUpName = ({ callbacks }: OfferContext): ISuggestionItem => {
-  const name = callbacks?.getSuggestedUserDefinedColumnName?.() || '';
+const buildMadeUpName = (expected: ExpectedSlot, context: OfferContext): ISuggestionItem => {
+  const taken = fieldsNamed(expected, context);
+  const name = context.callbacks?.getSuggestedUserDefinedColumnName?.(taken) || '';
 
   return { ...getNewUserDefinedColumnSuggestion(name), text: name };
 };
@@ -28,16 +47,21 @@ const buildMadeUpName = ({ callbacks }: OfferContext): ISuggestionItem => {
  */
 export const offerNewName = (
   { suggestedName }: NewNameSlot,
-  followedBy: SymbolText | undefined,
+  expected: ExpectedSlot,
   context: OfferContext
 ): ISuggestionItem[] => {
-  if (!suggestedName && followedBy !== '=') {
+  const { followedBy } = expected;
+
+  // There is nothing to name while the entity whose fields would be named is not known.
+  const namesNothing = entityNamed(expected) !== undefined && !fieldsNamed(expected, context);
+
+  if ((!suggestedName && followedBy !== '=') || namesNothing) {
     return [];
   }
 
   const [item] = suggestedName
     ? buildUserDefinedColumnsDefinitions([suggestedName])
-    : [buildMadeUpName(context)];
+    : [buildMadeUpName(expected, context)];
 
   return [withSymbol(format(item, 'value', context.cursor.position), followedBy)];
 };

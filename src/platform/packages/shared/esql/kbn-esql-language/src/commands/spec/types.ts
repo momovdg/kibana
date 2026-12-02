@@ -10,6 +10,8 @@
 import type { ListableSlot, ReadSlot, SlotNode, SlotOf, SlotRole } from './slot_types';
 
 export type {
+  EntityKind,
+  EntitySlot,
   ColumnSlot,
   ConstantSlot,
   ExpressionSlot,
@@ -33,7 +35,8 @@ export type Keyword =
   | 'NULLS FIRST'
   | 'NULLS LAST'
   | 'ON'
-  | 'WHERE';
+  | 'WHERE'
+  | 'WITH';
 
 /** A word of the language, written as it is. */
 export interface KeywordNode {
@@ -159,7 +162,7 @@ export const choice = (...forms: ChoiceNode['forms']): ChoiceNode => ({ kind: 'c
 export const repeat = (...nodes: RepeatNode['nodes']): RepeatNode => ({ kind: 'repeat', nodes });
 
 /** A part that can be given a name, as `name = expression`: with the name, or without it. */
-export const named = (node: SlotOf<'expression'>): ChoiceNode =>
+export const named = (node: SlotOf<'expression' | 'column'>): ChoiceNode =>
   choice([slot('newName'), symbol('='), node], [node]);
 
 /** At most one of several keywords: any of them may be written, or none. */

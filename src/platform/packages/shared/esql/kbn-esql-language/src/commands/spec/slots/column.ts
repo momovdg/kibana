@@ -7,24 +7,57 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { buildFieldsDefinitions } from '../../definitions/utils/functions';
 import { allStarConstant } from '../../registry/complete_items';
+import type { ISuggestionItem } from '../../registry/types';
 import { format } from '../format';
 import { unquoted } from '../names';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { ColumnSlot } from '../types';
+import { entityOf } from './entity';
 
 /**
- * The columns of the query so far. In a list, the columns already listed are left out where
- * each is listed once, and a column typed in full comes with what follows it.
+ * The columns a slot takes: the fields of the entity it points at, or the columns of the
+ * query so far. Where a column of the query is matched with an entity, the editor says with
+ * what, and offers none while it does not know that entity.
+ */
+const getColumns = async (
+  { of, matchedWith, types }: ColumnSlot,
+  referred: string | undefined,
+  used: string[],
+  { callbacks, context }: OfferContext
+): Promise<ISuggestionItem[]> => {
+  if (of) {
+    const fields = referred && entityOf(of.entity).fieldsOf(referred, context);
+
+    return buildFieldsDefinitions(fields || [], false);
+  }
+
+  const columns = (await callbacks?.getByType?.(types ? [...types] : 'any', used)) ?? [];
+
+  if (!matchedWith) {
+    return columns;
+  }
+
+  const detail = referred && entityOf(matchedWith.entity).describeMatch(referred, context);
+
+  return detail ? columns.map((column) => ({ ...column, detail })) : [];
+};
+
+/**
+ * The columns of a slot. In a list, the columns already listed are left out where each is
+ * listed once, and a column typed in full comes with what follows it.
  */
 export const offerColumns = async (
-  { list, types }: ColumnSlot,
-  { listed, afterWord = [] }: ExpectedSlot,
-  { callbacks, cursor: { word, position } }: OfferContext
+  slot: ColumnSlot,
+  { listed, referred, afterWord = [] }: ExpectedSlot,
+  context: OfferContext
 ): Promise<SlotOffer> => {
+  const { list } = slot;
+  const { word, position } = context.cursor;
   const used = list?.unique ? [...listed, word?.text ?? ''].filter(Boolean).map(unquoted) : [];
-  const columns = (await callbacks?.getByType?.(types ? [...types] : 'any', used)) ?? [];
+  const columns = await getColumns(slot, referred, used, context);
 
   if (!list) {
     return { items: columns.map((column) => format(column, 'value', position)) };

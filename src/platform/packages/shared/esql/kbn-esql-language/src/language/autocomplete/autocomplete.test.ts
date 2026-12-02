@@ -605,12 +605,12 @@ describe('autocomplete', () => {
     // ENRICH policy WITH policyfield
     testSuggestions('FROM index1 | ENRICH policy WITH v/', [
       'col0 = ',
-      ...getPolicyFields('policy'),
+      ...getPolicyFields('policy').map((name) => `${name} `),
     ]);
 
     testSuggestions('FROM index1 | ENRICH policy WITH \tv/', [
       'col0 = ',
-      ...getPolicyFields('policy'),
+      ...getPolicyFields('policy').map((name) => `${name} `),
     ]);
 
     // GROK field
@@ -832,7 +832,7 @@ describe('autocomplete', () => {
     // Assignment
     testSuggestions(`FROM a | ENRICH policy on b with /`, [
       attachTriggerCommand('col0 = '),
-      ...getPolicyFields('policy'),
+      ...getPolicyFields('policy').map((name) => `${name} `),
     ]);
 
     // FROM source
@@ -1038,20 +1038,20 @@ describe('autocomplete', () => {
       // nothing fancy with this field list
       testSuggestions('FROM a | ENRICH policy ON @timestamp WITH /', [
         'col0 = ',
-        ...getPolicyFields('policy'),
+        ...getPolicyFields('policy').map((name) => `${name} `),
       ]);
       describe('replacement range', () => {
         testSuggestions('FROM a | ENRICH policy ON @timestamp WITH othe/', [
           'col0 = ',
           ...getPolicyFields('policy').map((name) => ({
-            text: name,
+            text: `${name} `,
             rangeToReplace: { start: 42, end: 46 },
           })),
         ]);
         testSuggestions(
           'FROM a | ENRICH policy ON @timestamp WITH col0 = othe/',
           getPolicyFields('policy').map((name) => ({
-            text: name,
+            text: `${name} `,
             rangeToReplace: { start: 49, end: 53 },
           }))
         );

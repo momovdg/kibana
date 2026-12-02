@@ -22,6 +22,7 @@ import type { Expected, ExpectedSlot } from './reading';
 import type { CommandSpec, SymbolText } from './types';
 import { offerColumns } from './slots/column';
 import { offerConstants } from './slots/constant';
+import { offerEntities } from './slots/entity';
 import { offerExpression } from './slots/expression';
 import { offerNewName } from './slots/new_name';
 
@@ -61,15 +62,17 @@ const offerSlot = (
   expected: ExpectedSlot,
   context: OfferContext
 ): Promise<SlotOffer> | SlotOffer => {
-  const { slot, listed, followedBy } = expected;
+  const { slot, listed } = expected;
 
   switch (slot.role) {
     case 'column':
       return offerColumns(slot, expected, context);
     case 'constant':
       return { items: offerConstants(slot, listed, context) };
+    case 'entity':
+      return { items: offerEntities(slot, context) };
     case 'newName':
-      return { items: offerNewName(slot, followedBy, context) };
+      return { items: offerNewName(slot, expected, context) };
     case 'expression':
       return offerExpression(slot, expected, context);
   }

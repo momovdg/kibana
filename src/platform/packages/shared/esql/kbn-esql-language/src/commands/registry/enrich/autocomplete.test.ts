@@ -12,6 +12,8 @@ import {
   expectSuggestions,
   getFieldNamesByType,
   getPolicyFields,
+  withSpace,
+  withSpaceBefore,
 } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 import { ESQL_STRING_TYPES } from '../../definitions/types';
@@ -100,18 +102,15 @@ describe('ENRICH Autocomplete', () => {
   });
 
   it('suggests fields after ON', async () => {
-    await enrichExpectSuggestions(
-      `from a | enrich policy on /`,
-      getFieldNamesByType('any', true).map((v) => {
-        return needsEscaping(v) ? `\`${v.replace(/`/g, '\\`')}\` ` : `${v} `;
-      })
-    );
-    await enrichExpectSuggestions(
-      `from a | enrich policy on fi/`,
-      getFieldNamesByType('any', true).map((v) => {
-        return needsEscaping(v) ? `\`${v.replace(/`/g, '\\`')}\` ` : `${v} `;
-      })
-    );
+    // The columns are the ones the editor gives for the query, computed ones included.
+    const expected = withSpace(getFieldNamesByType(ESQL_STRING_TYPES));
+
+    await enrichExpectSuggestions(`from a | enrich policy on `, expected, mockCallbacks);
+    await enrichExpectSuggestions(`from a | enrich policy on fi`, expected, mockCallbacks);
+  });
+
+  it('suggests no field after ON while the policy is not a known one', async () => {
+    await enrichExpectSuggestions(`from a | enrich unknown_policy on `, [], mockCallbacks);
   });
 
   describe('WITH', () => {
@@ -122,54 +121,60 @@ describe('ENRICH Autocomplete', () => {
     it('suggests fields for new WITH clauses', async () => {
       await enrichExpectSuggestions(`from a | enrich policy on field with /`, [
         ' = ',
-        ...getPolicyFields('policy'),
+        ...withSpace(getPolicyFields('policy')),
       ]);
       for (const mode of ['any', 'coordinator', 'remote']) {
         await enrichExpectSuggestions(`from a | enrich _${mode}:policy on field with /`, [
           ' = ',
-          ...getPolicyFields('policy'),
+          ...withSpace(getPolicyFields('policy')),
         ]);
       }
       await enrichExpectSuggestions(`from a | enrich policy on field with fi/`, [
         ' = ',
-        ...getPolicyFields('policy'),
+        ...withSpace(getPolicyFields('policy')),
       ]);
       await enrichExpectSuggestions(`from a | enrich policy on b with col0 = otherField, /`, [
         ' = ',
-        ...getPolicyFields('policy'),
+        ...withSpace(getPolicyFields('policy')),
       ]);
       await enrichExpectSuggestions(`from a | enrich policy on b with col0 = otherField, fi/`, [
         ' = ',
-        ...getPolicyFields('policy'),
+        ...withSpace(getPolicyFields('policy')),
       ]);
     });
 
-    test('waits to suggest fields until space', async () => {
-      await enrichExpectSuggestions(`from a | enrich policy on b with col0 = otherField,/`, []);
-      await enrichExpectSuggestions(`from a | enrich policy on b with/`, []);
+    test('suggests fields right after a comma, with a space before them', async () => {
+      await enrichExpectSuggestions(
+        `from a | enrich policy on b with col0 = otherField,`,
+        withSpaceBefore([' = ', ...withSpace(getPolicyFields('policy'))])
+      );
+    });
+
+    test('suggests the keyword while it is typed', async () => {
+      await enrichExpectSuggestions(`from a | enrich policy on b with`, ['\n', 'WITH ', '| ']);
     });
 
     test('after first word', async () => {
       // not a recognized column name
-      await enrichExpectSuggestions(`from a | enrich policy on b with col0 `, ['= $0']);
+      await enrichExpectSuggestions(`from a | enrich policy on b with col0 `, ['= ']);
       // recognized column name
       await enrichExpectSuggestions(`from a | enrich policy on b with otherField `, [
         '\n',
-        ',',
+        ', ',
         '| ',
       ]);
     });
 
     test('suggests enrich fields after open assignment', async () => {
       await enrichExpectSuggestions(`from a | enrich policy on b with col0 = /`, [
-        ...getPolicyFields('policy'),
+        ...withSpace(getPolicyFields('policy')),
       ]);
       await enrichExpectSuggestions(`from a | enrich policy on b with col0 = fi/`, [
-        ...getPolicyFields('policy'),
+        ...withSpace(getPolicyFields('policy')),
       ]);
       await enrichExpectSuggestions(
         `from a | enrich policy on b with col0 = otherField, col1 =  /`,
-        [...getPolicyFields('policy')]
+        [...withSpace(getPolicyFields('policy'))]
       );
     });
 
@@ -177,24 +182,24 @@ describe('ENRICH Autocomplete', () => {
       // works with escaped field names
       await enrichExpectSuggestions(`from a | enrich policy on b with col0 = \`otherField\` `, [
         '\n',
-        ',',
+        ', ',
         '| ',
       ]);
       await enrichExpectSuggestions(`from a | enrich policy on b with col0=otherField `, [
         '\n',
-        ',',
+        ', ',
         '| ',
       ]);
       await enrichExpectSuggestions(`from a | enrich policy on b with otherField `, [
         '\n',
-        ',',
+        ', ',
         '| ',
       ]);
     });
 
     test('after user-defined column name', async () => {
       await enrichExpectSuggestions(`from a | enrich policy on b with col0 = otherField, col1 `, [
-        '= $0',
+        '= ',
       ]);
     });
   });

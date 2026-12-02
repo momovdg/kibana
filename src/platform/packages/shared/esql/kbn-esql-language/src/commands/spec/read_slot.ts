@@ -13,6 +13,7 @@ import {
   invalid,
   isAtCursor,
   listedFor,
+  referredBy,
   nextToken,
   withValue,
   type Reading,
@@ -64,6 +65,9 @@ const readValue = (slot: SlotNode, reading: Reading): Reading => {
       slot,
       listed: listedFor(slot, reading),
       followedBy: reading.followedBy,
+      // A new name points at what the part it names points at.
+      referred: referredBy(reading.naming ?? slot, reading),
+      ...(slot.role === 'newName' && { naming: reading.naming }),
     });
   }
 
