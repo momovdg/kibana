@@ -20,6 +20,7 @@ export const completionSpec: CommandSpec = [
       prefers: ['text', 'keyword', 'unknown'],
       control: ESQLVariableType.VALUES,
       textToFill: 'Your prompt to the LLM.',
+      single: true,
     })
   ),
   keyword('WITH', {

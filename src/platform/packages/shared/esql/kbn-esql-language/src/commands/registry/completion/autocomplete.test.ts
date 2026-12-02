@@ -103,8 +103,7 @@ describe('COMPLETION Autocomplete', () => {
   });
 
   it('suggests WITH after the user writes a param as prompt', async () => {
-    // A parameter can be of any type: operators can go on from it too.
-    await completionExpectSuggestions(`FROM a | COMPLETION ? `, { contains: ['WITH { $0 }'] });
+    await completionExpectSuggestions(`FROM a | COMPLETION ? `, ['WITH { $0 }']);
   });
 
   it('suggests WITH after the prompt', async () => {
