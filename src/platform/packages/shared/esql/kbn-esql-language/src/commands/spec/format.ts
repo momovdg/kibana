@@ -40,6 +40,8 @@ const SPACING = {
   /** The comma of a list: it sticks to the word before it. */
   separator: { before: false, after: true },
   pipe: { before: true, after: true },
+  /** A text for the user to fill in: the cursor stays on it. */
+  filled: { before: true, after: false },
 } as const satisfies Record<string, Spacing>;
 
 export type Inserted = keyof typeof SPACING;
@@ -47,6 +49,16 @@ export type Inserted = keyof typeof SPACING;
 /** A text with the space that follows a thing of its kind. */
 export const write = (text: string, kind: Inserted): string =>
   SPACING[kind].after ? `${text} ` : text;
+
+/** The braces of a map as the editor writes them: the cursor is left between them. */
+export const BRACES = '{ $0 }';
+
+/**
+ * A text as it starts right against something written: with a space, where a thing of its
+ * kind has one before it.
+ */
+export const afterWritten = (text: string, kind: Inserted, position: CursorPosition): string =>
+  SPACING[kind].before && position === 'after_written' && !text.startsWith(' ') ? ` ${text}` : text;
 
 /**
  * An item as the editor inserts it: spaced by the rule of its kind, whatever spacing it came
@@ -64,7 +76,7 @@ export const format = (
 
   return withAutoSuggest({
     ...item,
-    text: before && position === 'after_written' ? ` ${text}` : text,
+    text: afterWritten(text, kind, position),
     ...(!before &&
       position === 'at_start' && {
         replacementRangeStrategy: { kind: ReplacementRangeStrategyKind.TRAILING_WHITESPACE },

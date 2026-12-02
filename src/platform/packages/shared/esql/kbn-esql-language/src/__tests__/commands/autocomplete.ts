@@ -388,10 +388,11 @@ export const withSpace = (texts: string[]): string[] =>
 
 /**
  * Texts as the editor inserts them right against something written, as an operator or a
- * closing bracket: with a space before. The comma sticks, and the new line has none.
+ * closing bracket: with a space before. The comma sticks, the new line has none, and what
+ * starts with a space already gets no second one.
  */
 export const withSpaceBefore = (texts: string[]): string[] =>
-  texts.map((text) => (/^[\n,]/.test(text) ? text : ` ${text}`));
+  texts.map((text) => (/^[\n, ]/.test(text) ? text : ` ${text}`));
 
 /**
  * Texts as a command read from its spec inserts them: an operator that comes with nothing

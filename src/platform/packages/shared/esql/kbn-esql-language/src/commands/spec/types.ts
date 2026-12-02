@@ -67,6 +67,12 @@ export interface WordNode {
   kind: 'word';
   /** As the editor writes it: all in capitals, or all in small letters. */
   text: Uppercase<string> | Lowercase<string>;
+  /**
+   * The word opens a clause that the editor writes in one go: its symbol, the text to fill in
+   * that follows, and the keyword after that text where there is one. The clause comes before
+   * what the command takes, and is listed so.
+   */
+  opensClause?: true;
   /** What the editor says about it. */
   detail?: string;
 }
@@ -146,13 +152,25 @@ type SlotBuilt<Role extends SlotRole, Options> = Role extends 'expression'
       : never
     : SlotOf<Role>;
 
+// An option that the role does not have is a mistake, as a typo in the name of one. The
+// options are inferred as given, so one that is not known is refused here: what is built with
+// it is no slot, and has no place in a spec.
+type UnknownOptions<Role extends SlotRole, Given> = Given extends object
+  ? Exclude<keyof Given, keyof OptionsOf<Role>>
+  : never;
+
+type Checked<Role extends SlotRole, Given, Built> =
+  UnknownOptions<Role, Given> extends never
+    ? Built
+    : { unknownOptions: UnknownOptions<Role, Given> };
+
 /** A slot, by what it takes: the options are the ones of that role. */
 export const slot = <Role extends SlotRole, const Args extends OptionsArgument<Role>>(
   role: Role,
   ...[options]: Args
-): SlotBuilt<Role, Args[0]> =>
+): Checked<Role, Args[0], SlotBuilt<Role, Args[0]>> =>
   // The role and its own options make the slot of that role.
-  ({ kind: 'slot', role, ...options }) as SlotBuilt<Role, Args[0]>;
+  ({ kind: 'slot', role, ...options }) as Checked<Role, Args[0], SlotBuilt<Role, Args[0]>>;
 
 /** One or more of a slot, separated by commas, with what holds for the list. */
 export const listOf = <Slot extends ListableSlot>(
@@ -165,7 +183,10 @@ export const keyword = <Text extends Keyword>(
   options: Pick<KeywordNode, 'detail'> = {}
 ): KeywordNode & { text: Text } => ({ kind: 'keyword', text, ...options });
 
-export const word = (text: WordNode['text'], options: Pick<WordNode, 'detail'> = {}): WordNode => ({
+export const word = (
+  text: WordNode['text'],
+  options: Pick<WordNode, 'detail' | 'opensClause'> = {}
+): WordNode => ({
   kind: 'word',
   text,
   ...options,

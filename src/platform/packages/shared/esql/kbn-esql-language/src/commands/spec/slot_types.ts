@@ -89,10 +89,11 @@ export interface ConstantSlot {
   kind: 'slot';
   role: 'constant';
   /**
-   * The value is one of a few words, each with what the editor says about it, as the method
-   * in `FUSE linear`. The grammar reads such a word as a name; no other value is valid.
+   * The value is one of a few words, each with what the editor says about it, as a method
+   * that is named. The grammar reads such a word as a name; no other value is valid, and it
+   * is written in either case.
    */
-  words?: Readonly<Record<string, string>>;
+  words?: Readonly<Record<Lowercase<string>, string>>;
   /** Values the editor proposes, where any value of the kind is valid. */
   suggestedValues?: readonly string[];
   /** What the editor says about the proposed values. */
@@ -133,7 +134,8 @@ export interface ExpressionSlot {
   type?: PreferredExpressionType;
   /**
    * The types the expression is most likely to have: the editor puts forward what gives one
-   * of them, and holds nothing back for it.
+   * of them, and holds nothing back for it. `'any'` says it can be of every type, a condition
+   * among them: a comparison can go on from any value then, as from a text.
    */
   prefers?: readonly PreferredExpressionType[];
   /** The kind of control the editor proposes where the expression starts. */
@@ -252,9 +254,10 @@ export interface MapSlot {
    * listed, its keys take the place of `parameters`, which are those the map has while no
    * value is written. For a value that is not listed the map has no key the editor knows.
    */
-  parametersBy?: { slot: ConstantSlot; values: Readonly<Record<string, MapParameters>> };
-  /** The key the editor opens the map with, where one is always written. */
-  opensWith?: string;
+  parametersBy?: {
+    slot: ConstantSlot;
+    values: Readonly<Record<Lowercase<string>, MapParameters>>;
+  };
 }
 
 /**

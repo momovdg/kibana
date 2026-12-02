@@ -108,6 +108,15 @@ describe('the vocabulary of a spec', () => {
     ]);
   });
 
+  it('builds no slot with an option its role does not have', () => {
+    const typo = slot('map', { parameters: {}, opensWith: 'key' });
+    const isASlot: Accepts<SlotNode, typeof typo> = false;
+    const known = slot('map', { parameters: {} });
+    const isOne: Accepts<SlotNode, typeof known> = true;
+
+    expect([isASlot, isOne]).toEqual([false, true]);
+  });
+
   it('starts a part that may be left out with a keyword', () => {
     const startsWithASlot: Accepts<OptionalNode['nodes'], [SlotNode]> = false;
 

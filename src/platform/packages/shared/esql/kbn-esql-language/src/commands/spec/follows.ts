@@ -15,6 +15,8 @@ const symbolOf = (node: SpecNode | undefined): SymbolNode['text'] | undefined =>
 
 const isMap = (node: SpecNode | undefined): boolean => node?.kind === 'slot' && node.role === 'map';
 
+const opensClause = (node: SpecNode): boolean => node.kind === 'word' && node.opensClause === true;
+
 /** What always comes right after a part of a spec: the editor writes it with that part. */
 export type Follows = Pick<Reading, 'followedBy' | 'opensMap' | 'filledWith'>;
 
@@ -31,6 +33,6 @@ export const followsOf = (nodes: readonly SpecNode[], position: number): Follows
   return {
     followedBy,
     opensMap: isMap(nodes[position + 1]),
-    filledWith: followedBy === '=' ? filledWith(nodes.slice(position + 2)) : undefined,
+    filledWith: opensClause(nodes[position]) ? filledWith(nodes.slice(position + 2)) : undefined,
   };
 };

@@ -125,6 +125,13 @@ describe('IP_LOCATION Autocomplete', () => {
     );
   });
 
+  it('suggests properties by the database file of its own command, not of an earlier one', async () => {
+    await expectIpLocationSuggestions(
+      'FROM a | IP_LOCATION a = ipField WITH { "database_file": "GeoLite2-Country.mmdb" } | IP_LOCATION geo = ipField WITH { "properties": [ ',
+      { contains: ['"city_name"', '"location"'] }
+    );
+  });
+
   it('suggests remaining property values after one is already selected', async () => {
     await expectIpLocationSuggestions(
       'FROM a | IP_LOCATION geo = ipField WITH { "properties": ["city_name", ',

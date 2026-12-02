@@ -212,7 +212,9 @@ describe('the specs of the commands', () => {
           : Object.entries(slot.parameters).flatMap(([key, parameter]) =>
               parameter.type === 'list' &&
               'key' in parameter.values &&
-              slot.parameters[parameter.values.key]?.type !== 'string'
+              // And what holds while that key is not written is one of what it can match.
+              (slot.parameters[parameter.values.key]?.type !== 'string' ||
+                !(parameter.values.whenNotWritten in parameter.values.matching))
                 ? [`${name}: ${key}`]
                 : []
             )

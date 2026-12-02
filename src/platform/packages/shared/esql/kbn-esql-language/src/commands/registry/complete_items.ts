@@ -313,14 +313,6 @@ export const withCompleteItem: ISuggestionItem = withAutoSuggest({
   category: SuggestionCategory.LANGUAGE_KEYWORD,
 });
 
-export const withMapCompleteItem: ISuggestionItem = withAutoSuggest({
-  label: 'inference_id',
-  text: '{ "inference_id": "$0" }',
-  asSnippet: true,
-  kind: 'Reference',
-  detail: 'Inference endpoint',
-});
-
 export const defaultLimitValueSuggestions = ['10', '100', '1000'];
 
 // ================================

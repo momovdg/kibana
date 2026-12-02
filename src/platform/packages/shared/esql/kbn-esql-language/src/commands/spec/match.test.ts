@@ -562,9 +562,16 @@ describe('matchSpec', () => {
   describe('a word that opens a clause', () => {
     const suffix = slot('constant', { textToFill: '_dense_vector' });
     const clause: CommandSpec = [
-      choice([word('suffix'), symbol('='), suffix, keyword('ON'), column], [column]),
+      choice(
+        [word('suffix', { opensClause: true }), symbol('='), suffix, keyword('ON'), column],
+        [column]
+      ),
     ];
-    const prefix: CommandSpec = [optional(word('prefix'), symbol('='), suffix), column];
+    const prefix: CommandSpec = [
+      optional(word('prefix', { opensClause: true }), symbol('='), suffix),
+      column,
+    ];
+    const plain: CommandSpec = [optional(word('prefix'), symbol('='), suffix), column];
 
     it('is written in small letters or in capitals', () => {
       expect(matchSpec(clause, tokensOf('SUFFIX'))).toContainEqual({ kind: 'symbol', text: '=' });
@@ -575,14 +582,22 @@ describe('matchSpec', () => {
       expect(matchSpec(clause, [])).toContainEqual({
         kind: 'word',
         text: 'suffix',
+        opensClause: true,
         followedBy: '=',
         filledWith: { text: '_dense_vector', closedBy: 'ON' },
       });
       expect(matchSpec(prefix, [])).toContainEqual({
         kind: 'word',
         text: 'prefix',
+        opensClause: true,
         followedBy: '=',
         filledWith: { text: '_dense_vector' },
+      });
+      // A word that is not said to open a clause comes with its symbol alone.
+      expect(matchSpec(plain, [])).toContainEqual({
+        kind: 'word',
+        text: 'prefix',
+        followedBy: '=',
       });
     });
   });

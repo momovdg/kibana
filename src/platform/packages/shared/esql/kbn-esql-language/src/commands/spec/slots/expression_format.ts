@@ -10,7 +10,7 @@
 import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../../registry/types';
 import type { Cursor } from '../cursor';
-import { format } from '../format';
+import { afterWritten, format } from '../format';
 
 // A value that comes with the symbol after it, as `name = `, `"key": ` or `column, `.
 const WITH_ITS_SYMBOL = /[=:,]\s*$/;
@@ -62,7 +62,7 @@ export const formatExpressionItem = (
   // The new line, and what inserts nothing, have no text to space.
   const hasText = spaced.text.trim().length > 0;
 
-  return position === 'after_written' && hasText && !spaced.text.startsWith(' ')
-    ? { ...spaced, text: ` ${spaced.text}` }
-    : spaced;
+  const text = hasText ? afterWritten(spaced.text, 'value', position) : spaced.text;
+
+  return text === spaced.text ? spaced : { ...spaced, text };
 };

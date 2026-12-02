@@ -14,12 +14,13 @@ import {
 } from '../../definitions/utils/autocomplete/map_expression';
 import { buildMapValueCompleteItem } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
+import { BRACES } from '../format';
 import type { OfferContext } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { MapParameter } from '../slot_types';
 import type { MapSlot } from '../types';
 import { entityOf } from './entity';
-import { readOpenList, valuesBy } from './map_list';
+import { readMapText, readOpenList, valuesBy } from './map_list';
 
 /** The values the editor proposes for a key, by what its value is. */
 const valuesOf = async (
@@ -69,6 +70,8 @@ const toParameters = async (
     )
   );
 
+const lowercased = (text: string) => text.toLowerCase() as Lowercase<string>;
+
 /**
  * The keys a map has: its own, or those of the value written for the slot they depend on.
  * None for a value that has no keys of its own.
@@ -77,41 +80,24 @@ const parametersOf = ({ parameters, parametersBy }: MapSlot, context: OfferConte
   const written = parametersBy && context.references.valueOf(parametersBy.slot);
 
   return parametersBy && written !== undefined
-    ? (parametersBy.values[written.toLowerCase()] ?? {})
+    ? (parametersBy.values[lowercased(written)] ?? {})
     : parameters;
 };
 
-/** What the braces of a map are opened with for a key: its value to fill in. */
-const valueToFill = (parameter: MapParameter): string => {
-  if (parameter.type === 'string') {
-    return '"$0"';
-  }
-  const [suggested] = (parameter.type === 'number' && parameter.suggestedValues) || [];
-
-  return suggested ? `\${0:${suggested}}` : '$0';
-};
-
-/** The braces of a map, with the key the editor opens it with where it has one. */
-const buildOpening = ({ parameters, opensWith }: MapSlot): ISuggestionItem => ({
-  label: opensWith ?? '{ }',
-  text: opensWith ? `{ "${opensWith}": ${valueToFill(parameters[opensWith])} }` : '{ $0 }',
+/** The braces of a map, where it is not opened yet. */
+const buildOpening = (): ISuggestionItem => ({
+  label: '{ }',
+  text: BRACES,
   asSnippet: true,
   kind: 'Reference',
-  detail: (opensWith && parameters[opensWith]?.description) ?? '',
+  detail: '',
 });
-
-/** The text of the map: what is written of it, up to the brace that closes it. */
-const textOfMap = ({ query, cursorPosition }: OfferContext): string => {
-  const end = query.indexOf('}', cursorPosition);
-
-  return query.substring(0, end === -1 ? query.length : end);
-};
 
 /** The texts a list of the map can still take: those it can hold that are not written in it. */
 const offerListed = (
   parameters: MapSlot['parameters'],
   innerText: string,
-  context: OfferContext
+  mapText: string
 ): ISuggestionItem[] | undefined => {
   const list = readOpenList(innerText);
   const parameter = list && parameters[list.key];
@@ -121,7 +107,7 @@ const offerListed = (
   }
 
   const { values } = parameter;
-  const all = 'key' in values ? valuesBy(values, textOfMap(context)) : values;
+  const all = 'key' in values ? valuesBy(values, mapText) : values;
 
   return all
     .filter((value) => !list.written.includes(value))
@@ -139,7 +125,7 @@ export const offerMap = async (
   context: OfferContext
 ): Promise<ISuggestionItem[]> => {
   if (start === undefined) {
-    return [buildOpening(slot)];
+    return [buildOpening()];
   }
 
   const innerText = context.query.substring(0, context.cursorPosition);
@@ -147,7 +133,7 @@ export const offerMap = async (
   const parameters = parametersOf(slot, context);
 
   return (
-    offerListed(parameters, innerText, context) ??
+    offerListed(parameters, innerText, readMapText(context.query, start)) ??
     getCommandMapExpressionSuggestions(innerText, await toParameters(parameters, context))
   );
 };

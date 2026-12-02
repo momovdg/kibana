@@ -159,11 +159,11 @@ describe('MMR Autocomplete', () => {
     );
   });
 
-  it('suggests lambda map after WITH keyword', async () => {
+  it('suggests the braces of the map after WITH keyword', async () => {
     const context = buildContextWithDenseVector();
     await expectMmrSuggestions(
       'FROM a | MMR ON denseField LIMIT 10 WITH ',
-      ['{ "lambda": ${0:0.5} }'],
+      ['{ $0 }'],
       undefined,
       context
     );

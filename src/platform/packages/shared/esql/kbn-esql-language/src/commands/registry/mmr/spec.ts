@@ -41,7 +41,6 @@ const diversified = [
           suggestedValues: ['0.5'],
         },
       },
-      opensWith: 'lambda',
     })
   ),
 ] as const;

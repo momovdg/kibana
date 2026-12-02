@@ -17,6 +17,7 @@ export const completionSpec: CommandSpec = [
   named(
     slot('expression', {
       functions: Location.COMPLETION,
+      // A parameter has no type the editor knows: it is `unknown`.
       prefers: ['text', 'keyword', 'unknown'],
       control: ESQLVariableType.VALUES,
       textToFill: 'Your prompt to the LLM.',
@@ -36,6 +37,5 @@ export const completionSpec: CommandSpec = [
         valuesOf: 'inferenceEndpoint',
       },
     },
-    opensWith: 'inference_id',
   }),
 ];

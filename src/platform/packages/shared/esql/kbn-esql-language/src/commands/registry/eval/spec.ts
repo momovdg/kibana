@@ -25,8 +25,9 @@ export const evalSpec: CommandSpec = [
     named(
       slot('expression', {
         functions: Location.EVAL,
-        computed: true,
+        // A value of any type, a condition among them.
         prefers: ['any'],
+        computed: true,
         subqueries: true,
         ignoredFunctions: FUNCTIONS_TO_IGNORE,
       })

@@ -39,7 +39,7 @@ export const expectedFor = (
         ...node,
         followedBy,
         ...(opensMap && { opensMap }),
-        ...(node.kind === 'word' && filled && { filledWith: filled }),
+        ...(filled && { filledWith: filled }),
         ...(written > 0 && { rest: wordsOf(node).slice(written).join(' ') }),
       };
 

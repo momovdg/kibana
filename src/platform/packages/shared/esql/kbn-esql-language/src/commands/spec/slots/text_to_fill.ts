@@ -11,6 +11,7 @@ import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting
 import { buildConstantsDefinitions } from '../../definitions/utils/literals';
 import type { ISuggestionItem } from '../../registry/types';
 import type { CursorPosition } from '../cursor';
+import { afterWritten, write } from '../format';
 
 /**
  * A text in quotes for the user to fill in, named by what it stands for: the cursor is left
@@ -25,10 +26,7 @@ export const buildTextToFill = (label: string, position: CursorPosition): ISugge
     SuggestionCategory.CONSTANT_VALUE
   );
 
-  // Right against something written, it starts with a space, as every value does.
-  const text = position === 'after_written' ? ` ${item.text}` : item.text;
-
-  return { ...item, text, label, asSnippet: true };
+  return { ...item, text: afterWritten(item.text, 'filled', position), label, asSnippet: true };
 };
 
 /**
@@ -36,11 +34,11 @@ export const buildTextToFill = (label: string, position: CursorPosition): ISugge
  * typed over, one after the other.
  */
 export const buildVectorToFill = (label: string, position: CursorPosition): ISuggestionItem => {
-  const text = '[${0:0.1}, ${1:0.2}]::dense_vector ';
+  const text = write('[${0:0.1}, ${1:0.2}]::dense_vector', 'value');
 
   return {
     label,
-    text: position === 'after_written' ? ` ${text}` : text,
+    text: afterWritten(text, 'value', position),
     asSnippet: true,
     kind: 'Value',
     detail: '',

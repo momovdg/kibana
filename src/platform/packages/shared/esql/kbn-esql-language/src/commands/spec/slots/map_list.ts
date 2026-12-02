@@ -29,6 +29,31 @@ export const readOpenList = (textBefore: string): OpenList | undefined => {
     : { key, written: [...inside.matchAll(QUOTED)].map(([, text]) => text) };
 };
 
+/**
+ * The text of a map of the query, from the brace that opens it to the one that closes it, or
+ * to the end of its command where it is not closed. A brace or a pipe inside a text is none.
+ */
+export const readMapText = (query: string, start: number): string => {
+  let depth = 0;
+  let isInText = false;
+
+  for (let offset = start; offset < query.length; offset++) {
+    const character = query[offset];
+
+    if (character === '"' && query[offset - 1] !== '\\') {
+      isInText = !isInText;
+    } else if (!isInText && character === '|') {
+      return query.slice(start, offset);
+    } else if (!isInText && character === '{') {
+      depth++;
+    } else if (!isInText && character === '}' && --depth === 0) {
+      return query.slice(start, offset + 1);
+    }
+  }
+
+  return query.slice(start);
+};
+
 /** The text written for a key of a map, where one is. */
 const textOf = (key: string, mapText: string): string | undefined =>
   [...mapText.matchAll(/"([^"]+)"\s*:\s*"([^"]*)"/g)].find(([, name]) => name === key)?.[2];

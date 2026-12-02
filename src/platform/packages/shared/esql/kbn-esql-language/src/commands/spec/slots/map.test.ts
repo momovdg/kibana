@@ -21,7 +21,6 @@ const map = slot('map', {
     },
     lambda: { type: 'number' },
   },
-  opensWith: 'inference_id',
 });
 
 const [endpoint] = mockContext.inferenceEndpoints ?? [];
@@ -39,24 +38,12 @@ const textsAt = async (query: string) =>
   ).map(({ text }) => text);
 
 describe('what a map offers', () => {
-  it('is its braces before it is opened, with the key it is opened with', async () => {
+  it('is its braces before it is opened, the cursor left between them', async () => {
     const expected = { kind: 'slot', slot: map, listed: [] } as const;
     const [opening, ...others] = await offerMap(map, { ...expected, listed: [] }, at('WITH '));
 
     expect(others).toEqual([]);
-    expect(opening).toMatchObject({
-      label: 'inference_id',
-      text: '{ "inference_id": "$0" }',
-      asSnippet: true,
-      detail: 'Inference endpoint',
-    });
-  });
-
-  it('is plain braces where no key is always written', async () => {
-    const plain = slot('map', { parameters: { lambda: { type: 'number' } } });
-    const [opening] = await offerMap(plain, { kind: 'slot', slot: plain, listed: [] }, at('WITH '));
-
-    expect(opening).toMatchObject({ text: '{ $0 }', asSnippet: true });
+    expect(opening).toMatchObject({ label: '{ }', text: '{ $0 }', asSnippet: true });
   });
 
   it('is its keys once it is opened, and those not written yet after a comma', async () => {
@@ -78,7 +65,6 @@ describe('what a map offers', () => {
         first_only: { type: 'boolean' },
         properties: { type: 'list', values: ['name', 'version', 'os'] },
       },
-      opensWith: 'lambda',
     });
     const typedAt = async (query: string) =>
       (
@@ -88,12 +74,6 @@ describe('what a map offers', () => {
           at(query)
         )
       ).map(({ text }) => text);
-
-    it('is opened with a number to type over, where it opens with one', async () => {
-      const [opening] = await offerMap(typed, { kind: 'slot', slot: typed, listed: [] }, at('W '));
-
-      expect(opening).toMatchObject({ text: '{ "lambda": ${0:0.5} }', asSnippet: true });
-    });
 
     it('offers the values proposed for a number or a text, the text in quotes', async () => {
       expect(await typedAt('WITH { "lambda": ')).toEqual(['0.5']);
@@ -109,6 +89,37 @@ describe('what a map offers', () => {
       expect(await typedAt('WITH { "properties": [ ')).toEqual(['"name"', '"version"', '"os"']);
       expect(await typedAt('WITH { "properties": ["name", ')).toEqual(['"version"', '"os"']);
       expect(await typedAt('WITH { "properties": ["name", "version", "os", ')).toEqual([]);
+    });
+
+    describe('that depends on another key', () => {
+      const byFile = slot('map', {
+        parameters: {
+          file: { type: 'string' },
+          properties: {
+            type: 'list',
+            values: {
+              key: 'file',
+              matching: { 'a*': ['one'], 'b*': ['two'] },
+              whenNotWritten: 'a*',
+            },
+          },
+        },
+      });
+      const listedAt = async (query: string) =>
+        (
+          await offerMap(
+            byFile,
+            { kind: 'slot', slot: byFile, listed: [], start: query.lastIndexOf('WITH {') + 5 },
+            at(query)
+          )
+        ).map(({ text }) => text);
+
+      it('reads that key in its own map, not in one written before it', async () => {
+        expect(await listedAt('X WITH { "file": "b1" } | X WITH { "properties": [ ')).toEqual([
+          '"one"',
+        ]);
+        expect(await listedAt('X WITH { "file": "b1", "properties": [ ')).toEqual(['"two"']);
+      });
     });
 
     it('offers keys again once the list is closed', async () => {

@@ -12,6 +12,7 @@ import {
   expectSuggestions,
   getFieldNamesByType,
   withSpace,
+  withSpaceBefore,
 } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 
@@ -43,7 +44,8 @@ describe('RENAME Autocomplete', () => {
     // Right against the comma, what comes next has the space before it.
     await renameExpectSuggestions(
       'from a | rename field AS foo,',
-      expectedSuggestions.map((text) => ` ${text}`)
+      // The name the test's mock makes up is empty: what is left of it starts with a space.
+      withSpaceBefore(expectedSuggestions)
     );
     await renameExpectSuggestions('from a | rename field = foo, ', expectedSuggestions);
     await renameExpectSuggestions('from a | rename field AS foo, fie', expectedSuggestions);

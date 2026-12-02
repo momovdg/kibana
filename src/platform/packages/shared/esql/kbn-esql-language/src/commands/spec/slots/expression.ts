@@ -49,14 +49,16 @@ export const offerExpression = async (
     return { items: [] };
   }
 
-  // An aggregation is the call of a function at its top: what it reads comes inside the call.
-  const isTopOfAggregation = aggregates !== undefined && !isInCall(cursor.open);
-  const readsNoColumn = columns === false || (columns === 'insideCalls' && !isInCall(cursor.open));
+  // An aggregation is the call of a function at its top: as a value that is written out or
+  // computed, it reads a column only inside a call.
+  const isAtTop = !isInCall(cursor.open);
+  const isTopOfAggregation = aggregates !== undefined && isAtTop;
+  const readsNoColumn =
+    columns === false || ((columns === 'insideCalls' || aggregates !== undefined) && isAtTop);
   // Where no column can be read, none is offered, whatever the editor knows of.
-  const callbacks =
-    readsNoColumn || isTopOfAggregation
-      ? { ...scope.callbacks, getByType: async () => [] }
-      : scope.callbacks;
+  const callbacks = readsNoColumn
+    ? { ...scope.callbacks, getByType: async () => [] }
+    : scope.callbacks;
   // The word being typed is a part of the expression, though it is not read as written yet.
   const root = findExpressionRoot(command, start ?? cursor.word?.start);
   const { suggestions, computed: found } = await suggestForExpression({
@@ -74,7 +76,7 @@ export const offerExpression = async (
       ignoredColumnsForEmptyExpression: unique ? listed.map(unquoted) : undefined,
       getFunctionsToIgnore: getFunctionsToIgnore(slot, cursor.open),
       ...(control && { controlType: control }),
-      ...(aggregates && { suggestFields: false, controlType: ESQLVariableType.FUNCTIONS }),
+      ...(aggregates && { controlType: ESQLVariableType.FUNCTIONS }),
     },
   });
   const { expressionType, isComplete, insideFunction } = found;

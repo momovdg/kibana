@@ -59,7 +59,6 @@ const options = optional(
         suggestedValues: ['30s'],
       },
     },
-    opensWith: 'inference_id',
   })
 );
 
@@ -75,6 +74,7 @@ export const denseVectorSpec: CommandSpec = [
     [slot('newName'), symbol('='), field, options],
     [
       word(DENSE_VECTOR_SUFFIX_KEYWORD, {
+        opensClause: true,
         detail: i18n.translate(
           'esqlLanguage.commands.denseVector.autocomplete.suffixModifierDetail',
           { defaultMessage: 'Custom suffix for the generated columns (default: _dense_vector)' }

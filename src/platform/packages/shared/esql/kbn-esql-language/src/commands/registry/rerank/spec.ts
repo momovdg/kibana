@@ -27,7 +27,6 @@ export const rerankSpec: CommandSpec = [
           valuesOf: 'inferenceEndpoint',
         },
       },
-      opensWith: 'inference_id',
     })
   ),
 ];

@@ -80,7 +80,8 @@ const readValue = (slot: SlotNode, reading: Reading): Reading => {
   const isNoName = slot.role === 'newName' && valueTokens.some(({ isName }) => isName === false);
   const text = valueTokens.map((part) => part.text).join('');
   // One of the words a constant can be is its value, though the grammar reads it as a name.
-  const isItsWord = slot.role === 'constant' && slot.words !== undefined && text in slot.words;
+  const isItsWord =
+    slot.role === 'constant' && Object.keys(slot.words ?? {}).includes(text.toLowerCase());
   const isNoLiteral =
     slot.role === 'constant' &&
     !isItsWord &&
@@ -135,7 +136,8 @@ const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
     : [atCursor, { ...withValue(reading, slot, end), pending: true }];
 };
 
-const readOne = (slot: SlotNode, reading: Reading): Reading[] => {
+/** A slot, each way it can be read. */
+export const readSlot = (slot: SlotNode, reading: Reading): Reading[] => {
   switch (slot.role) {
     case 'expression':
       return readExpression(slot, reading);
@@ -148,6 +150,3 @@ const readOne = (slot: SlotNode, reading: Reading): Reading[] => {
       return [readValue(slot, reading)];
   }
 };
-
-/** A slot, each way it can be read. */
-export const readSlot = (slot: SlotNode, reading: Reading): Reading[] => readOne(slot, reading);

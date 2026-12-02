@@ -10,7 +10,7 @@
 import { SuggestionCategory } from '../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../registry/types';
 import type { CursorPosition } from './cursor';
-import { format, withSymbol } from './format';
+import { BRACES, format, withSymbol, write } from './format';
 import type { Expected } from './reading';
 
 const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLowerCase()}`;
@@ -45,11 +45,11 @@ export const buildKeywordItem = (
 
   // One that is always followed by a map comes with its braces, the cursor between them.
   if (opensMap) {
-    return { ...item, text: `${item.text}{ $0 }`, asSnippet: true };
+    return { ...item, text: `${item.text}${BRACES}`, asSnippet: true };
   }
 
-  // One whose symbol is always followed by a text comes with that text, to be typed over,
-  // and with the keyword that closes the clause.
+  // One that opens a clause comes with all of it: the text after its symbol, to be typed
+  // over, and the keyword that closes the clause.
   if (filledWith) {
     const { text: fill, closedBy } = filledWith;
     const assigned = withSymbol(item, followedBy);
@@ -57,11 +57,10 @@ export const buildKeywordItem = (
     return {
       ...assigned,
       label: `${text} ${followedBy} "..."${closedBy ? ` ${closedBy}` : ''}`,
-      // It opens a clause that comes before what the command takes.
       category: SuggestionCategory.COMMAND_MODIFIER,
       text: closedBy
-        ? `${assigned.text}"$\{1:${fill}}" ${closedBy} $0`
-        : `${assigned.text}"$\{0:${fill}}"`,
+        ? `${assigned.text}${write(`"$\{1:${fill}}"`, 'value')}${write(closedBy, 'keyword')}$0`
+        : `${assigned.text}${write(`"$\{0:${fill}}"`, 'filled')}`,
       asSnippet: true,
     };
   }

@@ -60,6 +60,21 @@ describe('FUSE Autocomplete', () => {
       ]);
     });
 
+    it('reads the FUSE type in capitals too', async () => {
+      await fuseExpectSuggestions('FROM a | FUSE RRF ', [
+        '\n',
+        'SCORE BY ',
+        'KEY BY ',
+        'GROUP BY ',
+        'WITH { $0 }',
+        '| ',
+      ]);
+      await fuseExpectSuggestions('FROM a | FUSE LINEAR WITH { ', [
+        '"normalizer": "$0"',
+        '"weights": { $0 }',
+      ]);
+    });
+
     it('does not suggest already used arguments', async () => {
       await fuseExpectSuggestions('FROM a | FUSE linear SCORE BY x KEY BY y ', [
         '\n',

@@ -54,8 +54,8 @@ export type Expected =
   | { kind: 'end' };
 
 /**
- * A text to fill in that always follows a word and its symbol, as `"_dense_vector"` in
- * `suffix = "_dense_vector" ON`, and the keyword that always comes after it where one does.
+ * The text to fill in that follows a word which opens a clause and its symbol, as the text in
+ * `word = "text" KEYWORD`, and the keyword that closes the clause where there is one.
  */
 export interface FilledWith {
   text: string;

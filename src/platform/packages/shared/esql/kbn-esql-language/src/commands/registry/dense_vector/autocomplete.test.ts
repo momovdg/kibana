@@ -15,7 +15,6 @@ import { autocomplete } from './autocomplete';
 import {
   onCompleteItem,
   withCompleteItem,
-  withMapCompleteItem,
   pipeCompleteItem,
   newLineCompleteItem,
   assignCompletionItem,
@@ -276,7 +275,7 @@ describe('DENSE_VECTOR Autocomplete', () => {
     test('suggests the map opener once WITH is typed', async () => {
       await expectDenseVectorSuggestions(
         'from a | dense_vector textField WITH ',
-        [withMapCompleteItem.text],
+        ['{ $0 }'],
         mockCallbacks
       );
     });

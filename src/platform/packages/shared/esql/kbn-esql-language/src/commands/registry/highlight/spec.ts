@@ -30,6 +30,7 @@ const describe = (key: string, defaultMessage: string) =>
 
 const prefix = optional(
   word(HIGHLIGHT_PREFIX_KEYWORD, {
+    opensClause: true,
     detail: i18n.translate('esqlLanguage.commands.highlight.autocomplete.prefixModifierDetail', {
       defaultMessage: 'Custom column name prefix (default: highlight_)',
     }),
