@@ -113,10 +113,30 @@ export const readCursor = (innerText: string, command: ESQLAstAllCommands): Curs
 
 const PIPE = '|';
 
+/** The tokens up to the end of a command, and how many brackets are open there. */
+const upToEnd = (tokens: SpecToken[], openBrackets: number) => {
+  const rest: SpecToken[] = [];
+  let depth = openBrackets;
+
+  for (const token of tokens) {
+    const after = depth + depthOf(token);
+
+    // It ends at a pipe, or at the bracket that closes the query it is in.
+    if (after < 0 || (after === 0 && token.text === PIPE)) {
+      break;
+    }
+
+    depth = after;
+    rest.push(token);
+  }
+
+  return { rest, depth };
+};
+
 /**
  * What is written of a command with what comes after the cursor in it, for a part of the
  * command that reads another one written further on. A hole stands for what is at the cursor.
- * The command ends at a pipe, or at the bracket that closes the query it is in.
+ * A bracket that is open at the cursor and is not closed after it is closed by the hole.
  */
 export const readWithRest = (
   query: string,
@@ -125,18 +145,8 @@ export const readWithRest = (
   { tokens: before, openBrackets }: Pick<Cursor, 'tokens' | 'openBrackets'>
 ): SpecToken[] => {
   const after = lex(query, command).tokens.filter(({ start }) => start >= cursorPosition);
-  const rest: SpecToken[] = [];
-  let depth = openBrackets;
-
-  for (const token of after) {
-    depth += depthOf(token);
-
-    if (depth < 0 || (depth === 0 && token.text === PIPE)) {
-      break;
-    }
-
-    rest.push(token);
-  }
+  const closed = upToEnd(after, openBrackets);
+  const { rest } = closed.depth > 0 ? upToEnd(after, 0) : closed;
 
   return [
     ...before,

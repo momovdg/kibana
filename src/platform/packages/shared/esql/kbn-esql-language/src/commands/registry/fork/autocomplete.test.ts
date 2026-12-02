@@ -392,11 +392,13 @@ describe('FORK Autocomplete', () => {
               'FROM a | FORK (STATS AVG(integerField) WHERE integerField ',
               [
                 ': $0',
-                ...getFunctionSignaturesByReturnType(
-                  Location.STATS_WHERE,
-                  'any',
-                  { operators: true, skipAssign: true },
-                  ['integer']
+                ...withSpacedKeywords(
+                  getFunctionSignaturesByReturnType(
+                    Location.STATS_WHERE,
+                    'any',
+                    { operators: true, skipAssign: true },
+                    ['integer']
+                  )
                 ),
               ]
             );

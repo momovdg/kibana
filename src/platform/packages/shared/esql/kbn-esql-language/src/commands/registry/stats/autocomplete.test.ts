@@ -20,6 +20,9 @@ import {
   getFunctionSignaturesByReturnType,
   getLiteralsByType,
   getOperatorSuggestions,
+  withSpace,
+  withSpaceBefore,
+  withSpacedKeywords,
 } from '../../../__tests__/commands/autocomplete';
 import {
   comparisonFunctions,
@@ -109,7 +112,8 @@ const statsExpectSuggestions = (
 ) => {
   return expectSuggestions(
     query,
-    expectedSuggestions,
+    // An operator that comes with nothing after it is followed by a space.
+    withSpacedKeywords(expectedSuggestions),
     context,
     'stats',
     mockCallbacks,
@@ -549,7 +553,8 @@ describe('STATS Autocomplete', () => {
       test('when typing right paren', async () => {
         await statsExpectSuggestions(
           'from a | stats a = min(integerField) | sort b',
-          [
+          // The cursor is right against the closing bracket: what comes next has a space before.
+          withSpaceBefore([
             '\n',
             'WHERE ',
             'BY ',
@@ -561,7 +566,7 @@ describe('STATS Autocomplete', () => {
               { operators: true, skipAssign: true },
               ['integer']
             ),
-          ],
+          ]),
           mockCallbacks,
           mockContext,
           36
@@ -573,9 +578,10 @@ describe('STATS Autocomplete', () => {
           'from a | eval col0=round(b), col1=round(c) | stats ',
           EXPECTED_FOR_FIRST_EMPTY_EXPRESSION
         );
+        // Right against the comma, what comes next has a space before it.
         await statsExpectSuggestions(
           'from a | stats col0=min(b),col1=c,',
-          EXPECTED_FOR_EMPTY_EXPRESSION
+          withSpaceBefore(EXPECTED_FOR_EMPTY_EXPRESSION)
         );
       });
 
@@ -609,7 +615,7 @@ describe('STATS Autocomplete', () => {
       describe('...WHERE expression...', () => {
         it('suggests fields and functions in empty expression', async () => {
           await statsExpectSuggestions('FROM a | STATS MIN(b) WHERE ', [
-            ...getFieldNamesByType('any'),
+            ...withSpace(getFieldNamesByType('any')),
             ...getFunctionSignaturesByReturnType(Location.STATS_WHERE, 'any', { scalar: true }),
           ]);
         });
@@ -713,7 +719,7 @@ describe('STATS Autocomplete', () => {
         const expected = [
           ' = ',
           getDateHistogramCompletionItem().text,
-          ...getFieldNamesByType('any'),
+          ...withSpace(getFieldNamesByType('any')),
           ...allEvalFunctionsForStats,
           ...allGroupingFunctions,
         ];
@@ -733,43 +739,43 @@ describe('STATS Autocomplete', () => {
 
         await statsExpectSuggestions('from a | stats a=max(b) BY keywor', [
           ...expected,
-          ...getFieldNamesByType('any'),
+          ...withSpace(getFieldNamesByType('any')),
         ]);
 
         await statsExpectSuggestions('from a | stats a=max(b) BY integerField, keywor', [
           ...expected,
-          ...getFieldNamesByType('any').filter((name) => name !== 'integerField'),
+          ...withSpace(getFieldNamesByType('any').filter((name) => name !== 'integerField')),
         ]);
       });
 
       test('on complete column name', async () => {
         await statsExpectSuggestions('from a | stats a=max(b) by integerField', [
-          '\n',
+          'integerField\n',
           'integerField | ',
           'integerField, ',
         ]);
 
         await statsExpectSuggestions('from a | stats a=max(b) by col0 = integerField', [
-          '\n',
+          'integerField\n',
           'integerField | ',
           'integerField, ',
         ]);
 
         await statsExpectSuggestions('from a | stats a=max(b) by keywordField, integerField', [
-          '\n',
+          'integerField\n',
           'integerField | ',
           'integerField, ',
         ]);
 
         await statsExpectSuggestions(
           'from a | stats a=max(b) by keywordField, col0 = integerField',
-          ['\n', 'integerField | ', 'integerField, ']
+          ['integerField\n', 'integerField | ', 'integerField, ']
         );
       });
 
       test('attaches field range', async () => {
         const suggestions = await suggest('from a | stats a=max(b) by integerF');
-        const fieldSuggestion = suggestions.find((s) => s.text === 'integerField');
+        const fieldSuggestion = suggestions.find((s) => s.text === 'integerField ');
         expect(fieldSuggestion?.rangeToReplace).toEqual({
           start: 27,
           end: 35,
@@ -811,7 +817,7 @@ describe('STATS Autocomplete', () => {
       });
 
       test('after comma "," in grouping fields', async () => {
-        const fields = getFieldNamesByType('any');
+        const fields = withSpace(getFieldNamesByType('any'));
         await statsExpectSuggestions('from a | stats a=c by d, ', [
           ' = ',
           getDateHistogramCompletionItem().text,
@@ -819,12 +825,16 @@ describe('STATS Autocomplete', () => {
           ...allEvalFunctionsForStats,
           ...allGroupingFunctions,
         ]);
-        await statsExpectSuggestions('from a | stats a=min(b),', [
-          ' = ',
-          ...allAggFunctions,
-          ...allEvalFunctionsForStats,
-          ...allGroupingFunctions,
-        ]);
+        // Right against the comma, what comes next has a space before it.
+        await statsExpectSuggestions(
+          'from a | stats a=min(b),',
+          withSpaceBefore([
+            ' = ',
+            ...allAggFunctions,
+            ...allEvalFunctionsForStats,
+            ...allGroupingFunctions,
+          ])
+        );
         await statsExpectSuggestions('from a | stats avg(b) by c, ', [
           ' = ',
           getDateHistogramCompletionItem().text,
@@ -1100,7 +1110,7 @@ describe('STATS Autocomplete', () => {
       });
 
       test('after comma in BY with assignment should suggest fields and functions', async () => {
-        const fields = getFieldNamesByType('any');
+        const fields = withSpace(getFieldNamesByType('any'));
 
         await statsExpectSuggestions(
           'FROM a | STATS BY col = BUCKET(@timestamp, 50, ?_tstart, ?_tend), ',

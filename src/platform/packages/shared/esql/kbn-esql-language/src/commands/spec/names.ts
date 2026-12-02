@@ -9,6 +9,7 @@
 
 import type { SpecToken } from './cursor';
 import { readSpec } from './match';
+import { isNamed } from './reading';
 import type { CommandSpec, SlotNode } from './types';
 
 /** A name a part of a command defines, with the text of the expression it stands for. */
@@ -39,12 +40,8 @@ export const namesDefinedFor = (
         return;
       }
 
-      const before = written[position - 1];
-      // The name, its symbol, and then the expression.
-      const isNamed = before?.slot.role === 'newName' && before.end + 1 === value.index;
-
       found.set(value.index, {
-        name: isNamed ? before.text : undefined,
+        name: isNamed(written, position) ? written[position - 1].text : undefined,
         expression: query.slice(tokens[value.index].start, tokens[value.end - 1].end),
       });
     });

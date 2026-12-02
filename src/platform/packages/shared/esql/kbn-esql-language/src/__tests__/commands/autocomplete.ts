@@ -394,11 +394,11 @@ export const withSpaceBefore = (texts: string[]): string[] =>
   texts.map((text) => (/^[\n,]/.test(text) ? text : ` ${text}`));
 
 /**
- * Texts as a command read from its spec inserts them: an operator made of words that takes
- * nothing after it, as `IS NULL`, is followed by a space.
+ * Texts as a command read from its spec inserts them: an operator that comes with nothing
+ * after it, as `IS NULL` or the minus before a value, is followed by a space.
  */
 export const withSpacedKeywords = (texts: string[]): string[] =>
-  texts.map((text) => (/^ ?[A-Z]+( [A-Z]+)*$/.test(text) ? `${text} ` : text));
+  texts.map((text) => (/^ ?([A-Z]+( [A-Z]+)*|-)$/.test(text) ? `${text} ` : text));
 
 export function getOperatorSuggestions(
   operators: Array<{ name: string; signatures: Array<{ params: unknown[] }> }>

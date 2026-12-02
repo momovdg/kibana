@@ -106,6 +106,13 @@ describe('what an expression reads of another part of its command', () => {
     ).toEqual(['keywordField']);
   });
 
+  it('has them after a bracket left open at the cursor, with commands after', async () => {
+    expect(await columnsFor('FROM a | STATS AVG(▮ BY abc = doubleField')).toContain('abc');
+    expect(await columnsFor('FROM a | STATS AVG(▮ BY abc = doubleField | KEEP abc')).toContain(
+      'abc'
+    );
+  });
+
   it('does not read past the end of the command', async () => {
     expect(
       await columnsFor('FROM a | STATS COUNT() WHERE ▮ | STATS SUM(x) BY bucket = keywordField')

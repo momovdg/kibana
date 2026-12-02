@@ -665,11 +665,13 @@ describe('autocomplete', () => {
       'BY ',
       ', ',
       '| ',
-      ...getFunctionSignaturesByReturnType(
-        Location.STATS,
-        'any',
-        { operators: true, skipAssign: true },
-        ['double']
+      ...withSpacedKeywords(
+        getFunctionSignaturesByReturnType(
+          Location.STATS,
+          'any',
+          { operators: true, skipAssign: true },
+          ['double']
+        )
       ),
     ]);
 
@@ -678,7 +680,7 @@ describe('autocomplete', () => {
       'col0 = ',
       { ...getDateHistogramCompletionItem(), sortText: '0000' },
       ...getFunctionSignaturesByReturnType(Location.STATS, 'any', { grouping: true, scalar: true }),
-      ...getFieldNamesByType('any'),
+      ...getFieldNamesByType('any').map((name) => `${name} `),
     ]);
 
     // WHERE argument
@@ -1082,14 +1084,16 @@ describe('autocomplete', () => {
       attachTriggerCommand('WHERE '),
       attachTriggerCommand('BY '),
       attachTriggerCommand('| '),
-      ...getFunctionSignaturesByReturnType(
-        Location.STATS,
-        'any',
-        {
-          operators: true,
-          skipAssign: true,
-        },
-        ['integer']
+      ...withSpacedKeywords(
+        getFunctionSignaturesByReturnType(
+          Location.STATS,
+          'any',
+          {
+            operators: true,
+            skipAssign: true,
+          },
+          ['integer']
+        )
       ),
     ]);
 
@@ -1108,14 +1112,18 @@ describe('autocomplete', () => {
     testSuggestions('FROM a | STATS AVG(numberField) BY /', [
       { ...getDateHistogramCompletionItem(), sortText: '0000' },
       attachTriggerCommand('col0 = '),
-      ...getFieldNamesByType('any').map(attachTriggerCommand),
+      ...getFieldNamesByType('any')
+        .map((name) => `${name} `)
+        .map(attachTriggerCommand),
       ...allByCompatibleFunctions,
     ]);
 
     // STATS argument BY assignment (checking field suggestions)
     testSuggestions('FROM a | STATS AVG(numberField) BY col0 = /', [
       { ...getDateHistogramCompletionItem(), sortText: '0000' },
-      ...getFieldNamesByType('any').map(attachTriggerCommand),
+      ...getFieldNamesByType('any')
+        .map((name) => `${name} `)
+        .map(attachTriggerCommand),
       ...allByCompatibleFunctions,
     ]);
 

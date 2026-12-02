@@ -310,10 +310,16 @@ describe('matchSpec', () => {
       expect(kinds('bytes = 1 , bytes')).toEqual(['expression']);
     });
 
-    it('starts again after a comma, with the expressions written so far', () => {
-      const [, next] = matchSpec(fields, tokensOf('total = bytes , bytes + 1 ,'), { fits });
+    it('starts again after a comma, with the expressions written on their own so far', () => {
+      const [, next] = matchSpec(fields, tokensOf('total = bytes , extension , bytes + 1 ,'), {
+        fits,
+      });
 
-      expect(next).toMatchObject({ kind: 'slot', slot: expression, listed: ['bytes', 'bytes+1'] });
+      expect(next).toMatchObject({
+        kind: 'slot',
+        slot: expression,
+        listed: ['extension', 'bytes+1'],
+      });
     });
   });
 

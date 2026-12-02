@@ -101,6 +101,8 @@ export interface ExpressionSlot {
    * or its own text. The part reads no other in turn: an order of parts has no circle.
    */
   reads?: ReadSlot;
+  /** The editor proposes a ready-made date histogram where the expression starts. */
+  dateHistogram?: boolean;
   /** False where no column can be read: nothing comes before the command. */
   columns?: false;
 }

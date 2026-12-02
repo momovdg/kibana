@@ -10,13 +10,16 @@
 import { choice, keyword, named, optional, repeat, slot, type CommandSpec } from '../../spec/types';
 import { Location } from '../types';
 
-const grouping = slot('expression', { functions: Location.STATS_BY, unique: true });
+const grouping = slot('expression', {
+  functions: Location.STATS_BY,
+  unique: true,
+  dateHistogram: true,
+});
 
 // The groupings are worked out first: an aggregation and its filter read the names they
 // define, though these are written after them.
 const aggregation = slot('expression', {
   functions: Location.STATS,
-  computed: true,
   aggregates: { overTimeSeries: Location.STATS_TIMESERIES },
   reads: grouping,
 });
@@ -28,7 +31,11 @@ const filter = slot('expression', {
   reads: grouping,
 });
 
-const groupings = [keyword('BY'), repeat(named(grouping))] as const;
+/** `[column =] expression [WHERE boolean_expression]`, one or more. */
+export const aggregations = repeat(named(aggregation), optional(keyword('WHERE'), filter));
+
+/** `BY [grouping_column =] grouping_expression`, one or more. */
+export const groupings = [keyword('BY'), repeat(named(grouping))] as const;
 
 /**
  * `STATS [column1 =] expression1 [WHERE boolean_expression1][, ...]
@@ -36,9 +43,4 @@ const groupings = [keyword('BY'), repeat(named(grouping))] as const;
  *
  * It has aggregations, or groupings, or both: not nothing.
  */
-export const statsSpec: CommandSpec = [
-  choice(
-    [repeat(named(aggregation), optional(keyword('WHERE'), filter)), optional(...groupings)],
-    groupings
-  ),
-];
+export const statsSpec: CommandSpec = [choice([aggregations, optional(...groupings)], groupings)];

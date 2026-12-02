@@ -203,7 +203,8 @@ describe('autocomplete.suggest', () => {
       expect(suggestions).toContainEqual(
         expect.objectContaining({
           label: '??field',
-          text: '??field',
+          // A control for a field is written as a column is: with a space after it.
+          text: '??field ',
           kind: 'Constant',
           detail: 'Named parameter',
           category: 'user_defined_column',

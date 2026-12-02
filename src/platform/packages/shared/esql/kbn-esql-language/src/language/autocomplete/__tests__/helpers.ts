@@ -487,7 +487,7 @@ export const attachTriggerCommand = (
     : withAutoSuggest(s as ISuggestionItem);
 
 const spacedKeyword = (text: string): string =>
-  /^ ?[A-Z]+( [A-Z]+)*$/.test(text) ? `${text} ` : text;
+  /^ ?([A-Z]+( [A-Z]+)*|-)$/.test(text) ? `${text} ` : text;
 
 /**
  * Suggestions as a command read from its spec inserts them: an operator made of words that

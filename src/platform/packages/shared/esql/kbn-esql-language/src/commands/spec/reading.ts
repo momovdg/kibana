@@ -115,6 +115,18 @@ export const withValue = (reading: Reading, slot: SlotNode, end: number): Readin
   };
 };
 
-/** What is already written for a slot: it comes more than once in a list. */
+/** Whether a written value is given a name: a new name and its symbol come right before it. */
+export const isNamed = (written: WrittenValue[], position: number): boolean => {
+  const before = written[position - 1];
+
+  return before?.slot.role === 'newName' && before.end + 1 === written[position].index;
+};
+
+/**
+ * What is already written on its own for a slot that comes more than once in a list. What is
+ * given a name is not on its own: it is that name which is written once.
+ */
 export const listedFor = (slot: SlotNode, { written }: Reading): string[] =>
-  written.filter((value) => value.slot === slot).map(({ text }) => text);
+  written
+    .filter((value, position) => value.slot === slot && !isNamed(written, position))
+    .map(({ text }) => text);

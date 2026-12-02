@@ -10,6 +10,12 @@
 import { isColumn } from '@elastic/esql';
 import { ESQLVariableType } from '@kbn/esql-types';
 import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
+import { columnExists } from '../../definitions/utils/autocomplete/helpers';
+import {
+  getDateHistogramCompletionItem,
+  getTimeseriesDateHistogramCompletionItem,
+} from '../../registry/complete_items';
+import type { ICommandContext, ISuggestionItem } from '../../registry/types';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { ExpressionSlot } from '../types';
@@ -20,6 +26,12 @@ import { scopeOf } from './expression_scope';
 
 const unquoted = (name: string): string => name.replace(/`/g, '');
 
+/** A ready-made date histogram: the one for a time series where the source is one. */
+const buildDateHistogram = (context: ICommandContext | undefined): ISuggestionItem =>
+  (context?.isTimeseriesSource
+    ? getTimeseriesDateHistogramCompletionItem
+    : getDateHistogramCompletionItem)(context?.histogramBarTarget ?? 0);
+
 /**
  * What starts or continues an expression, from the code the commands share for expressions.
  * Once it is whole, and of the type the slot asks for, what the spec has after it can come.
@@ -29,7 +41,8 @@ export const offerExpression = async (
   { start, listed, precededBy, then, afterWord }: ExpectedSlot,
   context: OfferContext
 ): Promise<SlotOffer> => {
-  const { functions, type, subqueries, unique, columns, computed, aggregates } = slot;
+  const { functions, type, subqueries, unique, columns, computed, aggregates, dateHistogram } =
+    slot;
   const { query, command, cursorPosition, cursor } = context;
 
   const scope = scopeOf(slot, context);
@@ -38,9 +51,12 @@ export const offerExpression = async (
     return { items: [] };
   }
 
-  // Where no column can be read, none is offered, whatever the editor knows of.
-  const callbacks =
-    columns === false ? { ...scope.callbacks, getByType: async () => [] } : scope.callbacks;
+  // Where no column can be read, none is offered, whatever the editor knows of: where nothing
+  // comes before the command, and at the top of an aggregation, outside the call to a function.
+  const readsColumns = columns !== false && !(aggregates && cursor.openBrackets === 0);
+  const callbacks = readsColumns
+    ? scope.callbacks
+    : { ...scope.callbacks, getByType: async () => [] };
 
   // The word being typed is a part of the expression, though it is not read as written yet.
   const root = findExpressionRoot(command, start ?? cursor.word?.start);
@@ -65,14 +81,28 @@ export const offerExpression = async (
       ...(aggregates && { suggestFields: false, controlType: ESQLVariableType.FUNCTIONS }),
     },
   });
-  const { expressionType, isComplete, insideFunction } = found;
+  const { expressionType, isComplete, insideFunction, position } = found;
   const hasItsType = !type || type === 'any' || expressionType === type;
   // Where a value is computed, a column on its own is whole only once it is given a name.
   const computesNothing = computed === true && precededBy !== '=' && root && isColumn(root);
   const isWhole = isComplete && !insideFunction && hasItsType && !computesNothing;
 
+  // Nothing of it is written yet, or only a word that is no column.
+  const isUnknownWord =
+    root && isColumn(root) && !columnExists(root.parts.join('.'), scope.context);
+  const isStarting =
+    !insideFunction && (isUnknownWord || (!root && position === 'empty_expression'));
+  // At the top of an aggregation a control stands for a function: its bracket comes against it.
+  const isFunctionControl = ({ text }: ISuggestionItem): boolean =>
+    aggregates !== undefined && cursor.openBrackets === 0 && text.startsWith('??');
+
   return {
-    items: suggestions.map((item) => formatExpressionItem(item, cursor)),
+    items: [
+      ...suggestions.map((item) =>
+        isFunctionControl(item) ? item : formatExpressionItem(item, cursor)
+      ),
+      ...(dateHistogram && isStarting ? [buildDateHistogram(scope.context)] : []),
+    ],
     ...(isWhole && { then, afterWord }),
   };
 };

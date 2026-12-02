@@ -11,7 +11,10 @@ import { i18n } from '@kbn/i18n';
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { withAutoSuggest } from '../../definitions/utils/autocomplete/helpers';
 import type { ISuggestionItem, ICommandCallbacks, ICommandContext } from '../types';
-import { autocomplete as statsAutocomplete } from '../stats/autocomplete';
+import { createSpecAutocomplete } from '../../spec/suggest';
+import { inlineStatsSpec } from './spec';
+
+const inlineStatsAutocomplete = createSpecAutocomplete(inlineStatsSpec);
 
 export async function autocomplete(
   query: string,
@@ -67,7 +70,7 @@ export async function autocomplete(
   // case "INLINE STATS" or "INLINE (...more spaces) STATS "
   const hasCompleteInlineStats = /^INLINE\s+STATS(\s|$)/.test(currentInput);
   if (hasCompleteInlineStats) {
-    return statsAutocomplete(query, command, callbacks, context, cursorPosition);
+    return inlineStatsAutocomplete(query, command, callbacks, context, cursorPosition);
   }
 
   return [];

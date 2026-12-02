@@ -8,6 +8,7 @@
  */
 
 import { Parser, isColumn } from '@elastic/esql';
+import type { ESQLSingleAstItem } from '@elastic/esql/types';
 import { NOT_SUGGESTED_TYPES } from '../../../query_columns_service';
 import { getExpressionType } from '../../definitions/utils/expressions';
 import { buildColumnSuggestions } from '../../definitions/utils/functions';
@@ -31,6 +32,15 @@ export interface ExpressionScope {
 
 const unquoted = (name: string): string => name.replace(/`/g, '');
 
+/** An expression read on its own. None where its text is not one: it defines nothing then. */
+const parse = (expression: string): ESQLSingleAstItem | undefined => {
+  try {
+    return Parser.parseExpression(expression).root;
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * The names as columns, each typed from its expression read on its own against the columns
  * before the command. A column on its own defines nothing: it is the column it names, unless
@@ -43,10 +53,10 @@ const toColumns = (
   const defined = new Map<string, ESQLUserDefinedColumn>();
 
   for (const { name, expression } of names) {
-    const { root } = Parser.parseExpression(expression);
+    const root = parse(expression);
     const columnName = unquoted(name ?? expression);
 
-    if (name || !isColumn(root) || defined.has(columnName)) {
+    if (root && (name || !isColumn(root) || defined.has(columnName))) {
       defined.set(columnName, {
         name: columnName,
         type: getExpressionType(root, columns, unmappedFieldsStrategy),
