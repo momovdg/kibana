@@ -7,8 +7,8 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { Parser } from '@elastic/esql';
-import { isWrittenWhole, readCursor } from './cursor';
+import { Parser, Walker } from '@elastic/esql';
+import { isWrittenWhole, readCursor, readWithRest } from './cursor';
 
 /** The cursor at the end of a query, in its last command. */
 const cursorAt = (query: string) => {
@@ -100,5 +100,42 @@ describe('what is written of a command up to the cursor', () => {
   it('reports what is written before the word that the lexer makes no token of', () => {
     expect(cursorAt('SHOW lolz ').hasUnreadText).toBe(true);
     expect(cursorAt('SHOW INFO ').hasUnreadText).toBe(false);
+  });
+
+  describe('with what comes after the cursor in the command', () => {
+    /** The tokens of the command the cursor (`▮`) is in, a hole (`◌`) standing for the cursor. */
+    const around = (marked: string): string[] => {
+      const cursorPosition = marked.indexOf('▮');
+      const query = marked.replace('▮', '');
+      const before = query.slice(0, cursorPosition);
+      // The command the cursor is in: the last one to start, also inside a branch.
+      const commands = Walker.commands(Parser.parse(before).root);
+      const command = commands[commands.length - 1];
+
+      return readWithRest(query, cursorPosition, command, readCursor(before, command)).map(
+        ({ text, isHole }) => (isHole ? '◌' : text)
+      );
+    };
+
+    it('has a hole at the cursor, in the place of the word being typed', () => {
+      expect(around('FROM a | STATS AVG(by▮) BY abc = bytes')).toEqual(
+        'AVG ( ◌ ) BY abc = bytes'.split(' ')
+      );
+    });
+
+    it('ends at the pipe that ends the command', () => {
+      expect(around('FROM a | STATS COUNT() WHERE ▮ BY abc = bytes | KEEP abc')).toEqual(
+        'COUNT ( ) WHERE ◌ BY abc = bytes'.split(' ')
+      );
+    });
+
+    it('does not end at a pipe in brackets, nor go past the bracket the command is in', () => {
+      expect(around('FROM a | WHERE ▮ x IN (FROM b | KEEP x) | LIMIT 1')).toEqual(
+        '◌ x IN ( FROM b | KEEP x )'.split(' ')
+      );
+      expect(around('FROM a | FORK (STATS AVG(▮) BY abc = bytes) (LIMIT 1)')).toEqual(
+        'AVG ( ◌ ) BY abc = bytes'.split(' ')
+      );
+    });
   });
 });

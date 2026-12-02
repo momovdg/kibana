@@ -49,8 +49,8 @@ const isExpression = (expected: Expected): boolean =>
 const followsSpec = (reading: Reading): boolean =>
   reading.outcome === 'cursor' || (reading.outcome === 'written' && isAtCursor(reading));
 
-/** Each way the tokens can be read by the spec. */
-const read = (spec: CommandSpec, tokens: SpecToken[]): Reading[] => {
+/** Each way the tokens can be read by the spec, as far as they follow it. */
+export const readSpec = (spec: CommandSpec, tokens: SpecToken[]): Reading[] => {
   const fixed = fixedOf(spec);
 
   return readNodes(spec, {
@@ -122,10 +122,10 @@ export const matchSpec = (
 
     return kept.length ? kept : readings;
   };
-  const readings = read(spec, tokens);
+  const readings = readSpec(spec, tokens);
   const pending = readings.filter((reading) => reading.pending);
   const sure = readings.filter((reading) => !reading.pending);
-  const withWord = word ? fitting(read(spec, [...tokens, word])) : [];
+  const withWord = word ? fitting(readSpec(spec, [...tokens, word])) : [];
   const expected = expectedBy(word ? sure : fitting(sure)).map((item) => {
     if (item.kind !== 'slot') {
       return item;

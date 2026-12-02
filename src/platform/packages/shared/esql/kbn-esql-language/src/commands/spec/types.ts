@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { ListableSlot, SlotNode, SlotOf, SlotRole } from './slot_types';
+import type { ListableSlot, ReadSlot, SlotNode, SlotOf, SlotRole } from './slot_types';
 
 export type {
   ColumnSlot,
@@ -103,13 +103,20 @@ export type OptionsArgument<Role extends SlotRole> = keyof OptionsOf<Role> exten
     ? [options?: OptionsOf<Role>]
     : [options: OptionsOf<Role>];
 
+// A slot that is not said to read another part reads none: only such a slot can be read.
+type SlotBuilt<Role extends SlotRole, Options> = Role extends 'expression'
+  ? Options extends { reads: object }
+    ? SlotOf<Role>
+    : ReadSlot
+  : SlotOf<Role>;
+
 /** A slot, by what it takes: the options are the ones of that role. */
-export const slot = <Role extends SlotRole>(
+export const slot = <Role extends SlotRole, Args extends OptionsArgument<Role>>(
   role: Role,
-  ...[options]: OptionsArgument<Role>
-): SlotOf<Role> =>
+  ...[options]: Args
+): SlotBuilt<Role, Args[0]> =>
   // The role and its own options make the slot of that role.
-  ({ kind: 'slot', role, ...options }) as SlotOf<Role>;
+  ({ kind: 'slot', role, ...options }) as SlotBuilt<Role, Args[0]>;
 
 /** One or more of a slot, separated by commas, with what holds for the list. */
 export const listOf = <Slot extends ListableSlot>(

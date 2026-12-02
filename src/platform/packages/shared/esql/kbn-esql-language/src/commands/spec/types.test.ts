@@ -7,13 +7,16 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type {
-  Keyword,
-  OptionalNode,
-  OptionsArgument,
-  RepeatNode,
-  SlotNode,
-  SlotRole,
+import { Location } from '../registry/types';
+import type { ExpressionSlot } from './slot_types';
+import {
+  slot,
+  type Keyword,
+  type OptionalNode,
+  type OptionsArgument,
+  type RepeatNode,
+  type SlotNode,
+  type SlotRole,
 } from './types';
 
 /*
@@ -51,6 +54,17 @@ describe('the vocabulary of a spec', () => {
     const aListSetByHand: Accepts<OptionsArgument<'column'>, [{ list: { unique: true } }]> = false;
 
     expect([onASlotOnItsOwn, aListSetByHand]).toEqual([false, false]);
+  });
+
+  it('lets a slot read a part that reads no other: an order of parts has no circle', () => {
+    const read = slot('expression', { functions: Location.STATS_BY });
+    const reader = slot('expression', { functions: Location.STATS, reads: read });
+    type Readable = NonNullable<ExpressionSlot['reads']>;
+    const aPartThatReadsNone: Accepts<Readable, typeof read> = true;
+    const aPartThatReadsAnother: Accepts<Readable, typeof reader> = false;
+
+    expect([aPartThatReadsNone, aPartThatReadsAnother]).toEqual([true, false]);
+    expect(reader.reads).toBe(read);
   });
 
   it('repeats at least one part', () => {

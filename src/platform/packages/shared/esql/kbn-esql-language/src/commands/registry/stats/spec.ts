@@ -10,19 +10,23 @@
 import { choice, keyword, named, optional, repeat, slot, type CommandSpec } from '../../spec/types';
 import { Location } from '../types';
 
+const grouping = slot('expression', { functions: Location.STATS_BY, unique: true });
+
+// The groupings are worked out first: an aggregation and its filter read the names they
+// define, though these are written after them.
 const aggregation = slot('expression', {
   functions: Location.STATS,
   computed: true,
   aggregates: { overTimeSeries: Location.STATS_TIMESERIES },
+  reads: grouping,
 });
 
 const filter = slot('expression', {
   functions: Location.STATS_WHERE,
   type: 'boolean',
   subqueries: true,
+  reads: grouping,
 });
-
-const grouping = slot('expression', { functions: Location.STATS_BY, unique: true });
 
 const groupings = [keyword('BY'), repeat(named(grouping))] as const;
 

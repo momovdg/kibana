@@ -19,6 +19,7 @@ import type { Cursor } from './cursor';
 import { format } from './format';
 import { buildKeywordItem } from './keyword';
 import type { Expected, ExpectedSlot } from './reading';
+import type { CommandSpec } from './types';
 import { offerColumns } from './slots/column';
 import { offerConstants } from './slots/constant';
 import { offerExpression } from './slots/expression';
@@ -31,7 +32,9 @@ export interface OfferContext {
   callbacks?: ICommandCallbacks;
   context?: ICommandContext;
   cursorPosition: number;
-  cursor: Pick<Cursor, 'word' | 'position' | 'openBrackets'>;
+  cursor: Omit<Cursor, 'hasUnreadText'>;
+  /** The spec of the command: a part of it can read another. */
+  spec: CommandSpec;
 }
 
 /**

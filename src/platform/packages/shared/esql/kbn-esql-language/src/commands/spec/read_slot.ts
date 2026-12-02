@@ -90,7 +90,8 @@ const endOfExpression = (reading: Reading): number => {
       return index;
     }
 
-    depth += depthOf(tokens[index]);
+    // A closing bracket with none open is not its own. A hole closes all it has open.
+    depth = tokens[index].isHole ? 0 : Math.max(0, depth + depthOf(tokens[index]));
   }
 
   return tokens.length;

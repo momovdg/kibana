@@ -11,7 +11,7 @@ import { Parser } from '@elastic/esql';
 import { existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { isVisibleToken, readEsqlLexer } from '../../language/shared/lexer_scope';
-import type { CommandSpec, Keyword, SpecNode } from '../spec/types';
+import type { CommandSpec, Keyword, SlotNode, SpecNode } from '../spec/types';
 import { esqlCommandRegistry } from '.';
 
 const { symbolicNames } = Parser.create('').lexer;
@@ -49,6 +49,45 @@ const keywordsOf = (nodes: readonly SpecNode[]): Keyword[] =>
     }
   });
 
+/** Every list of parts in a spec: the spec itself, and what its nodes hold. */
+const sequencesOf = (nodes: readonly SpecNode[]): Array<readonly SpecNode[]> => [
+  nodes,
+  ...nodes.flatMap((node) => {
+    switch (node.kind) {
+      case 'optional':
+      case 'repeat':
+        return sequencesOf(node.nodes);
+      case 'choice':
+        return node.forms.flatMap(sequencesOf);
+      case 'slot':
+      case 'keyword':
+      case 'word':
+      case 'symbol':
+        return [];
+    }
+  }),
+];
+
+const slotsOf = (spec: CommandSpec): SlotNode[] =>
+  sequencesOf(spec).flatMap((nodes) =>
+    nodes.flatMap((node) => (node.kind === 'slot' ? [node] : []))
+  );
+
+/** The slots that can be given a name: each comes right after a new name and its symbol. */
+const namedSlotsOf = (spec: CommandSpec): SpecNode[] =>
+  sequencesOf(spec).flatMap((nodes) =>
+    nodes.filter((node, position) => {
+      const [name, symbol] = [nodes[position - 2], nodes[position - 1]];
+
+      return (
+        node.kind === 'slot' &&
+        name?.kind === 'slot' &&
+        name.role === 'newName' &&
+        symbol?.kind === 'symbol'
+      );
+    })
+  );
+
 /**
  * How the lexer reads a word written after the name of a command: the names of the tokens it
  * makes of it. A keyword of the grammar is one token, named as the keyword.
@@ -82,6 +121,22 @@ describe('the specs of the commands', () => {
     );
 
     expect(unknown).toEqual([]);
+  });
+
+  it('have a part read by another only where that part is in the spec and can be given a name', () => {
+    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec)
+        .flatMap((slot) => (slot.role === 'expression' && slot.reads ? [slot.reads] : []))
+        .filter((read) => !namedSlotsOf(spec).includes(read))
+        .map(() => name)
+    );
+    const readers = commandsWithSpec.filter(({ spec = [] }) =>
+      slotsOf(spec).some((slot) => slot.role === 'expression' && slot.reads)
+    );
+
+    expect(misplaced).toEqual([]);
+    // The check has something to check.
+    expect(readers.length).toBeGreaterThan(0);
   });
 
   it('would catch a word that is no keyword of the grammar', () => {

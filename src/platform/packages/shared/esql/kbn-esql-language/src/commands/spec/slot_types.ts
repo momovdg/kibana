@@ -95,6 +95,12 @@ export interface ExpressionSlot {
     /** The functions it takes inside an aggregation, where the source is a time series. */
     overTimeSeries?: Location;
   };
+  /**
+   * A part of the command whose names the expression reads too, wherever it is written: the
+   * language works that part out first. A name is the one given to it, as `name = expression`,
+   * or its own text. The part reads no other in turn: an order of parts has no circle.
+   */
+  reads?: ReadSlot;
   /** False where no column can be read: nothing comes before the command. */
   columns?: false;
 }
@@ -113,3 +119,6 @@ export type SlotOf<Role extends SlotRole> = Extract<SlotNode, { role: Role }>;
 
 /** A slot that there can be one or more of, separated by commas. */
 export type ListableSlot = Extract<SlotNode, { list?: object }>;
+
+/** An expression slot that another reads: it reads none itself. */
+export type ReadSlot = ExpressionSlot & { reads?: undefined };

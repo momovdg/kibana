@@ -16,6 +16,7 @@ import type { ExpressionSlot } from '../types';
 import { formatExpressionItem } from './expression_format';
 import { getFunctionsToIgnore, hasAggregation } from './expression_functions';
 import { findExpressionRoot } from './expression_root';
+import { scopeOf } from './expression_scope';
 
 const unquoted = (name: string): string => name.replace(/`/g, '');
 
@@ -31,26 +32,28 @@ export const offerExpression = async (
   const { functions, type, subqueries, unique, columns, computed, aggregates } = slot;
   const { query, command, cursorPosition, cursor } = context;
 
-  if (!context.callbacks?.getByType) {
+  const scope = scopeOf(slot, context);
+
+  if (!scope.callbacks?.getByType) {
     return { items: [] };
   }
 
   // Where no column can be read, none is offered, whatever the editor knows of.
   const callbacks =
-    columns === false ? { ...context.callbacks, getByType: async () => [] } : context.callbacks;
+    columns === false ? { ...scope.callbacks, getByType: async () => [] } : scope.callbacks;
 
   // The word being typed is a part of the expression, though it is not read as written yet.
   const root = findExpressionRoot(command, start ?? cursor.word?.start);
   // Inside an aggregation over a time series, the functions that aggregate over time too.
   const overTimeSeries =
-    context.context?.isTimeseriesSource && cursor.openBrackets > 0 && aggregates?.overTimeSeries;
+    scope.context?.isTimeseriesSource && cursor.openBrackets > 0 && aggregates?.overTimeSeries;
   const { suggestions, computed: found } = await suggestForExpression({
     query,
     expressionRoot: root,
     command,
     cursorPosition,
     location: overTimeSeries && hasAggregation(root) ? overTimeSeries : functions,
-    context: context.context,
+    context: scope.context,
     callbacks,
     options: {
       preferredExpressionType: type,

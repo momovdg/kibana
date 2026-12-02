@@ -48,6 +48,8 @@ export type Expected =
 export interface WrittenValue {
   slot: SlotNode;
   text: string;
+  /** How many tokens are read before it. */
+  index: number;
   /** How many tokens are read once it is. */
   end: number;
 }
@@ -106,7 +108,11 @@ export const withValue = (reading: Reading, slot: SlotNode, end: number): Readin
     .map((token) => token.text)
     .join('');
 
-  return { ...reading, index: end, written: [...reading.written, { slot, text, end }] };
+  return {
+    ...reading,
+    index: end,
+    written: [...reading.written, { slot, text, index: reading.index, end }],
+  };
 };
 
 /** What is already written for a slot: it comes more than once in a list. */

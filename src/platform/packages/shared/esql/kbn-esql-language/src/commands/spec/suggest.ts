@@ -22,16 +22,9 @@ import type { CommandSpec } from './types';
 export const createSpecAutocomplete =
   (spec: CommandSpec): ICommandMethods<ICommandContext>['autocomplete'] =>
   async (query, command, callbacks, context, cursorPosition = query.length) => {
-    const { tokens, hasUnreadText, ...cursor } = readCursor(
-      query.substring(0, cursorPosition),
-      command
-    );
-    const expected = matchSpec(spec, tokens, {
-      word: cursor.word,
-      hasUnreadText,
-      fits: fitsSlot(context),
-    });
-    const offerContext = { query, command, callbacks, context, cursorPosition, cursor };
+    const cursor = readCursor(query.substring(0, cursorPosition), command);
+    const expected = matchSpec(spec, cursor.tokens, { ...cursor, fits: fitsSlot(context) });
+    const offerContext = { query, command, callbacks, context, cursorPosition, cursor, spec };
     const items = await Promise.all(expected.map((item) => offer(item, offerContext)));
 
     return items.flat();
