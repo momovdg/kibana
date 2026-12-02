@@ -37,7 +37,7 @@ describe('FUSE Autocomplete', () => {
 
   describe('FUSE arguments', () => {
     it('suggests all FUSE arguments + FUSE types if FUSE has no arguments', async () => {
-      await fuseExpectSuggestions('FROM a | FUSE /', [
+      await fuseExpectSuggestions('FROM a | FUSE ', [
         '\n',
         'linear ',
         'rrf ',
@@ -50,7 +50,7 @@ describe('FUSE Autocomplete', () => {
     });
 
     it('does not suggest FUSE types if FUSE already has one', async () => {
-      await fuseExpectSuggestions('FROM a | FUSE linear /', [
+      await fuseExpectSuggestions('FROM a | FUSE linear ', [
         '\n',
         'SCORE BY ',
         'KEY BY ',
@@ -63,10 +63,19 @@ describe('FUSE Autocomplete', () => {
     it('does not suggest already used arguments', async () => {
       await fuseExpectSuggestions('FROM a | FUSE linear SCORE BY x KEY BY y ', [
         '\n',
+        // The list of keys can go on.
+        ', ',
         'GROUP BY ',
         'WITH { $0 }',
         '| ',
       ]);
+    });
+
+    it('suggests the end of the command once every argument is written', async () => {
+      await fuseExpectSuggestions(
+        'FROM a | FUSE linear SCORE BY x KEY BY y GROUP BY z WITH { "normalizer": "none" } ',
+        ['\n', '| ']
+      );
     });
 
     // A bug in the parser makes it to missbehave if the map is not the last argument
@@ -79,7 +88,7 @@ describe('FUSE Autocomplete', () => {
     });
 
     it('does not suggest FUSE type if another argument has been added', async () => {
-      await fuseExpectSuggestions('FROM a | FUSE SCORE BY x /', [
+      await fuseExpectSuggestions('FROM a | FUSE SCORE BY x ', [
         '\n',
         'KEY BY ',
         'GROUP BY ',
@@ -97,8 +106,8 @@ describe('FUSE Autocomplete', () => {
         expectedDoubleFields.map((name) => ({ label: name, text: name }))
       );
       await fuseExpectSuggestions(
-        'FROM a | FUSE linear SCORE BY /',
-        expectedDoubleFields,
+        'FROM a | FUSE linear SCORE BY ',
+        expectedDoubleFields.map((name) => `${name} `),
         mockCallbacks
       );
     });
@@ -110,8 +119,8 @@ describe('FUSE Autocomplete', () => {
         expectedDoubleFields.map((name) => ({ label: name, text: name }))
       );
       await fuseExpectSuggestions(
-        'FROM a | FUSE linear SCORE BY doubleFi/',
-        expectedDoubleFields,
+        'FROM a | FUSE linear SCORE BY doubleFi',
+        expectedDoubleFields.map((name) => `${name} `),
         mockCallbacks
       );
     });
@@ -125,8 +134,8 @@ describe('FUSE Autocomplete', () => {
         expectedStringFields.map((name) => ({ label: name, text: name }))
       );
       await fuseExpectSuggestions(
-        'FROM a | FUSE linear GROUP BY /',
-        expectedStringFields,
+        'FROM a | FUSE linear GROUP BY ',
+        expectedStringFields.map((name) => `${name} `),
         mockCallbacks
       );
     });
@@ -138,8 +147,8 @@ describe('FUSE Autocomplete', () => {
         expectedStringFields.map((name) => ({ label: name, text: name }))
       );
       await fuseExpectSuggestions(
-        'FROM a | FUSE linear GROUP BY textFi/',
-        expectedStringFields,
+        'FROM a | FUSE linear GROUP BY textFi',
+        expectedStringFields.map((name) => `${name} `),
         mockCallbacks
       );
     });
@@ -153,7 +162,7 @@ describe('FUSE Autocomplete', () => {
         expectedStringFields.map((name) => ({ label: name, text: name }))
       );
       await fuseExpectSuggestions(
-        'FROM a | FUSE linear KEY BY /',
+        'FROM a | FUSE linear KEY BY ',
         expectedStringFields,
         mockCallbacks
       );
@@ -166,7 +175,7 @@ describe('FUSE Autocomplete', () => {
         expectedStringFields.map((name) => ({ label: name, text: name }))
       );
       await fuseExpectSuggestions(
-        'FROM a | FUSE linear KEY BY textFi/',
+        'FROM a | FUSE linear KEY BY textFi',
         expectedStringFields,
         mockCallbacks
       );
@@ -179,7 +188,7 @@ describe('FUSE Autocomplete', () => {
         expectedStringFields.map((name) => ({ label: name, text: name }))
       );
       await fuseExpectSuggestions(
-        'FROM a | FUSE linear KEY BY keywordField, /',
+        'FROM a | FUSE linear KEY BY keywordField, ',
         expectedStringFields,
         mockCallbacks
       );
@@ -192,7 +201,7 @@ describe('FUSE Autocomplete', () => {
         expectedStringFields.map((name) => ({ label: name, text: name }))
       );
       await fuseExpectSuggestions(
-        'FROM a | FUSE linear KEY BY keywordField, textFi/',
+        'FROM a | FUSE linear KEY BY keywordField, textFi',
         expectedStringFields,
         mockCallbacks
       );
@@ -205,20 +214,20 @@ describe('FUSE Autocomplete', () => {
         expectedStringFields.map((name) => ({ label: name, text: name }))
       );
       await fuseExpectSuggestions(
-        'FROM a | FUSE KEY BY keywordField, textField, /',
+        'FROM a | FUSE KEY BY keywordField, textField, ',
         expectedStringFields,
         mockCallbacks
       );
       expect(mockCallbacks.getByType).toHaveBeenCalledWith(
         ESQL_STRING_TYPES,
-        ['keywordField', 'textField'], // Ignored fields
-        { openSuggestions: true }
+        ['keywordField', 'textField'] // Ignored fields
       );
     });
 
     it('suggests other config arguments after KEY BY fields', async () => {
       await fuseExpectSuggestions('FROM a | FUSE KEY BY keywordField, textField ', [
         '\n',
+        ', ',
         'SCORE BY ',
         'GROUP BY ',
         'WITH { $0 }',
@@ -235,7 +244,7 @@ describe('FUSE Autocomplete', () => {
       await fuseExpectSuggestions(
         'FROM a | FUSE KEY BY keywordField, textField',
         [
-          'textField \n',
+          'textField\n',
           'textField GROUP BY ',
           'textField SCORE BY ',
           'textField WITH { $0 }',
@@ -253,7 +262,7 @@ describe('FUSE Autocomplete', () => {
         expectedStringFields.map((name) => ({ label: name, text: name }))
       );
       await fuseExpectSuggestions(
-        'FROM a | FUSE linear SCORE BY keywordField GROUP BY keywordField WITH {} KEY BY /',
+        'FROM a | FUSE linear SCORE BY keywordField GROUP BY keywordField WITH {} KEY BY ',
         expectedStringFields,
         mockCallbacks
       );

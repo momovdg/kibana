@@ -9,6 +9,7 @@
 
 import { ControlTriggerSource, type ESQLVariableType } from '@kbn/esql-types';
 import { getControlSuggestionIfSupported } from '../../definitions/utils/autocomplete/helpers';
+import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
 import { buildConstantsDefinitions } from '../../definitions/utils/literals';
 import { buildAddValuePlaceholder } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
@@ -31,13 +32,34 @@ const offerControls = (type: ESQLVariableType, { context }: OfferContext): ISugg
  * controls. In a list, the values for an item after the first can differ.
  */
 export const offerConstants = (
-  { suggestedValues = [], detail = '', placeholders = [], control, textToFill, list }: ConstantSlot,
+  {
+    suggestedValues = [],
+    detail = '',
+    placeholders = [],
+    control,
+    textToFill,
+    list,
+    words = {},
+  }: ConstantSlot,
   listed: string[],
   context: OfferContext
 ): ISuggestionItem[] => {
   const values = (listed.length && list?.suggestedNextValues) || suggestedValues;
 
   return [
+    ...Object.entries(words).map(([word, about]) =>
+      format(
+        {
+          label: word,
+          text: word,
+          kind: 'Value',
+          detail: about,
+          category: SuggestionCategory.VALUE,
+        },
+        'value',
+        context.cursor.position
+      )
+    ),
     ...buildConstantsDefinitions([...values], detail).map((item) =>
       format(item, 'value', context.cursor.position)
     ),

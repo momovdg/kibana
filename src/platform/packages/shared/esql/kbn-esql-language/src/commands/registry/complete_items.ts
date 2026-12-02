@@ -375,22 +375,6 @@ export function buildSubqueryCompleteItems(options?: {
     );
 }
 
-export const minMaxValueCompleteItem: ISuggestionItem = {
-  label: 'minmax',
-  text: 'minmax',
-  kind: 'Value',
-  detail: 'minmax',
-  category: SuggestionCategory.VALUE,
-};
-
-export const noneValueCompleteItem: ISuggestionItem = {
-  label: 'none',
-  text: 'none',
-  kind: 'Value',
-  detail: 'none',
-  category: SuggestionCategory.VALUE,
-};
-
 export const getNewUserDefinedColumnSuggestion = (label: string): ISuggestionItem => {
   return withAutoSuggest({
     label,

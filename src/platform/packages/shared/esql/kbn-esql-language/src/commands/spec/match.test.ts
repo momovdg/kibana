@@ -11,6 +11,7 @@ import { matchSpec } from './match';
 import type { SpecToken } from './cursor';
 import { Location } from '../registry/types';
 import {
+  anyOrder,
   choice,
   keyword,
   listOf,
@@ -597,6 +598,48 @@ describe('matchSpec', () => {
       expect(matchSpec(withQuery, [], { hasUnreadText: true }).map(({ kind }) => kind)).toEqual([
         'slot',
       ]);
+    });
+  });
+
+  describe('parts in any order', () => {
+    const method = slot('constant', { words: { linear: 'Linear', rrf: 'Reciprocal rank' } });
+    const clauses = anyOrder(
+      optional(keyword('SCORE BY'), column),
+      optional(keyword('KEY BY'), listOf(slot('column'))),
+      optional(keyword('WITH'), column)
+    );
+    const fuse: CommandSpec = [choice([method, clauses], [clauses])];
+    const texts = (text: string) =>
+      matchSpec(fuse, tokensOf(text))
+        .map((item) => ('text' in item ? item.text : item.kind))
+        .sort();
+
+    it('can each start where none is written, and the command can end', () => {
+      expect(texts('linear')).toEqual(['KEY BY', 'SCORE BY', 'WITH', 'end']);
+    });
+
+    it('are read whichever comes first, and each is written once', () => {
+      expect(texts('KEY BY a')).toEqual(['SCORE BY', 'WITH', 'end', 'separator']);
+      expect(texts('WITH a KEY BY b SCORE BY c')).toEqual(['end']);
+      expect(texts('SCORE BY a SCORE BY')).toEqual([]);
+    });
+
+    it('expect what is left of a keyword of several words', () => {
+      expect(matchSpec(fuse, tokensOf('SCORE'))).toEqual([
+        { kind: 'keyword', text: 'SCORE BY', followedBy: undefined, rest: 'BY' },
+      ]);
+    });
+
+    it('come after a constant that is one of a few words, and no other word', () => {
+      const name = (text: string): SpecToken => ({
+        text,
+        start: 0,
+        end: text.length,
+        isName: true,
+      });
+
+      expect(matchSpec(fuse, [name('rrf')]).map(({ kind }) => kind)).toContain('end');
+      expect(matchSpec(fuse, [name('other')])).toEqual([]);
     });
   });
 });

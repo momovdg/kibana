@@ -42,6 +42,8 @@ const keywordsOf = (nodes: readonly SpecNode[]): Keyword[] =>
         return keywordsOf(node.nodes);
       case 'choice':
         return node.forms.flatMap(keywordsOf);
+      case 'anyOrder':
+        return node.clauses.flatMap(({ nodes: parts }) => keywordsOf(parts));
       case 'slot':
       case 'symbol':
       // A word is no keyword of the grammar: there is nothing to compare it with.
@@ -60,6 +62,8 @@ const sequencesOf = (nodes: readonly SpecNode[]): Array<readonly SpecNode[]> => 
         return sequencesOf(node.nodes);
       case 'choice':
         return node.forms.flatMap(sequencesOf);
+      case 'anyOrder':
+        return node.clauses.flatMap(({ nodes: parts }) => sequencesOf(parts));
       case 'slot':
       case 'keyword':
       case 'word':
@@ -227,6 +231,25 @@ describe('the specs of the commands', () => {
     expect(misplaced).toEqual([]);
     // The check has something to check.
     expect(dependent.length).toBeGreaterThan(0);
+  });
+
+  it('have the keys of a map depend only on a slot of the spec, by the words it can be', () => {
+    const byValue = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec).flatMap((slot) =>
+        slot.role === 'map' && slot.parametersBy ? [{ name, spec, by: slot.parametersBy }] : []
+      )
+    );
+    const misplaced = byValue
+      .filter(
+        ({ spec, by }) =>
+          !slotsOf(spec).includes(by.slot) ||
+          Object.keys(by.values).some((value) => !(value in (by.slot.words ?? {})))
+      )
+      .map(({ name }) => name);
+
+    expect(misplaced).toEqual([]);
+    // The check has something to check.
+    expect(byValue.length).toBeGreaterThan(0);
   });
 
   it('have an option that holds for a part with a name, or one that is repeated, only there', () => {

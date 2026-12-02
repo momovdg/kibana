@@ -112,17 +112,20 @@ describe('Suggestion Ordering', () => {
   });
 
   describe('FUSE command', () => {
-    it('should start with next actions before the rest of the fuse suggestions', async () => {
+    it('should start with the keywords of the command, then the next actions and the methods', async () => {
       const { suggest } = await setup();
       const suggestions = await suggest('FROM a | FUSE /');
-      const orderedTexts = suggestions.map((s) => s.text);
 
-      expect(orderedTexts[0]).toBe('WITH { $0 }');
-      expect(orderedTexts[1]).toBe('\n');
-      expect(orderedTexts[2]).toBe('| ');
-      expect(orderedTexts[3]).toBe('linear ');
-      expect(orderedTexts[4]).toBe('rrf ');
-      expect(orderedTexts.indexOf('SCORE BY ')).toBeGreaterThan(4);
+      expect(suggestions.map((s) => s.text)).toEqual([
+        'GROUP BY ',
+        'KEY BY ',
+        'SCORE BY ',
+        'WITH { $0 }',
+        '\n',
+        '| ',
+        'linear ',
+        'rrf ',
+      ]);
     });
   });
 });

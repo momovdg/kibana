@@ -120,6 +120,36 @@ describe('what a map offers', () => {
     });
   });
 
+  describe('whose keys depend on the value written for a slot', () => {
+    const method = slot('constant', { words: { linear: 'Linear', rrf: 'Reciprocal rank' } });
+    const rrf = { rank_constant: { type: 'number', suggestedValues: ['60'] } } as const;
+    const linear = { normalizer: { type: 'string' } } as const;
+    const options = slot('map', {
+      parameters: rrf,
+      parametersBy: { slot: method, values: { rrf, linear } },
+    });
+    const keysFor = async (written: string | undefined) =>
+      (
+        await offerMap(
+          options,
+          { kind: 'slot', slot: options, listed: [], start: 5 },
+          { ...at('WITH { '), references: { valueOf: () => written, writtenFor: () => [] } }
+        )
+      ).map(({ text }) => text);
+
+    it('has its own keys while no value is written', async () => {
+      expect(await keysFor(undefined)).toEqual(['"rank_constant": ']);
+    });
+
+    it('has the keys of the value that is written, whatever its case', async () => {
+      expect(await keysFor('LINEAR')).toEqual(['"normalizer": "$0"']);
+    });
+
+    it('has no key the editor knows for a value that is not listed', async () => {
+      expect(await keysFor('other')).toEqual([]);
+    });
+  });
+
   it('is nothing for a key it does not have', async () => {
     expect(await textsAt('WITH { "other": ')).toEqual([]);
   });

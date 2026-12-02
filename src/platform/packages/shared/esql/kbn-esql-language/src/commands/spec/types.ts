@@ -40,11 +40,14 @@ export type Keyword =
   | 'ASC'
   | 'BY'
   | 'DESC'
+  | 'GROUP BY'
   | 'INFO'
+  | 'KEY BY'
   | 'LIMIT'
   | 'NULLS FIRST'
   | 'NULLS LAST'
   | 'ON'
+  | 'SCORE BY'
   | 'WHERE'
   | 'WITH';
 
@@ -101,6 +104,12 @@ export interface RepeatNode {
   nodes: readonly [SpecNode, ...SpecNode[]];
 }
 
+/** Parts that may each be left out, and come in any order: each is written once at most. */
+export interface AnyOrderNode {
+  kind: 'anyOrder';
+  clauses: readonly [OptionalNode, ...OptionalNode[]];
+}
+
 export type SpecNode =
   | SlotNode
   | KeywordNode
@@ -108,7 +117,8 @@ export type SpecNode =
   | SymbolNode
   | OptionalNode
   | ChoiceNode
-  | RepeatNode;
+  | RepeatNode
+  | AnyOrderNode;
 
 /** The syntax of a command after its name. */
 export type CommandSpec = readonly SpecNode[];
@@ -167,6 +177,12 @@ export const symbol = (text: SymbolText): SymbolNode => ({ kind: 'symbol', text 
 export const optional = (...nodes: OptionalNode['nodes']): OptionalNode => ({
   kind: 'optional',
   nodes,
+});
+
+/** Parts that may each be left out, in any order: each is built with `optional`. */
+export const anyOrder = (...clauses: AnyOrderNode['clauses']): AnyOrderNode => ({
+  kind: 'anyOrder',
+  clauses,
 });
 
 /** One of several forms, each written as a list of its parts. */

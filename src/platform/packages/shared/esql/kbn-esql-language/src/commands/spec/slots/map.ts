@@ -69,6 +69,18 @@ const toParameters = async (
     )
   );
 
+/**
+ * The keys a map has: its own, or those of the value written for the slot they depend on.
+ * None for a value that has no keys of its own.
+ */
+const parametersOf = ({ parameters, parametersBy }: MapSlot, context: OfferContext) => {
+  const written = parametersBy && context.references.valueOf(parametersBy.slot);
+
+  return parametersBy && written !== undefined
+    ? (parametersBy.values[written.toLowerCase()] ?? {})
+    : parameters;
+};
+
 /** What the braces of a map are opened with for a key: its value to fill in. */
 const valueToFill = (parameter: MapParameter): string => {
   if (parameter.type === 'string') {
@@ -97,7 +109,7 @@ const textOfMap = ({ query, cursorPosition }: OfferContext): string => {
 
 /** The texts a list of the map can still take: those it can hold that are not written in it. */
 const offerListed = (
-  { parameters }: MapSlot,
+  parameters: MapSlot['parameters'],
   innerText: string,
   context: OfferContext
 ): ISuggestionItem[] | undefined => {
@@ -132,8 +144,10 @@ export const offerMap = async (
 
   const innerText = context.query.substring(0, context.cursorPosition);
 
+  const parameters = parametersOf(slot, context);
+
   return (
-    offerListed(slot, innerText, context) ??
-    getCommandMapExpressionSuggestions(innerText, await toParameters(slot.parameters, context))
+    offerListed(parameters, innerText, context) ??
+    getCommandMapExpressionSuggestions(innerText, await toParameters(parameters, context))
   );
 };

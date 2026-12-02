@@ -7,63 +7,12 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { followsOf, type Follows } from './follows';
+import { followsOf } from './follows';
+import { countWritten, expectedFor, readFixed } from './read_fixed';
 import { isGivenName, slotNamedBy } from './named';
 import { isSeparator, readSlot } from './read_slot';
-import { expecting, invalid, isAtCursor, listedFor, nextToken, type Reading } from './reading';
-import type {
-  ChoiceNode,
-  KeywordNode,
-  OptionalNode,
-  SpecNode,
-  SymbolNode,
-  WordNode,
-} from './types';
-
-type FixedNode = KeywordNode | WordNode | SymbolNode;
-
-const wordsOf = ({ text }: FixedNode): string[] => text.toUpperCase().split(' ');
-
-/** How many of the words of a keyword are written next, one after the other. */
-const countWritten = (node: FixedNode, { tokens, index }: Reading): number => {
-  const count = wordsOf(node).findIndex(
-    (word, position) => tokens[index + position]?.text.toUpperCase() !== word
-  );
-
-  return count === -1 ? wordsOf(node).length : count;
-};
-
-/**
- * What can come at the cursor for it. A word is offered with what always follows it, and
- * what is left of a keyword of several words where its first words are written.
- */
-const expectedFor = (
-  node: FixedNode,
-  { followedBy, opensMap, filledWith: filled }: Follows,
-  written = 0
-) =>
-  node.kind === 'symbol'
-    ? node
-    : {
-        ...node,
-        followedBy,
-        ...(opensMap && { opensMap }),
-        ...(node.kind === 'word' && filled && { filledWith: filled }),
-        ...(written > 0 && { rest: wordsOf(node).slice(written).join(' ') }),
-      };
-
-/** A keyword, a word or a symbol is written as it is, in any case. */
-const readFixed = (node: FixedNode, reading: Reading): Reading => {
-  const written = countWritten(node, reading);
-  const read = { ...reading, index: reading.index + written };
-
-  if (written === wordsOf(node).length) {
-    return read;
-  }
-
-  // The cursor is before it, or in it: what is left of it is what comes next.
-  return isAtCursor(read) ? expecting(read, expectedFor(node, reading, written)) : invalid(reading);
-};
+import { expecting, isAtCursor, listedFor, nextToken, type Reading } from './reading';
+import type { ChoiceNode, OptionalNode, SpecNode } from './types';
 
 /** A part that may be left out is there when its keyword is written. */
 const readOptional = ({ nodes }: OptionalNode, reading: Reading): Reading[] => {
@@ -108,6 +57,29 @@ const readRepeated = (
       : [read];
   });
 
+/**
+ * Parts in any order, each once: the one whose keyword is written next is read, then the
+ * others in turn. At the cursor, each one that is not written yet can start.
+ */
+const readAnyOrder = (clauses: readonly OptionalNode[], reading: Reading): Reading[] => {
+  // Once each is written, nothing of them is left to come.
+  if (!clauses.length) {
+    return [reading];
+  }
+  if (isAtCursor(reading)) {
+    return clauses.flatMap((clause) => readOptional(clause, reading));
+  }
+
+  const next = clauses.find(({ nodes: [first] }) => countWritten(first, reading) > 0);
+  const others = clauses.filter((clause) => clause !== next);
+
+  return next
+    ? readNodes(next.nodes, reading).flatMap((read) =>
+        read.outcome === 'written' ? readAnyOrder(others, read) : [read]
+      )
+    : [reading];
+};
+
 const readNode = (node: SpecNode, reading: Reading): Reading[] => {
   switch (node.kind) {
     case 'slot':
@@ -128,6 +100,8 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
       return readChoice(node, reading);
     case 'repeat':
       return readRepeated((item) => readNodes(node.nodes, item), reading);
+    case 'anyOrder':
+      return readAnyOrder(node.clauses, reading);
   }
 };
 

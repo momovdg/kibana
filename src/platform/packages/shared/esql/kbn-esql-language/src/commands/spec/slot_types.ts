@@ -88,6 +88,11 @@ export interface NewNameSlot {
 export interface ConstantSlot {
   kind: 'slot';
   role: 'constant';
+  /**
+   * The value is one of a few words, each with what the editor says about it, as the method
+   * in `FUSE linear`. The grammar reads such a word as a name; no other value is valid.
+   */
+  words?: Readonly<Record<string, string>>;
   /** Values the editor proposes, where any value of the kind is valid. */
   suggestedValues?: readonly string[];
   /** What the editor says about the proposed values. */
@@ -231,6 +236,8 @@ export type MapParameter = MapKey &
       }
   );
 
+export type MapParameters = Readonly<Record<string, MapParameter>>;
+
 /**
  * A slot that takes a map: keys with their values between braces, as `{ "key": "value" }`.
  * Each key is written once, in any order.
@@ -239,7 +246,13 @@ export interface MapSlot {
   kind: 'slot';
   role: 'map';
   /** The keys the map can have. */
-  parameters: Readonly<Record<string, MapParameter>>;
+  parameters: MapParameters;
+  /**
+   * The keys differ by the value written for a slot, wherever it is written: for a value
+   * listed, its keys take the place of `parameters`, which are those the map has while no
+   * value is written. For a value that is not listed the map has no key the editor knows.
+   */
+  parametersBy?: { slot: ConstantSlot; values: Readonly<Record<string, MapParameters>> };
   /** The key the editor opens the map with, where one is always written. */
   opensWith?: string;
 }

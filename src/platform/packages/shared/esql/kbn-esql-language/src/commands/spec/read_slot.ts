@@ -8,6 +8,7 @@
  */
 
 import { depthOf, type SpecToken } from './cursor';
+import { readMap } from './read_map';
 import {
   expecting,
   invalid,
@@ -77,8 +78,14 @@ const readValue = (slot: SlotNode, reading: Reading): Reading => {
   // A new name is a name for the grammar too: not a word of the language, nor a bracket. And
   // a constant is a literal: no name is one.
   const isNoName = slot.role === 'newName' && valueTokens.some(({ isName }) => isName === false);
+  const text = valueTokens.map((part) => part.text).join('');
+  // One of the words a constant can be is its value, though the grammar reads it as a name.
+  const isItsWord = slot.role === 'constant' && slot.words !== undefined && text in slot.words;
   const isNoLiteral =
-    slot.role === 'constant' && valueTokens.some(({ isName, text }) => isName && text !== '.');
+    slot.role === 'constant' &&
+    !isItsWord &&
+    (slot.words !== undefined ||
+      valueTokens.some(({ isName, text: part }) => isName && part !== '.'));
   // And a text in quotes is no column.
   const isNoColumn = slot.role === 'column' && token.text.startsWith('"');
 
@@ -126,36 +133,6 @@ const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
   return isAtCursor(reading)
     ? [atCursor]
     : [atCursor, { ...withValue(reading, slot, end), pending: true }];
-};
-
-const OPENS_MAP = '{';
-
-/**
- * A map is read by the code that offers it: from its opening brace to the brace that closes
- * it. Where it is not closed, the cursor is in it.
- */
-const readMap = (slot: SlotNode, reading: Reading): Reading => {
-  const token = nextToken(reading);
-  const atCursor = expecting(reading, { kind: 'slot', slot, listed: [], start: token?.start });
-
-  if (!token) {
-    return atCursor;
-  }
-  if (token.text !== OPENS_MAP) {
-    return invalid(reading);
-  }
-
-  let depth = 0;
-
-  for (let index = reading.index; index < reading.tokens.length; index++) {
-    depth += depthOf(reading.tokens[index]);
-
-    if (depth === 0) {
-      return withValue(reading, slot, index + 1);
-    }
-  }
-
-  return atCursor;
 };
 
 const readOne = (slot: SlotNode, reading: Reading): Reading[] => {

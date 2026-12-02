@@ -39,6 +39,8 @@ const fixedOf = (
         return fixedOf(node.nodes);
       case 'choice':
         return node.forms.flatMap(fixedOf);
+      case 'anyOrder':
+        return node.clauses.flatMap(({ nodes: parts }) => fixedOf(parts));
     }
   });
 
