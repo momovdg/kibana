@@ -157,6 +157,23 @@ describe('matchSpec', () => {
       expect(matchSpec(assigned, tokens)).toEqual([{ kind: 'slot', slot: column, listed: [] }]);
     });
 
+    it('can be a comma between two parts that are not a list', () => {
+      const first = slot('newName', { suggestedName: 'type' });
+      const second = slot('newName', { suggestedName: 'pValue' });
+      const pair: CommandSpec = [keyword('AS'), first, symbol(','), second];
+
+      expect(matchSpec(pair, tokensOf('AS'))).toEqual([
+        { kind: 'slot', slot: first, listed: [], followedBy: ',' },
+      ]);
+      expect(matchSpec(pair, tokensOf('AS type'))).toEqual([{ kind: 'symbol', text: ',' }]);
+      // The second is not given a name by the first: a comma is between them, not an `=`.
+      expect(matchSpec(pair, tokensOf('AS type ,'))).toEqual([
+        { kind: 'slot', slot: second, listed: [] },
+      ]);
+      expect(matchSpec(pair, tokensOf('AS type , pv'))).toEqual([{ kind: 'end' }]);
+      expect(matchSpec(pair, tokensOf('AS type , pv , more'))).toEqual([]);
+    });
+
     it('offers nothing where it is written in the place of a value', () => {
       expect(matchSpec(assigned, tokensOf('='))).toEqual([]);
     });

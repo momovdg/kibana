@@ -11,6 +11,7 @@ import { ReplacementRangeStrategyKind } from '../../language/autocomplete/utils/
 import { withAutoSuggest } from '../definitions/utils/autocomplete/helpers';
 import type { ISuggestionItem } from '../registry/types';
 import type { CursorPosition } from './cursor';
+import type { SymbolText } from './types';
 
 /*
  * How what the editor inserts is spaced, so that a query reads the same whatever command is
@@ -71,6 +72,23 @@ export const format = (
   });
 };
 
+/** How each symbol of a spec is spaced: as which kind of thing. */
+const SYMBOL_KINDS: Record<SymbolText, Inserted> = { '=': 'assignment', ',': 'separator' };
+
+export const kindOfSymbol = (symbol: SymbolText): Inserted => SYMBOL_KINDS[symbol];
+
 /** An item that is always followed by a symbol, as a name by its `=`, with that symbol. */
-export const withSymbol = (item: ISuggestionItem, symbol: string | undefined): ISuggestionItem =>
-  symbol ? { ...item, text: item.text + write(symbol, 'assignment') } : item;
+export const withSymbol = (
+  item: ISuggestionItem,
+  symbol: SymbolText | undefined
+): ISuggestionItem => {
+  if (!symbol) {
+    return item;
+  }
+
+  const kind = kindOfSymbol(symbol);
+  // A symbol that sticks to the word before it takes the place of the space after the item.
+  const text = SPACING[kind].before ? item.text : item.text.trimEnd();
+
+  return { ...item, text: text + write(symbol, kind) };
+};

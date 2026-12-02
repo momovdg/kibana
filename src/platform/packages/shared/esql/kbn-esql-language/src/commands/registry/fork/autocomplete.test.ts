@@ -286,7 +286,7 @@ describe('FORK Autocomplete', () => {
           );
           await forkExpectSuggestions(
             `FROM a | FORK (CHANGE_POINT `,
-            getFieldNamesByType(ESQL_NUMBER_TYPES),
+            withSpace(getFieldNamesByType(ESQL_NUMBER_TYPES)),
             mockCallbacks
           );
           await forkExpectSuggestions(
@@ -306,7 +306,7 @@ describe('FORK Autocomplete', () => {
           );
           await forkExpectSuggestions(
             `FROM a | FORK (CHANGE_POINT value on `,
-            getFieldNamesByType('any'),
+            withSpace(getFieldNamesByType('any')),
             mockCallbacks
           );
         });

@@ -113,11 +113,16 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
   }
 };
 
-/** Whether a part is given a name: a new name and its symbol come right before it. */
+/** Whether a part is given a name: a new name and its `=` come right before it. */
 export const isGivenName = (nodes: readonly SpecNode[], position: number): boolean => {
   const [name, symbol] = [nodes[position - 2], nodes[position - 1]];
 
-  return name?.kind === 'slot' && name.role === 'newName' && symbol?.kind === 'symbol';
+  return (
+    name?.kind === 'slot' &&
+    name.role === 'newName' &&
+    symbol?.kind === 'symbol' &&
+    symbol.text === '='
+  );
 };
 
 /**

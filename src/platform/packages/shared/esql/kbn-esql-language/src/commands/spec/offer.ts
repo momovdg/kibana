@@ -16,7 +16,7 @@ import {
 } from '../registry/complete_items';
 import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../registry/types';
 import type { Cursor } from './cursor';
-import { format } from './format';
+import { format, kindOfSymbol } from './format';
 import { buildKeywordItem } from './keyword';
 import type { Expected, ExpectedSlot } from './reading';
 import type { CommandSpec, SymbolText } from './types';
@@ -52,6 +52,8 @@ const symbolItem = (text: SymbolText): ISuggestionItem => {
   switch (text) {
     case '=':
       return assignCompletionItem;
+    case ',':
+      return commaCompleteItem;
   }
 };
 
@@ -67,7 +69,7 @@ const offerSlot = (
     case 'constant':
       return { items: offerConstants(slot, listed, context) };
     case 'newName':
-      return { items: offerNewName(followedBy, context) };
+      return { items: offerNewName(slot, followedBy, context) };
     case 'expression':
       return offerExpression(slot, expected, context);
   }
@@ -112,7 +114,7 @@ export async function offer(expected: Expected, context: OfferContext): Promise<
     case 'word':
       return [buildKeywordItem(expected, position)];
     case 'symbol':
-      return [format(symbolItem(expected.text), 'assignment', position)];
+      return [format(symbolItem(expected.text), kindOfSymbol(expected.text), position)];
     case 'separator':
       return [format(commaCompleteItem, 'separator', position)];
     case 'end':

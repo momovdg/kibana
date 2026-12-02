@@ -55,9 +55,12 @@ export interface WordNode {
 }
 
 /** The symbols a spec can have. */
-export type SymbolText = '=';
+export type SymbolText = '=' | ',';
 
-/** A symbol between two things, as the `=` after a new name. */
+/**
+ * A symbol between two things, as the `=` after a new name, or the comma between two parts
+ * that are not a list: each is written once, in its place.
+ */
 export interface SymbolNode {
   kind: 'symbol';
   text: SymbolText;

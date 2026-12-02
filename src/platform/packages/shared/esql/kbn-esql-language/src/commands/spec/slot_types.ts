@@ -33,10 +33,15 @@ export interface ColumnSlot {
   };
 }
 
-/** A slot that takes a name the user gives to something new, written before its `=`. */
+/** A slot that takes a name the user gives to something new. */
 export interface NewNameSlot {
   kind: 'slot';
   role: 'newName';
+  /**
+   * The name the editor proposes, where the name says what the thing is. Without it, a name
+   * is proposed only before an `=`, and it is one the editor makes up.
+   */
+  suggestedName?: string;
 }
 
 /** A slot that takes a literal value, as a number. */

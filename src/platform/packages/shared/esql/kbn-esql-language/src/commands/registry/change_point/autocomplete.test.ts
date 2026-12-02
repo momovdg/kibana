@@ -12,6 +12,7 @@ import {
   expectSuggestions,
   getFieldNamesByType,
   getFunctionSignaturesByReturnType,
+  withSpace,
 } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
@@ -68,21 +69,21 @@ describe('CHANGE_POINT Autocomplete', () => {
       expectedNumericFields.map((name) => ({ label: name, text: name }))
     );
     await changePointExpectSuggestions(
-      `from a | change_point /`,
-      expectedNumericFields,
+      `from a | change_point `,
+      withSpace(expectedNumericFields),
       mockCallbacks
     );
   });
 
   it('suggests ON after value column', async () => {
-    await changePointExpectSuggestions(`from a | change_point value /`, ['\n', ON, AS, BY, PIPE]);
+    await changePointExpectSuggestions(`from a | change_point value `, ['\n', ON, AS, BY, PIPE]);
   });
 
   it('suggests fields after ON', async () => {
-    const expectedFields = getFieldNamesByType('any');
-    await changePointExpectSuggestions(`from a | change_point value on /`, expectedFields);
+    const expectedFields = withSpace(getFieldNamesByType('any'));
+    await changePointExpectSuggestions(`from a | change_point value on `, expectedFields);
 
-    await changePointExpectSuggestions(`from a | change_point value on fi/`, expectedFields);
+    await changePointExpectSuggestions(`from a | change_point value on fi`, expectedFields);
   });
 
   describe('AS', () => {
@@ -99,8 +100,9 @@ describe('CHANGE_POINT Autocomplete', () => {
       await changePointExpectSuggestions(`from a | change_point value as `, ['changePointType, ']);
 
       await changePointExpectSuggestions(
-        `from a | change_point value on field as changePointType,/`,
-        ['pValue']
+        `from a | change_point value on field as changePointType,`,
+        // Right against the comma, the name has a space before it.
+        [' pValue ']
       );
     });
 
@@ -110,15 +112,16 @@ describe('CHANGE_POINT Autocomplete', () => {
       ]);
 
       await changePointExpectSuggestions(
-        `from a | change_point value on field as changePointType,/`,
-        ['pValue']
+        `from a | change_point value on field as changePointType,`,
+        // Right against the comma, the name has a space before it.
+        [' pValue ']
       );
     });
 
     it('suggests a default pValue column name', async () => {
       await changePointExpectSuggestions(
-        `from a | change_point value on field as changePointType,pValu/`,
-        ['pValue']
+        `from a | change_point value on field as changePointType,pValu`,
+        ['pValue ']
       );
     });
 
@@ -141,13 +144,13 @@ describe('CHANGE_POINT Autocomplete', () => {
 
   describe('BY', () => {
     it('suggests fields and functions after BY', async () => {
-      const expected = [...getFieldNamesByType('any'), ...allScalarFunctionsForBy];
+      const expected = [...withSpace(getFieldNamesByType('any')), ...allScalarFunctionsForBy];
       await changePointExpectSuggestions(`from a | change_point value by `, expected);
     });
 
     it('suggests fields and functions after BY <field>,', async () => {
       const expected = [
-        ...getFieldNamesByType('any').filter((name) => name !== 'keywordField'),
+        ...withSpace(getFieldNamesByType('any').filter((name) => name !== 'keywordField')),
         ...allScalarFunctionsForBy,
       ];
       await changePointExpectSuggestions(`from a | change_point value by keywordField, `, expected);
@@ -162,7 +165,7 @@ describe('CHANGE_POINT Autocomplete', () => {
     });
 
     it('suggests fields after BY in full form (value ON field AS type, pvalue BY)', async () => {
-      const expected = [...getFieldNamesByType('any'), ...allScalarFunctionsForBy];
+      const expected = [...withSpace(getFieldNamesByType('any')), ...allScalarFunctionsForBy];
       await changePointExpectSuggestions(
         `from a | change_point value on field as changePointType, pValue by `,
         expected

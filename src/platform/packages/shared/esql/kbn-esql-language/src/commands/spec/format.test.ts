@@ -8,7 +8,7 @@
  */
 
 import type { ISuggestionItem } from '../registry/types';
-import { format, write, type Inserted } from './format';
+import { format, withSymbol, write, type Inserted } from './format';
 
 const item = (text: string): ISuggestionItem => ({
   label: text,
@@ -68,5 +68,22 @@ describe('the spacing of what the editor inserts', () => {
 
   it('opens the suggestions again after an item', () => {
     expect(format(item('bytes'), 'value').command).toBeDefined();
+  });
+
+  describe('an item with the symbol that always follows it', () => {
+    it('has a space before an `=`', () => {
+      expect(withSymbol(format(item('total'), 'value'), '=').text).toBe('total = ');
+    });
+
+    it('has the comma right against it', () => {
+      expect(withSymbol(format(item('type'), 'value'), ',').text).toBe('type, ');
+      expect(withSymbol(format(item('type'), 'value', 'after_written'), ',').text).toBe(' type, ');
+    });
+
+    it('is the item as it is where no symbol follows', () => {
+      const name = format(item('pValue'), 'value');
+
+      expect(withSymbol(name, undefined)).toBe(name);
+    });
   });
 });
