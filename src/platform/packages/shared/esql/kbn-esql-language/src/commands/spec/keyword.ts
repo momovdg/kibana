@@ -20,7 +20,13 @@ const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLower
  * by a symbol comes with it, as a name comes with its `=`.
  */
 export const buildKeywordItem = (
-  { text, detail, followedBy, rest = text }: Extract<Expected, { kind: 'keyword' | 'word' }>,
+  {
+    text,
+    detail,
+    followedBy,
+    opensMap,
+    rest = text,
+  }: Extract<Expected, { kind: 'keyword' | 'word' }>,
   position: CursorPosition
 ): ISuggestionItem => {
   const item = format(
@@ -35,6 +41,11 @@ export const buildKeywordItem = (
     'keyword',
     position
   );
+
+  // One that is always followed by a map comes with its braces, the cursor between them.
+  if (opensMap) {
+    return { ...item, text: `${item.text}{ $0 }`, asSnippet: true };
+  }
 
   return withSymbol(item, followedBy);
 };

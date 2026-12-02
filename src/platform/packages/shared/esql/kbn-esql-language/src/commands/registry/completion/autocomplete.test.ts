@@ -64,7 +64,7 @@ const PROMPT_SUGGESTIONS = [
   ...getFieldNamesByType(ESQL_STRING_TYPES).map((fieldName) => `${fieldName} `),
   ...getFunctionSignaturesByReturnType(Location.COMPLETION, ['text', 'keyword', 'unknown'], {
     scalar: true,
-  }).map((text) => `${text} `),
+  }),
 ];
 
 describe('COMPLETION Autocomplete', () => {
@@ -88,7 +88,7 @@ describe('COMPLETION Autocomplete', () => {
 
   it('suggests PROMPT_SUGGESTIONS when typing a column', async () => {
     await completionExpectSuggestions(
-      `FROM a | COMPLETION kubernetes.some/`,
+      `FROM a | COMPLETION kubernetes.some`,
       PROMPT_SUGGESTIONS,
       mockCallbacks
     );
@@ -103,12 +103,13 @@ describe('COMPLETION Autocomplete', () => {
   });
 
   it('suggests WITH after the user writes a param as prompt', async () => {
-    await completionExpectSuggestions(`FROM a | COMPLETION ? `, ['WITH { $0 }']);
+    // A parameter can be of any type: operators can go on from it too.
+    await completionExpectSuggestions(`FROM a | COMPLETION ? `, { contains: ['WITH { $0 }'] });
   });
 
   it('suggests WITH after the prompt', async () => {
-    await completionExpectSuggestions(`FROM a | COMPLETION "prompt" /`, ['WITH { $0 }']);
-    await completionExpectSuggestions(`FROM a | COMPLETION "prompt" WIT/`, ['WITH { $0 }']);
+    await completionExpectSuggestions(`FROM a | COMPLETION "prompt" `, ['WITH { $0 }']);
+    await completionExpectSuggestions(`FROM a | COMPLETION "prompt" WIT`, ['WITH { $0 }']);
   });
 
   it('suggests opening braces when WITH is already typed', async () => {
@@ -160,14 +161,15 @@ describe('COMPLETION Autocomplete', () => {
   it('suggests pipe after complete command', async () => {
     await completionExpectSuggestions(
       `FROM a | COMPLETION "prompt" WITH { "inference_id": "inference_1" }`,
-      ['\n', '| ']
+      // Right against the closing brace, the pipe has a space before it.
+      ['\n', ' | ']
     );
   });
 
   it('suggests pipe after incomplete but enclosed map expression', async () => {
     await completionExpectSuggestions(`FROM a | COMPLETION "prompt" WITH { "inference_id": "" }`, [
       '\n',
-      '| ',
+      ' | ',
     ]);
     await completionExpectSuggestions(`FROM a | COMPLETION "prompt" WITH { "inference_id": "" } `, [
       '\n',
@@ -180,7 +182,7 @@ describe('COMPLETION Autocomplete', () => {
       await completionExpectSuggestions(
         'FROM a | COMPLETION ',
         {
-          contains: ['CONCAT($0) ', 'textField ', 'keywordField '],
+          contains: ['CONCAT($0)', 'textField ', 'keywordField '],
           notContains: ['doubleField '],
         },
         mockCallbacks

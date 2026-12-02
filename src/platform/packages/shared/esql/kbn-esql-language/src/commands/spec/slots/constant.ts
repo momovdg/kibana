@@ -15,6 +15,7 @@ import type { ISuggestionItem } from '../../registry/types';
 import { format } from '../format';
 import type { OfferContext } from '../offer';
 import type { ConstantSlot } from '../types';
+import { buildTextToFill } from './text_to_fill';
 
 /** A control for the value, where the editor can make one, and the controls that exist. */
 const offerControls = (type: ESQLVariableType, { context }: OfferContext): ISuggestionItem[] =>
@@ -30,7 +31,7 @@ const offerControls = (type: ESQLVariableType, { context }: OfferContext): ISugg
  * controls. In a list, the values for an item after the first can differ.
  */
 export const offerConstants = (
-  { suggestedValues = [], detail = '', placeholders = [], control, list }: ConstantSlot,
+  { suggestedValues = [], detail = '', placeholders = [], control, textToFill, list }: ConstantSlot,
   listed: string[],
   context: OfferContext
 ): ISuggestionItem[] => {
@@ -42,5 +43,6 @@ export const offerConstants = (
     ),
     ...placeholders.map((placeholder) => buildAddValuePlaceholder(placeholder)),
     ...(control ? offerControls(control, context) : []),
+    ...(textToFill ? [buildTextToFill(textToFill, context.cursor.position)] : []),
   ];
 };

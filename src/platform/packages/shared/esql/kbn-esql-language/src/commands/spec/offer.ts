@@ -25,6 +25,7 @@ import { offerColumns } from './slots/column';
 import { offerConstants } from './slots/constant';
 import { offerEntities } from './slots/entity';
 import { offerExpression } from './slots/expression';
+import { offerMap } from './slots/map';
 import { offerNewName } from './slots/new_name';
 
 /** What an offer can read: the query and its command, what the editor knows, the cursor. */
@@ -72,6 +73,8 @@ const offerSlot = (
       return { items: offerConstants(slot, listed, context) };
     case 'entity':
       return offerEntities(slot, context).then((items) => ({ items }));
+    case 'map':
+      return offerMap(slot, expected, context).then((items) => ({ items }));
     case 'newName':
       return { items: offerNewName(slot, expected, context) };
     case 'expression':

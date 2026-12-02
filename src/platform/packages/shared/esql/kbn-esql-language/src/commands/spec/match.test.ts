@@ -482,4 +482,63 @@ describe('matchSpec', () => {
       expect(fits).toHaveBeenCalledWith(expect.objectContaining({ text: 'total', naming: field }));
     });
   });
+
+  describe('a map', () => {
+    const map = slot('map', { parameters: { inference_id: { type: 'string' } } });
+    const withMap: CommandSpec = [column, optional(keyword('WITH'), map)];
+    const kinds = (text: string) =>
+      matchSpec(withMap, tokensOf(text)).map((expected) =>
+        expected.kind === 'slot' ? expected.slot.role : expected.kind
+      );
+
+    it('comes with the keyword before it: that keyword opens it', () => {
+      expect(matchSpec(withMap, tokensOf('bytes'))).toEqual([
+        { kind: 'keyword', text: 'WITH', opensMap: true },
+        { kind: 'end' },
+      ]);
+    });
+
+    it('is expected before its brace, and from its brace on while it is not closed', () => {
+      expect(matchSpec(withMap, tokensOf('bytes WITH'))).toEqual([
+        { kind: 'slot', slot: map, listed: [] },
+      ]);
+      expect(matchSpec(withMap, tokensOf('bytes WITH { "inference_id" :'))).toEqual([
+        { kind: 'slot', slot: map, listed: [], start: 11 },
+      ]);
+      expect(kinds('bytes WITH { "a" : { "b" : 1 } ,')).toEqual(['map']);
+    });
+
+    it('ends at the brace that closes it', () => {
+      expect(kinds('bytes WITH { "inference_id" : "x" }')).toEqual(['end']);
+      expect(kinds('bytes WITH { "a" : { "b" : 1 } }')).toEqual(['end']);
+    });
+
+    it('offers nothing where something else is written in its place', () => {
+      expect(kinds('bytes WITH extension')).toEqual([]);
+    });
+
+    it('goes on where the lexer made no token of what is written, as an expression does', () => {
+      expect(
+        matchSpec(withMap, tokensOf('bytes WITH {'), { hasUnreadText: true }).map(
+          ({ kind }) => kind
+        )
+      ).toEqual(['slot']);
+    });
+  });
+
+  describe('a constant', () => {
+    const query = slot('constant');
+    const withName: CommandSpec = [choice([slot('newName'), symbol('='), query], [query])];
+    const token = (text: string, isName: boolean): SpecToken => ({
+      text,
+      start: 0,
+      end: text.length,
+      isName,
+    });
+
+    it('is a literal: a name of the grammar is not read as one', () => {
+      expect(matchSpec(withName, [token('total', true)])).toEqual([{ kind: 'symbol', text: '=' }]);
+      expect(matchSpec(withName, [token('"text"', false)])).toEqual([{ kind: 'end' }]);
+    });
+  });
 });

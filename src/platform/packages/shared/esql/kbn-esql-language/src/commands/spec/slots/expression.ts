@@ -23,6 +23,7 @@ import { formatExpressionItem } from './expression_format';
 import { functionsAt, getFunctionsToIgnore, isInCall } from './expression_functions';
 import { findExpressionRoot } from './expression_root';
 import { scopeOf } from './expression_scope';
+import { buildTextToFill } from './text_to_fill';
 
 /** A ready-made date histogram: the one for a time series where the source is one. */
 const buildDateHistogram = (context: ICommandContext | undefined): ISuggestionItem =>
@@ -40,6 +41,7 @@ export const offerExpression = async (
   context: OfferContext
 ): Promise<SlotOffer> => {
   const { type, subqueries, unique, columns, computed, aggregates, dateHistogram } = slot;
+  const { prefers, control, textToFill } = slot;
   const { query, command, cursorPosition, cursor } = context;
   const scope = await scopeOf(slot, context);
 
@@ -65,16 +67,17 @@ export const offerExpression = async (
     context: scope.context,
     callbacks,
     options: {
-      preferredExpressionType: type,
+      preferredExpressionType: prefers ? [...prefers] : type,
       allowSubquery: subqueries,
       // A column that is written on its own is one of the expressions written.
       ignoredColumnsForEmptyExpression: unique ? listed.map(unquoted) : undefined,
       getFunctionsToIgnore: getFunctionsToIgnore(slot, cursor.open),
+      ...(control && { controlType: control }),
       ...(aggregates && { suggestFields: false, controlType: ESQLVariableType.FUNCTIONS }),
     },
   });
   const { expressionType, isComplete, insideFunction } = found;
-  const hasItsType = !type || type === 'any' || expressionType === type;
+  const hasItsType = !type || expressionType === type;
   // Where a value is computed, a column on its own is whole only once it is given a name.
   const computesNothing = computed && !isNamed && root && isColumn(root);
   // A column that the query shares with what it is joined with is a whole condition.
@@ -89,6 +92,10 @@ export const offerExpression = async (
         formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
       ),
       ...(dateHistogram && isStarting ? [buildDateHistogram(scope.context)] : []),
+      // A text to fill in is offered where nothing is typed: it takes the place of nothing.
+      ...(textToFill && isStarting && !cursor.word
+        ? [buildTextToFill(textToFill, cursor.position)]
+        : []),
     ],
     ...(isWhole && { then, afterWord }),
   };

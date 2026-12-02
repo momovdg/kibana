@@ -11,7 +11,7 @@ import {
   lookupIndexFields,
   getMockCallbacks,
 } from '../../../__tests__/commands/context_fixtures';
-import { QUERY_TEXT_SNIPPET, autocomplete } from './autocomplete';
+import { autocomplete } from './autocomplete';
 import {
   onCompleteItem,
   pipeCompleteItem,
@@ -19,13 +19,7 @@ import {
   withCompleteItem,
   assignCompletionItem,
 } from '../complete_items';
-import { Location } from '../types';
-import {
-  expectSuggestions,
-  getFieldNamesByType,
-  getFunctionSignaturesByReturnType,
-  suggest,
-} from '../../../__tests__/commands/autocomplete';
+import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 import { buildConstantsDefinitions } from '../../definitions/utils/literals';
 import {
@@ -51,6 +45,7 @@ const OPERATOR_SUGGESTIONS = {
 // Helper to add placeholder to operator labels for test expectations
 const addPlaceholder = (operators: string[]) => operators.map((op) => `${op} $0`);
 
+const QUERY_TEXT_SNIPPET = '"${0:Your search query}"';
 const QUERY_LITERAL = buildConstantsDefinitions([QUERY_TEXT_SNIPPET], '')[0].text;
 const NEXT_ACTIONS = [
   '\n',
@@ -147,7 +142,8 @@ describe('RERANK Autocomplete', () => {
 
   describe('Basic command structure', () => {
     test('suggests query literal and target field after RERANK keyword', async () => {
-      const expectedSuggestions = [QUERY_LITERAL, 'col0 = '];
+      // Right against the name of the command, what comes next has a space before it.
+      const expectedSuggestions = [` ${QUERY_LITERAL}`, ' col0 = '];
 
       (mockCallbacks.getSuggestedUserDefinedColumnName as jest.Mock).mockReturnValue('col0');
 
@@ -184,8 +180,8 @@ describe('RERANK Autocomplete', () => {
       await expectRerankSuggestions(
         query,
         {
-          contains: ['textField', 'keywordField'],
-          notContains: ['integerField'],
+          contains: ['textField ', 'keywordField '],
+          notContains: ['integerField '],
         },
         mockCallbacks
       );
@@ -197,8 +193,8 @@ describe('RERANK Autocomplete', () => {
       await expectRerankSuggestions(
         query,
         {
-          contains: ['textField', 'keywordField'],
-          notContains: ['integerField'],
+          contains: ['textField ', 'keywordField '],
+          notContains: ['integerField '],
         },
         mockCallbacks
       );
@@ -214,29 +210,19 @@ describe('RERANK Autocomplete', () => {
       await expectRerankSuggestions(
         query,
         {
-          contains: ['textField', 'keywordField'],
-          notContains: ['integerField'],
+          contains: ['textField ', 'keywordField '],
+          notContains: ['integerField '],
         },
         mockCallbacks
       );
     });
 
-    test('suggests field continuations after selecting a field', async () => {
+    test('suggests what follows a field that is typed in full, with that field', async () => {
       const query = buildRerankQuery({ query: '"search query"', onClause: 'keywordField' });
 
       await expectRerankSuggestions(
         query,
-        {
-          contains: [
-            ', ',
-            'WITH { $0 }',
-            '| ',
-            ...getFieldNamesByType(['text', 'keyword']),
-            ...getFunctionSignaturesByReturnType(Location.RERANK, ['text', 'keyword'], {
-              scalar: true,
-            }),
-          ],
-        },
+        { contains: ['keywordField, ', 'keywordField WITH { $0 }', 'keywordField | '] },
         mockCallbacks
       );
     });
@@ -444,7 +430,7 @@ describe('RERANK Autocomplete', () => {
       });
 
       await expectRerankSuggestions(query, {
-        contains: ['textField', 'keywordField', 'integerField'],
+        contains: ['textField ', 'keywordField ', 'integerField '],
         notContains: NEXT_ACTIONS_EXPRESSIONS,
       });
     });

@@ -23,6 +23,7 @@ export type {
   ColumnSlot,
   ConstantSlot,
   ExpressionSlot,
+  MapSlot,
   NewNameSlot,
   SlotNode,
   SlotRole,
@@ -176,7 +177,7 @@ export const choice = (...forms: ChoiceNode['forms']): ChoiceNode => ({ kind: 'c
 export const repeat = (...nodes: RepeatNode['nodes']): RepeatNode => ({ kind: 'repeat', nodes });
 
 /** A part that can be given a name, as `name = expression`: with the name, or without it. */
-export const named = (node: SlotOf<'expression' | 'column'>): ChoiceNode =>
+export const named = (node: SlotOf<'expression' | 'column' | 'constant'>): ChoiceNode =>
   choice([slot('newName'), symbol('='), node], [node]);
 
 /** At most one of several keywords: any of them may be written, or none. */

@@ -97,6 +97,15 @@ const wordsOfName = (command: ESQLAstAllCommands): number =>
 export const ofCommand = (tokens: SpecToken[], command: ESQLAstAllCommands) =>
   tokens.filter(({ start }) => start >= command.location.min).slice(wordsOfName(command));
 
+/** Where the name of a command ends in a text. */
+const endOfName = (tokens: SpecToken[], command: ESQLAstAllCommands): number => {
+  const name = tokens
+    .filter(({ start }) => start >= command.location.min)
+    .slice(0, wordsOfName(command));
+
+  return name[name.length - 1]?.end ?? command.location.min;
+};
+
 /** The brackets left open by some tokens, each with the function it is the call of. */
 const openIn = (tokens: SpecToken[]): Cursor['open'] =>
   tokens.reduce<Cursor['open']>((open, token, index) => {
@@ -116,7 +125,9 @@ export const readCursor = (innerText: string, command: ESQLAstAllCommands): Curs
   const all = ofCommand(lexed, command);
   const last = all[all.length - 1];
   const touching = last?.end === innerText.length ? last : undefined;
-  const isAfterWritten = isWrittenWhole(touching?.text);
+  // Right against the name of the command, nothing is being typed: the name is written.
+  const isAfterName = innerText.length === endOfName(lexed, command);
+  const isAfterWritten = isAfterName || isWrittenWhole(touching?.text);
   // The word is read from the text: the lexer gives no token for a character it does not know.
   const [typed = ''] = isAfterWritten ? [] : (innerText.match(WORD) ?? []);
   // A name in quotes is one word, whatever is written in it.

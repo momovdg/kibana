@@ -26,6 +26,8 @@ import type { Location } from '../registry/types';
 export interface EntityCapabilities {
   policy: 'fields' | 'match';
   lookupIndex: 'columns';
+  /** An endpoint that runs a model: it is only named. */
+  inferenceEndpoint: never;
 }
 
 /** A kind that is not listed is a compile error. */
@@ -42,7 +44,7 @@ export interface EntitySlot<Kind extends EntityKind = EntityKind> {
 }
 
 /** The slot of an entity of a kind that can give something: another kind is a compile error. */
-export type EntityThatGives<Capability extends EntityCapabilities[EntityKind]> = EntitySlot<
+export type EntityThatGives<Capability extends 'fields' | 'match' | 'columns'> = EntitySlot<
   { [Kind in EntityKind]: Capability extends EntityCapabilities[Kind] ? Kind : never }[EntityKind]
 >;
 
@@ -91,6 +93,11 @@ export interface ConstantSlot {
   placeholders?: readonly ConstantPlaceholderType[];
   /** The kind of control the editor proposes for the value, with the ones that exist. */
   control?: ESQLVariableType;
+  /**
+   * A text in quotes that the editor proposes to fill in, by what it stands for, as
+   * `"Your search query"`: the value is a text the user writes.
+   */
+  textToFill?: string;
   /** One or more of them, separated by commas, and what holds for the list. Set with `listOf`. */
   list?: {
     /** The values the editor proposes after the first one, where they differ. */
@@ -116,6 +123,18 @@ export interface ExpressionSlot {
   unique?: true;
   /** The type the expression has to have: what follows it can come only once it has it. */
   type?: PreferredExpressionType;
+  /**
+   * The types the expression is most likely to have: the editor puts forward what gives one
+   * of them, and holds nothing back for it.
+   */
+  prefers?: readonly PreferredExpressionType[];
+  /** The kind of control the editor proposes where the expression starts. */
+  control?: ESQLVariableType;
+  /**
+   * A text in quotes that the editor proposes to fill in where the expression starts, by
+   * what it stands for, as `"Your prompt to the LLM."`.
+   */
+  textToFill?: string;
   /** Whether a query in brackets can stand where the expression takes a list of values. */
   subqueries?: true;
   /** Functions that are not offered, and for each the functions it is still offered inside. */
@@ -153,13 +172,41 @@ export interface ExpressionSlot {
   columns?: false;
 }
 
+/** A key a map can have, with what its value is. */
+export interface MapParameter {
+  type: 'string' | 'number' | 'boolean' | 'map';
+  /** What the editor says about the key. */
+  description?: string;
+  /** The values are the entities of a kind: the editor proposes the ones there are. */
+  valuesOf?: EntityKind;
+}
+
+/**
+ * A slot that takes a map: keys with their values between braces, as `{ "key": "value" }`.
+ * Each key is written once, in any order.
+ */
+export interface MapSlot {
+  kind: 'slot';
+  role: 'map';
+  /** The keys the map can have. */
+  parameters: Readonly<Record<string, MapParameter>>;
+  /** The key the editor opens the map with, where one is always written. */
+  opensWith?: string;
+}
+
 /**
  * A place in a command where the user writes something. What a slot takes is its role, and
  * each role has its own options: what the language says about it, and the closed list of what
  * the editor adds there. A new option is a change here, not a condition in the code that
  * reads specs.
  */
-export type SlotNode = ColumnSlot | NewNameSlot | ConstantSlot | ExpressionSlot | EntitySlot;
+export type SlotNode =
+  | ColumnSlot
+  | NewNameSlot
+  | ConstantSlot
+  | ExpressionSlot
+  | EntitySlot
+  | MapSlot;
 
 export type SlotRole = SlotNode['role'];
 

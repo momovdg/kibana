@@ -13,6 +13,7 @@ import { format } from '../format';
 import type { OfferContext } from '../offer';
 import type { EntityThatGives } from '../slot_types';
 import type { EntityKind, EntitySlot } from '../types';
+import { inferenceEndpoint } from './entities/inference_endpoint';
 import { lookupIndex } from './entities/lookup_index';
 import { policy } from './entities/policy';
 import type { EntityKindDefinition } from './entities/types';
@@ -20,7 +21,7 @@ import type { EntityKindDefinition } from './entities/types';
 type Definitions = { [Kind in EntityKind]: EntityKindDefinition<Kind> };
 
 // Read when asked for: the kinds are not all loaded when this file is.
-const definitions = (): Definitions => ({ policy, lookupIndex });
+const definitions = (): Definitions => ({ policy, lookupIndex, inferenceEndpoint });
 
 /** What the editor knows of a kind of entity: what that kind is said to be able to give. */
 export const entityOf = <Kind extends EntityKind>(kind: Kind): Definitions[Kind] =>

@@ -40,7 +40,12 @@ export type Expected =
    * A keyword, or a word that acts as one, with the symbol right after it where there is one,
    * and what is left of it to write where its first words are written.
    */
-  | ((KeywordNode | WordNode) & { followedBy?: SymbolText; rest?: string })
+  | ((KeywordNode | WordNode) & {
+      followedBy?: SymbolText;
+      /** A map is what always follows it: it comes with the braces of that map. */
+      opensMap?: boolean;
+      rest?: string;
+    })
   | SymbolNode
   /** The comma before the next item of a list. */
   | { kind: 'separator' }
@@ -85,6 +90,8 @@ export interface Reading {
   written: WrittenValue[];
   /** The symbol right after the part being read, where there is one. */
   followedBy?: SymbolText;
+  /** A map comes right after the part being read. */
+  opensMap?: boolean;
   /** The part being read is given a name: a new name and its symbol are read right before it. */
   isNamed?: boolean;
   /** The part being read is a new name: the slot of what it is the name of. */

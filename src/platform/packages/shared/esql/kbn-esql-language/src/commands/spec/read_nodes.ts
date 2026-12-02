@@ -39,12 +39,17 @@ const countWritten = (node: FixedNode, { tokens, index }: Reading): number => {
  * What can come at the cursor for it. A word is offered with the symbol that follows it, and
  * what is left of a keyword of several words where its first words are written.
  */
-const expectedFor = (node: FixedNode, followedBy: Reading['followedBy'], written = 0) =>
+const isMap = (node: SpecNode | undefined): boolean => node?.kind === 'slot' && node.role === 'map';
+
+type Follows = Pick<Reading, 'followedBy' | 'opensMap'>;
+
+const expectedFor = (node: FixedNode, { followedBy, opensMap }: Follows, written = 0) =>
   node.kind === 'symbol'
     ? node
     : {
         ...node,
         followedBy,
+        ...(opensMap && { opensMap }),
         ...(written > 0 && { rest: wordsOf(node).slice(written).join(' ') }),
       };
 
@@ -58,9 +63,7 @@ const readFixed = (node: FixedNode, reading: Reading): Reading => {
   }
 
   // The cursor is before it, or in it: what is left of it is what comes next.
-  return isAtCursor(read)
-    ? expecting(read, expectedFor(node, reading.followedBy, written))
-    : invalid(reading);
+  return isAtCursor(read) ? expecting(read, expectedFor(node, reading, written)) : invalid(reading);
 };
 
 /** A part that may be left out is there when its keyword is written. */
@@ -69,7 +72,9 @@ const readOptional = ({ nodes }: OptionalNode, reading: Reading): Reading[] => {
 
   // It can start at the cursor, and so can what comes after it.
   if (isAtCursor(reading)) {
-    return [expecting(reading, expectedFor(first, symbolOf(nodes[1])), 'written')];
+    const follows = { followedBy: symbolOf(nodes[1]), opensMap: isMap(nodes[1]) };
+
+    return [expecting(reading, expectedFor(first, follows), 'written')];
   }
 
   return countWritten(first, reading) > 0 ? readNodes(nodes, reading) : [reading];
@@ -126,6 +131,7 @@ export function readNodes(nodes: readonly SpecNode[], reading: Reading): Reading
           ? readNode(node, {
               ...read,
               followedBy: symbolOf(nodes[position + 1]),
+              opensMap: isMap(nodes[position + 1]),
               isNamed: isGivenName(nodes, position),
               naming: slotNamedBy(nodes, position),
             })

@@ -42,8 +42,9 @@ const fixedOf = (
     }
   });
 
-const isExpression = (expected: Expected): boolean =>
-  expected.kind === 'slot' && expected.slot.role === 'expression';
+/** An expression or a map: the code that offers it reads the text itself. */
+const readsTheText = (expected: Expected): boolean =>
+  expected.kind === 'slot' && (expected.slot.role === 'expression' || expected.slot.role === 'map');
 
 // Tokens that are left over once everything is written do not belong to the spec.
 const followsSpec = (reading: Reading): boolean =>
@@ -103,8 +104,8 @@ const expectedAfter = (slot: SlotNode, readings: Reading[]): Expected[] =>
  * the spec has after it, for the code that knows whether it is whole. `afterWord`: what the
  * spec has after the word being typed, read as a value of the slot.
  *
- * Where something is written that the lexer made no token of, only an expression can go on:
- * it reads the text itself.
+ * Where something is written that the lexer made no token of, only an expression or a map can
+ * go on: it reads the text itself.
  */
 export const matchSpec = (
   spec: CommandSpec,
@@ -141,5 +142,5 @@ export const matchSpec = (
     };
   });
 
-  return hasUnreadText && !expected.some(isExpression) ? [] : expected;
+  return hasUnreadText && !expected.some(readsTheText) ? [] : expected;
 };

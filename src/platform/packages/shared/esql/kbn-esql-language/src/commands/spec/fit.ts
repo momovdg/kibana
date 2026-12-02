@@ -41,6 +41,7 @@ export const fitsSlot =
       case 'constant':
       case 'expression':
       case 'entity':
+      case 'map':
         return true;
     }
   };

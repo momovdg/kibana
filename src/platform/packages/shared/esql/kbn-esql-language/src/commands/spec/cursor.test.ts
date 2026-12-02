@@ -65,6 +65,13 @@ describe('what is written of a command up to the cursor', () => {
     expect(isWrittenWhole(touching)).toBe(expected);
   });
 
+  it('is right against something written at the end of the name of the command', () => {
+    const cursor = cursorAt('FROM a | KEEP');
+
+    expect(cursor).toMatchObject({ position: 'after_written', tokens: [] });
+    expect(cursor.word).toBeUndefined();
+  });
+
   it('reads as a word a character the lexer makes no token of', () => {
     expect(cursorAt('FROM a | MV_EXPAND key/')).toMatchObject({
       position: 'in_word',

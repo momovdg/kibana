@@ -12,5 +12,5 @@ import { Location } from '../types';
 
 /** `ROW [column1 =] value1[, ..., [columnN =] valueN]` */
 export const rowSpec: CommandSpec = [
-  repeat(named(slot('expression', { functions: Location.ROW, type: 'any', columns: false }))),
+  repeat(named(slot('expression', { functions: Location.ROW, prefers: ['any'], columns: false }))),
 ];

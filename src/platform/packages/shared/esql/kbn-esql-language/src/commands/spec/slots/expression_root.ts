@@ -9,16 +9,19 @@
 
 import type { ESQLAstAllCommands, ESQLAstItem, ESQLSingleAstItem } from '@elastic/esql/types';
 
+// Parts of the tree that are no expression: each is around the expressions it has. An order,
+// as `a DESC`, is around the one it orders; an option, as `WITH …`, around what follows it.
+const AROUND_EXPRESSIONS = new Set(['order', 'option']);
+
 /**
- * The widest expressions of a tree that start from an offset on. A part that starts before is
- * looked into, and so is an order, as `a DESC`: in the tree it is a part of its own, around
- * the expression it orders.
+ * The widest expressions of a tree that start from an offset on. A part that starts before
+ * is looked into, and so is one that is no expression.
  */
 const startingFrom = (item: ESQLAstItem, start: number): ESQLSingleAstItem[] => {
   if (Array.isArray(item)) {
     return item.flatMap((child) => startingFrom(child, start));
   }
-  if (item.location.min >= start && item.type !== 'order') {
+  if (item.location.min >= start && !AROUND_EXPRESSIONS.has(item.type)) {
     return [item];
   }
 
