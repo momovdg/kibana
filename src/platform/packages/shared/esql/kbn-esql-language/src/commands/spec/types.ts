@@ -62,7 +62,8 @@ export interface KeywordNode {
  */
 export interface WordNode {
   kind: 'word';
-  text: Uppercase<string>;
+  /** As the editor writes it: all in capitals, or all in small letters. */
+  text: Uppercase<string> | Lowercase<string>;
   /** What the editor says about it. */
   detail?: string;
 }
@@ -154,10 +155,7 @@ export const keyword = <Text extends Keyword>(
   options: Pick<KeywordNode, 'detail'> = {}
 ): KeywordNode & { text: Text } => ({ kind: 'keyword', text, ...options });
 
-export const word = (
-  text: Uppercase<string>,
-  options: Pick<WordNode, 'detail'> = {}
-): WordNode => ({
+export const word = (text: WordNode['text'], options: Pick<WordNode, 'detail'> = {}): WordNode => ({
   kind: 'word',
   text,
   ...options,

@@ -44,12 +44,23 @@ export type Expected =
       followedBy?: SymbolText;
       /** A map is what always follows it: it comes with the braces of that map. */
       opensMap?: boolean;
+      /** A text to fill in is what its symbol is always followed by: it comes with that too. */
+      filledWith?: FilledWith;
       rest?: string;
     })
   | SymbolNode
   /** The comma before the next item of a list. */
   | { kind: 'separator' }
   | { kind: 'end' };
+
+/**
+ * A text to fill in that always follows a word and its symbol, as `"_dense_vector"` in
+ * `suffix = "_dense_vector" ON`, and the keyword that always comes after it where one does.
+ */
+export interface FilledWith {
+  text: string;
+  closedBy?: string;
+}
 
 /** A value that is written, with the slot it is read as. */
 export interface WrittenValue {
@@ -92,6 +103,8 @@ export interface Reading {
   followedBy?: SymbolText;
   /** A map comes right after the part being read. */
   opensMap?: boolean;
+  /** A text to fill in comes right after the symbol that follows the part being read. */
+  filledWith?: FilledWith;
   /** The part being read is given a name: a new name and its symbol are read right before it. */
   isNamed?: boolean;
   /** The part being read is a new name: the slot of what it is the name of. */

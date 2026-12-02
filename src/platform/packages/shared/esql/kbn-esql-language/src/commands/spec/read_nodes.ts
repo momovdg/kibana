@@ -7,9 +7,10 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { followsOf, type Follows } from './follows';
 import { isGivenName, slotNamedBy } from './named';
 import { isSeparator, readSlot } from './read_slot';
-import { expecting, invalid, isAtCursor, nextToken, type Reading } from './reading';
+import { expecting, invalid, isAtCursor, listedFor, nextToken, type Reading } from './reading';
 import type {
   ChoiceNode,
   KeywordNode,
@@ -21,10 +22,7 @@ import type {
 
 type FixedNode = KeywordNode | WordNode | SymbolNode;
 
-const symbolOf = (node: SpecNode | undefined): SymbolNode['text'] | undefined =>
-  node?.kind === 'symbol' ? node.text : undefined;
-
-const wordsOf = ({ text }: FixedNode): string[] => text.split(' ');
+const wordsOf = ({ text }: FixedNode): string[] => text.toUpperCase().split(' ');
 
 /** How many of the words of a keyword are written next, one after the other. */
 const countWritten = (node: FixedNode, { tokens, index }: Reading): number => {
@@ -36,20 +34,21 @@ const countWritten = (node: FixedNode, { tokens, index }: Reading): number => {
 };
 
 /**
- * What can come at the cursor for it. A word is offered with the symbol that follows it, and
+ * What can come at the cursor for it. A word is offered with what always follows it, and
  * what is left of a keyword of several words where its first words are written.
  */
-const isMap = (node: SpecNode | undefined): boolean => node?.kind === 'slot' && node.role === 'map';
-
-type Follows = Pick<Reading, 'followedBy' | 'opensMap'>;
-
-const expectedFor = (node: FixedNode, { followedBy, opensMap }: Follows, written = 0) =>
+const expectedFor = (
+  node: FixedNode,
+  { followedBy, opensMap, filledWith: filled }: Follows,
+  written = 0
+) =>
   node.kind === 'symbol'
     ? node
     : {
         ...node,
         followedBy,
         ...(opensMap && { opensMap }),
+        ...(node.kind === 'word' && filled && { filledWith: filled }),
         ...(written > 0 && { rest: wordsOf(node).slice(written).join(' ') }),
       };
 
@@ -72,9 +71,7 @@ const readOptional = ({ nodes }: OptionalNode, reading: Reading): Reading[] => {
 
   // It can start at the cursor, and so can what comes after it.
   if (isAtCursor(reading)) {
-    const follows = { followedBy: symbolOf(nodes[1]), opensMap: isMap(nodes[1]) };
-
-    return [expecting(reading, expectedFor(first, follows), 'written')];
+    return [expecting(reading, expectedFor(first, followsOf(nodes, 0)), 'written')];
   }
 
   return countWritten(first, reading) > 0 ? readNodes(nodes, reading) : [reading];
@@ -84,10 +81,21 @@ const readOptional = ({ nodes }: OptionalNode, reading: Reading): Reading[] => {
 const readChoice = ({ forms }: ChoiceNode, reading: Reading): Reading[] =>
   forms.flatMap((form) => readNodes(form, reading));
 
-/** Something once, then again after each comma: the items of a list. */
-const readRepeated = (readItem: (reading: Reading) => Reading[], reading: Reading): Reading[] =>
+/** A list of columns that is `*` alone has nothing after that `*`. */
+const isClosedList = (node: SpecNode, reading: Reading): boolean =>
+  node.kind === 'slot' &&
+  node.role === 'column' &&
+  node.list?.wildcard === 'alone' &&
+  listedFor(node, reading).includes('*');
+
+/** Something once, then again after each comma: the items of a list, while it can go on. */
+const readRepeated = (
+  readItem: (reading: Reading) => Reading[],
+  reading: Reading,
+  isClosed: (read: Reading) => boolean = () => false
+): Reading[] =>
   readItem(reading).flatMap((read) => {
-    if (read.outcome !== 'written') {
+    if (read.outcome !== 'written' || isClosed(read)) {
       return [read];
     }
     // It can go on after any of its items.
@@ -96,7 +104,7 @@ const readRepeated = (readItem: (reading: Reading) => Reading[], reading: Readin
     }
 
     return isSeparator(nextToken(read))
-      ? readRepeated(readItem, { ...read, index: read.index + 1 })
+      ? readRepeated(readItem, { ...read, index: read.index + 1 }, isClosed)
       : [read];
   });
 
@@ -104,7 +112,11 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
   switch (node.kind) {
     case 'slot':
       return 'list' in node && node.list
-        ? readRepeated((item) => readSlot(node, item), reading)
+        ? readRepeated(
+            (item) => readSlot(node, item),
+            reading,
+            (read) => isClosedList(node, read)
+          )
         : readSlot(node, reading);
     case 'keyword':
     case 'word':
@@ -130,8 +142,7 @@ export function readNodes(nodes: readonly SpecNode[], reading: Reading): Reading
         read.outcome === 'written'
           ? readNode(node, {
               ...read,
-              followedBy: symbolOf(nodes[position + 1]),
-              opensMap: isMap(nodes[position + 1]),
+              ...followsOf(nodes, position),
               isNamed: isGivenName(nodes, position),
               naming: slotNamedBy(nodes, position),
             })

@@ -79,8 +79,10 @@ const readValue = (slot: SlotNode, reading: Reading): Reading => {
   const isNoName = slot.role === 'newName' && valueTokens.some(({ isName }) => isName === false);
   const isNoLiteral =
     slot.role === 'constant' && valueTokens.some(({ isName, text }) => isName && text !== '.');
+  // And a text in quotes is no column.
+  const isNoColumn = slot.role === 'column' && token.text.startsWith('"');
 
-  return isNoName || isNoLiteral ? invalid(reading) : withValue(reading, slot, end);
+  return isNoName || isNoLiteral || isNoColumn ? invalid(reading) : withValue(reading, slot, end);
 };
 
 /** The index where an expression ends: the first thing that ends a value outside its brackets. */

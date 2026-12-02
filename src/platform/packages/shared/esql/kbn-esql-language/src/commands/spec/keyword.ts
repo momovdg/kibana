@@ -25,6 +25,7 @@ export const buildKeywordItem = (
     detail,
     followedBy,
     opensMap,
+    filledWith,
     rest = text,
   }: Extract<Expected, { kind: 'keyword' | 'word' }>,
   position: CursorPosition
@@ -45,6 +46,24 @@ export const buildKeywordItem = (
   // One that is always followed by a map comes with its braces, the cursor between them.
   if (opensMap) {
     return { ...item, text: `${item.text}{ $0 }`, asSnippet: true };
+  }
+
+  // One whose symbol is always followed by a text comes with that text, to be typed over,
+  // and with the keyword that closes the clause.
+  if (filledWith) {
+    const { text: fill, closedBy } = filledWith;
+    const assigned = withSymbol(item, followedBy);
+
+    return {
+      ...assigned,
+      label: `${text} ${followedBy} "..."${closedBy ? ` ${closedBy}` : ''}`,
+      // It opens a clause that comes before what the command takes.
+      category: SuggestionCategory.COMMAND_MODIFIER,
+      text: closedBy
+        ? `${assigned.text}"$\{1:${fill}}" ${closedBy} $0`
+        : `${assigned.text}"$\{0:${fill}}"`,
+      asSnippet: true,
+    };
   }
 
   return withSymbol(item, followedBy);

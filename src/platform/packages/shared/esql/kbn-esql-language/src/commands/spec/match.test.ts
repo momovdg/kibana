@@ -541,4 +541,62 @@ describe('matchSpec', () => {
       expect(matchSpec(withName, [token('"text"', false)])).toEqual([{ kind: 'end' }]);
     });
   });
+
+  describe('a column', () => {
+    const fields = listOf(slot('column'), { wildcard: 'alone' });
+    const on: CommandSpec = [optional(keyword('ON'), fields), optional(keyword('WITH'), column)];
+    const kinds = (text: string) => matchSpec(on, tokensOf(text)).map(({ kind }) => kind);
+
+    it('is no text in quotes', () => {
+      expect(matchSpec(spec, tokensOf('"bytes"'))).toEqual([]);
+    });
+
+    it('has nothing listed after it where it is `*` and `*` is all of the list', () => {
+      expect(kinds('ON bytes')).toEqual(['separator', 'keyword', 'end']);
+      expect(kinds('ON *')).toEqual(['keyword', 'end']);
+      expect(kinds('ON * ,')).toEqual([]);
+    });
+  });
+
+  describe('a word that opens a clause', () => {
+    const suffix = slot('constant', { textToFill: '_dense_vector' });
+    const clause: CommandSpec = [
+      choice([word('suffix'), symbol('='), suffix, keyword('ON'), column], [column]),
+    ];
+    const prefix: CommandSpec = [optional(word('prefix'), symbol('='), suffix), column];
+
+    it('is written in small letters or in capitals', () => {
+      expect(matchSpec(clause, tokensOf('SUFFIX'))).toContainEqual({ kind: 'symbol', text: '=' });
+      expect(matchSpec(clause, tokensOf('suffix'))).toContainEqual({ kind: 'symbol', text: '=' });
+    });
+
+    it('comes with the text that always follows its symbol, and the keyword after that text', () => {
+      expect(matchSpec(clause, [])).toContainEqual({
+        kind: 'word',
+        text: 'suffix',
+        followedBy: '=',
+        filledWith: { text: '_dense_vector', closedBy: 'ON' },
+      });
+      expect(matchSpec(prefix, [])).toContainEqual({
+        kind: 'word',
+        text: 'prefix',
+        followedBy: '=',
+        filledWith: { text: '_dense_vector' },
+      });
+    });
+  });
+
+  describe('where the lexer made no token of what is written', () => {
+    const query = slot('expression', { functions: Location.WHERE });
+    const withQuery: CommandSpec = [
+      choice([query, keyword('ON'), column], [keyword('ON'), column]),
+    ];
+
+    it('only what reads the text itself goes on: no keyword next to it', () => {
+      expect(matchSpec(withQuery, []).map(({ kind }) => kind)).toEqual(['slot', 'keyword']);
+      expect(matchSpec(withQuery, [], { hasUnreadText: true }).map(({ kind }) => kind)).toEqual([
+        'slot',
+      ]);
+    });
+  });
 });

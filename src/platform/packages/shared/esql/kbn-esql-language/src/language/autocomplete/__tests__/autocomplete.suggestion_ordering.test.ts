@@ -65,19 +65,19 @@ describe('Suggestion Ordering', () => {
     it('should order the ON list continuations as WITH, comma, new line, pipe', async () => {
       const { suggest } = await setup();
 
-      for (const query of [
-        'FROM a | HIGHLIGHT "fox" ON textField /',
-        'FROM a | HIGHLIGHT ON textField/',
-      ]) {
-        const suggestions = await suggest(query);
+      const afterSpace = await suggest('FROM a | HIGHLIGHT "fox" ON textField /');
 
-        expect(suggestions.slice(0, 4).map((s) => s.text)).toEqual([
-          'WITH { $0 }',
-          ', ',
-          '\n',
-          '| ',
-        ]);
-      }
+      expect(afterSpace.slice(0, 4).map((s) => s.text)).toEqual(['WITH { $0 }', ', ', '\n', '| ']);
+
+      // A field typed in full comes with what follows it, in the same order.
+      const withTheField = await suggest('FROM a | HIGHLIGHT ON textField/');
+
+      expect(withTheField.slice(0, 4).map((s) => s.text)).toEqual([
+        'textField WITH { $0 }',
+        'textField, ',
+        'textField\n',
+        'textField | ',
+      ]);
     });
 
     it('should order the query suggestions before ON, WITH and the end of the command', async () => {

@@ -56,8 +56,11 @@ export const readSpec = (spec: CommandSpec, tokens: SpecToken[]): Reading[] => {
 
   return readNodes(spec, {
     tokens,
-    fixed: new Set(fixed.map(({ text }) => text)),
-    nameWords: new Set(fixed.filter(({ kind }) => kind === 'word').map(({ text }) => text)),
+    // A word is written in either case: it is compared in one.
+    fixed: new Set(fixed.map(({ text }) => text.toUpperCase())),
+    nameWords: new Set(
+      fixed.filter(({ kind }) => kind === 'word').map(({ text }) => text.toUpperCase())
+    ),
     index: 0,
     outcome: 'written',
     expected: [],
@@ -142,5 +145,5 @@ export const matchSpec = (
     };
   });
 
-  return hasUnreadText && !expected.some(readsTheText) ? [] : expected;
+  return hasUnreadText ? expected.filter(readsTheText) : expected;
 };

@@ -18,7 +18,6 @@ import {
   withMapCompleteItem,
   pipeCompleteItem,
   newLineCompleteItem,
-  commaCompleteItem,
   assignCompletionItem,
 } from '../complete_items';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
@@ -100,7 +99,8 @@ describe('DENSE_VECTOR Autocomplete', () => {
     test('suggests the assignment operator after an unrecognized first name', async () => {
       await expectDenseVectorSuggestions(
         'from a | dense_vector vec',
-        { contains: [assignCompletionItem.text] },
+        // Right against the name, it starts with a space.
+        { contains: [` ${assignCompletionItem.text}`] },
         mockCallbacks
       );
     });
@@ -119,13 +119,11 @@ describe('DENSE_VECTOR Autocomplete', () => {
       await expectDenseVectorSuggestions(
         'from a | dense_vector keywordField',
         {
+          // A field typed in full comes with what follows it.
           contains: [
-            commaCompleteItem.text.endsWith(' ')
-              ? commaCompleteItem.text
-              : `${commaCompleteItem.text} `,
-            withCompleteItem.text,
-            pipeCompleteItem.text,
-            'textField',
+            'keywordField, ',
+            `keywordField ${withCompleteItem.text}`,
+            `keywordField ${pipeCompleteItem.text}`,
           ],
         },
         mockCallbacks
@@ -151,7 +149,7 @@ describe('DENSE_VECTOR Autocomplete', () => {
       await expectDenseVectorSuggestions(
         'from a | dense_vector vec = ',
         {
-          contains: ['textField', 'keywordField'],
+          contains: ['textField ', 'keywordField '],
           notContains: ['integerField', 'col0 = '],
         },
         mockCallbacks
@@ -178,10 +176,11 @@ describe('DENSE_VECTOR Autocomplete', () => {
 
     // A user may type a comma manually even though autocomplete won't offer one. Suggesting
     // fields there would only mislead — any selection immediately fires the validation error.
-    test('offers only pipe and newline after a manually typed comma following a named target', async () => {
+    // Nothing can come right after that comma: a pipe there is no valid query either.
+    test('offers nothing after a manually typed comma following a named target', async () => {
       await expectDenseVectorSuggestions(
         'from a | dense_vector vec = textField, ',
-        [newLineCompleteItem.text, pipeCompleteItem.text],
+        [],
         mockCallbacks
       );
     });
@@ -216,8 +215,24 @@ describe('DENSE_VECTOR Autocomplete', () => {
 
     // The parser builds nothing until ON arrives, so this state is invisible in the AST. The
     // field list must not be offered here: it would produce `suffix = "_dv" textField`.
+    test('suggests only ON right against the suffix, with a space before it', async () => {
+      await expectDenseVectorSuggestions(
+        'from a | dense_vector suffix = "_dense_vector"',
+        [` ${onCompleteItem.text}`],
+        mockCallbacks
+      );
+    });
+
+    // `suffix = field` is valid too: a column named `suffix`. So the fields are offered as well.
+    test('suggests the suffix to fill in after its `=`', async () => {
+      await expectDenseVectorSuggestions(
+        'from a | dense_vector suffix = ',
+        { contains: ['"${0:_dense_vector}"', 'textField '] },
+        mockCallbacks
+      );
+    });
+
     test.each([
-      'from a | dense_vector suffix = "_dense_vector"',
       'from a | dense_vector suffix = "_dense_vector" ',
       'from a | dense_vector SUFFIX = "_dv" ',
       // The keyword is only recognised once whole, so the guard has to survive its first

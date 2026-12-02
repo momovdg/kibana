@@ -65,8 +65,11 @@ export interface ColumnSlot {
   list?: {
     /** A column is listed once. */
     unique?: true;
-    /** `*` can stand for every column. */
-    wildcard?: true;
+    /**
+     * `*` can stand for every column: next to others in the list, or `'alone'`, where it is
+     * all of the list.
+     */
+    wildcard?: true | 'alone';
   };
 }
 

@@ -61,9 +61,12 @@ export const offerColumns = async (
     return { items: columns.map((column) => format(column, 'value', position)) };
   }
 
+  // Where `*` is all of a list, it is offered while nothing is listed.
+  const takesWildcard = list.wildcard === true || (list.wildcard === 'alone' && !listed.length);
+
   return {
     items: [
-      ...(list.wildcard ? [format(allStarConstant, 'listed', position)] : []),
+      ...(takesWildcard ? [format(allStarConstant, 'listed', position)] : []),
       ...columns.map((column) => format(column, 'listed', position)),
     ],
     // No comma where no column is left to list.

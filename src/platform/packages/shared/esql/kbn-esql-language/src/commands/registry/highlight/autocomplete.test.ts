@@ -11,13 +11,14 @@ import {
   lookupIndexFields,
   getMockCallbacks,
 } from '../../../__tests__/commands/context_fixtures';
-import { getQueryTextSnippet, autocomplete } from './autocomplete';
+import { autocomplete } from './autocomplete';
+
+const getQueryTextSnippet = () => '"${0:The text to highlight}"';
 import {
   onCompleteItem,
   withCompleteItem,
   pipeCompleteItem,
   newLineCompleteItem,
-  commaCompleteItem,
 } from '../complete_items';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
@@ -236,13 +237,11 @@ describe('HIGHLIGHT Autocomplete', () => {
       await expectHighlightSuggestions(
         buildHighlightQuery({ query: '"search query"', onClause: 'keywordField' }),
         {
+          // A field typed in full comes with what follows it.
           contains: [
-            commaCompleteItem.text.endsWith(' ')
-              ? commaCompleteItem.text
-              : `${commaCompleteItem.text} `,
-            withCompleteItem.text,
-            pipeCompleteItem.text,
-            'textField',
+            'keywordField, ',
+            `keywordField ${withCompleteItem.text}`,
+            `keywordField ${pipeCompleteItem.text}`,
           ],
         },
         mockCallbacks
