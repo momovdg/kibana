@@ -29,10 +29,10 @@ const sampleExpectSuggestions = (
 
 describe('SAMPLE Autocomplete', () => {
   test('suggests percentages', async () => {
-    sampleExpectSuggestions('from a | SAMPLE ', ['.1 ', '.01 ', '.001 ']);
+    await sampleExpectSuggestions('from a | SAMPLE ', ['.1 ', '.01 ', '.001 ']);
   });
 
   test('suggests pipe after number', async () => {
-    sampleExpectSuggestions('from a | SAMPLE .48 ', ['| ', '\n']);
+    await sampleExpectSuggestions('from a | SAMPLE .48 ', ['| ', '\n']);
   });
 });
