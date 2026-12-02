@@ -71,9 +71,42 @@ describe('IP_LOCATION Autocomplete', () => {
   });
 
   it('suggests WITH and pipe after a complete expression', async () => {
-    await expectIpLocationSuggestions('FROM a | IP_LOCATION geo = ipField', {
+    await expectIpLocationSuggestions('FROM a | IP_LOCATION geo = ipField ', {
       contains: ['WITH { $0 }', '| '],
+      // The value is one thing: no operator comes after it.
+      notContains: ['== $0', 'IS NULL '],
     });
+  });
+
+  it('suggests a field typed in full with what follows it', async () => {
+    await expectIpLocationSuggestions('FROM a | IP_LOCATION geo = ipField', {
+      contains: ['ipField WITH { $0 }', 'ipField | '],
+    });
+  });
+
+  it('suggests every property there is for a database file it does not know', async () => {
+    await expectIpLocationSuggestions(
+      'FROM a | IP_LOCATION geo = ipField WITH { "database_file": "other.mmdb", "properties": [ ',
+      { contains: ['"continent_name"', '"location"'] }
+    );
+  });
+
+  it('suggests properties for a database file written after them', async () => {
+    const query =
+      'FROM a | IP_LOCATION geo = ipField WITH { "properties": [ ], "database_file": "GeoLite2-Country.mmdb" }';
+    const offset = query.indexOf('[ ') + 2;
+    const results = await suggest(
+      query,
+      mockContext,
+      'ip_location',
+      undefined,
+      autocomplete,
+      offset
+    );
+    const texts = results.map(({ text }) => text);
+
+    expect(texts).toContain('"country_name"');
+    expect(texts).not.toContain('"location"');
   });
 
   it('suggests map keys inside an empty options map', async () => {

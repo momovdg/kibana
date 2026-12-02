@@ -42,7 +42,17 @@ describe('a name for something new', () => {
 
     expect(textsOf(named, ',', context)).toEqual(['changePointType, ']);
     expect(textsOf(named, undefined, context)).toEqual(['changePointType ']);
-    expect(textsOf(named, '=', context)).toEqual(['changePointType = ']);
+  });
+
+  it('is there to be typed over where something is assigned to it', () => {
+    const named = slot('newName', { suggestedName: 'user_agent' });
+    const [item] = offerNewName(
+      named,
+      { kind: 'slot', slot: named, listed: [], followedBy: '=' },
+      context
+    );
+
+    expect(item).toMatchObject({ text: '${1:user_agent} = ', asSnippet: true });
   });
 
   describe('for a field of an entity', () => {

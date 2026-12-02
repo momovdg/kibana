@@ -79,11 +79,40 @@ describe('MMR Autocomplete', () => {
     const context = buildContextWithDenseVector();
     const mockCallbacks = getMockCallbacks();
     (mockCallbacks.getByType as jest.Mock).mockResolvedValue([
-      { label: 'denseField', text: 'denseField ' },
-      { label: 'missingDense', text: 'missingDense ' },
+      { label: 'denseField', text: 'denseField' },
     ]);
 
     await expectMmrSuggestions('FROM a | MMR ON ', ['denseField '], mockCallbacks, context);
+    expect(mockCallbacks.getByType).toHaveBeenCalledWith(['dense_vector'], expect.anything());
+  });
+
+  it('suggests ON while it is typed after a query vector', async () => {
+    await expectMmrSuggestionsContains('FROM a | MMR [0.1, 0.2]::dense_vector O', [
+      onCompleteItem.text,
+    ]);
+  });
+
+  it('suggests columns for a query vector only inside a function', async () => {
+    const atTheTop = await suggest('FROM a | MMR ', mockContext, 'mmr', undefined, autocomplete);
+    const inside = await suggest(
+      'FROM a | MMR TO_DENSE_VECTOR(',
+      mockContext,
+      'mmr',
+      undefined,
+      autocomplete
+    );
+
+    expect(atTheTop.map(({ label }) => label)).not.toContain('keywordField');
+    expect(inside.map(({ label }) => label)).toContain('keywordField');
+  });
+
+  it('suggests the value of lambda after its key', async () => {
+    await expectMmrSuggestions(
+      'FROM a | MMR ON denseField LIMIT 10 WITH { "lambda": ',
+      ['0.5'],
+      undefined,
+      buildContextWithDenseVector()
+    );
   });
 
   it('does not suggest ON while cursor is inside query vector function arguments', async () => {

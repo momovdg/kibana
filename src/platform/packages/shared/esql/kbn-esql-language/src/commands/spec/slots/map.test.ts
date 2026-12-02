@@ -70,6 +70,56 @@ describe('what a map offers', () => {
     expect(await textsAt('WITH { "inference_id": "')).toContain(`"${endpoint.inference_id}"`);
   });
 
+  describe('by what the value of a key is', () => {
+    const typed = slot('map', {
+      parameters: {
+        lambda: { type: 'number', suggestedValues: ['0.5'] },
+        file: { type: 'string', suggestedValues: ['_default_'] },
+        first_only: { type: 'boolean' },
+        properties: { type: 'list', values: ['name', 'version', 'os'] },
+      },
+      opensWith: 'lambda',
+    });
+    const typedAt = async (query: string) =>
+      (
+        await offerMap(
+          typed,
+          { kind: 'slot', slot: typed, listed: [], start: query.indexOf('{') },
+          at(query)
+        )
+      ).map(({ text }) => text);
+
+    it('is opened with a number to type over, where it opens with one', async () => {
+      const [opening] = await offerMap(typed, { kind: 'slot', slot: typed, listed: [] }, at('W '));
+
+      expect(opening).toMatchObject({ text: '{ "lambda": ${0:0.5} }', asSnippet: true });
+    });
+
+    it('offers the values proposed for a number or a text, the text in quotes', async () => {
+      expect(await typedAt('WITH { "lambda": ')).toEqual(['0.5']);
+      expect(await typedAt('WITH { "file": ')).toEqual(['"_default_"']);
+    });
+
+    it('offers yes and no for a boolean, and its brackets for a list', async () => {
+      expect(await typedAt('WITH { "first_only": ')).toEqual(['true', 'false']);
+      expect(await typedAt('WITH { "properties": ')).toEqual(['[ $0 ]']);
+    });
+
+    it('offers, inside a list, the texts it can hold that are not written in it', async () => {
+      expect(await typedAt('WITH { "properties": [ ')).toEqual(['"name"', '"version"', '"os"']);
+      expect(await typedAt('WITH { "properties": ["name", ')).toEqual(['"version"', '"os"']);
+      expect(await typedAt('WITH { "properties": ["name", "version", "os", ')).toEqual([]);
+    });
+
+    it('offers keys again once the list is closed', async () => {
+      expect(await typedAt('WITH { "properties": ["name"], ')).toEqual([
+        '"lambda": ',
+        '"file": "$0"',
+        '"first_only": ',
+      ]);
+    });
+  });
+
   it('is nothing for a key it does not have', async () => {
     expect(await textsAt('WITH { "other": ')).toEqual([]);
   });

@@ -41,6 +41,7 @@ export type Keyword =
   | 'BY'
   | 'DESC'
   | 'INFO'
+  | 'LIMIT'
   | 'NULLS FIRST'
   | 'NULLS LAST'
   | 'ON'

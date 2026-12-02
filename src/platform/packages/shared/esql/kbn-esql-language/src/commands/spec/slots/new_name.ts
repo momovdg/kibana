@@ -60,6 +60,11 @@ export const offerNewName = (
   const [item] = suggestedName
     ? buildUserDefinedColumnsDefinitions([suggestedName])
     : [buildMadeUpName(expected, context)];
+  // A proposed name that something is assigned to is there to be typed over.
+  const proposed =
+    suggestedName && followedBy === '='
+      ? { ...item, text: `\${1:${suggestedName}}`, asSnippet: true }
+      : item;
 
-  return [withSymbol(format(item, 'value', context.cursor.position), followedBy)];
+  return [withSymbol(format(proposed, 'value', context.cursor.position), followedBy)];
 };

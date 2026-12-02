@@ -135,6 +135,16 @@ export interface ExpressionSlot {
    * what it stands for, as `"Your prompt to the LLM."`.
    */
   textToFill?: string;
+  /**
+   * A vector that the editor proposes to fill in where the expression starts, by what it
+   * stands for, as `query vector`: the value is most often written out.
+   */
+  vectorToFill?: string;
+  /**
+   * The expression is one value: a column, a literal or the call of a function. No operator
+   * comes after it.
+   */
+  single?: true;
   /** Whether a query in brackets can stand where the expression takes a list of values. */
   subqueries?: true;
   /** Functions that are not offered, and for each the functions it is still offered inside. */
@@ -168,18 +178,55 @@ export interface ExpressionSlot {
   joinedWith?: EntityThatGives<'columns'>;
   /** The editor proposes a ready-made date histogram where the expression starts. */
   dateHistogram?: true;
-  /** False where no column can be read: nothing comes before the command. */
-  columns?: false;
+  /**
+   * Where the expression reads no column. `false`: nowhere, as nothing comes before the
+   * command. `'insideCalls'`: not on its own, as the value is written out or computed, and a
+   * column is read only as what a function is called with.
+   */
+  columns?: false | 'insideCalls';
+}
+
+/**
+ * The values a list can hold where they depend on what is written for another key of the map,
+ * wherever that key is written.
+ */
+export interface ValuesByKey {
+  /** The key they depend on. */
+  key: string;
+  /** The values, by the pattern the value of that key matches: `*` stands for any text. */
+  matching: Readonly<Record<string, readonly string[]>>;
+  /** The pattern that holds while that key is not written. */
+  whenNotWritten: string;
+}
+
+interface MapKey {
+  /** What the editor says about the key. */
+  description?: string;
 }
 
 /** A key a map can have, with what its value is. */
-export interface MapParameter {
-  type: 'string' | 'number' | 'boolean' | 'map';
-  /** What the editor says about the key. */
-  description?: string;
-  /** The values are the entities of a kind: the editor proposes the ones there are. */
-  valuesOf?: EntityKind;
-}
+export type MapParameter = MapKey &
+  (
+    | {
+        type: 'string';
+        /** The values are the entities of a kind: the editor proposes the ones there are. */
+        valuesOf?: EntityKind;
+        /** Values the editor proposes, where any text is valid. */
+        suggestedValues?: readonly string[];
+      }
+    | {
+        type: 'number';
+        /** Values the editor proposes, where any number is valid. */
+        suggestedValues?: readonly string[];
+      }
+    | { type: 'boolean' | 'map' }
+    | {
+        /** Texts between square brackets, each written once. */
+        type: 'list';
+        /** The texts it can hold: the same ones always, or by what another key says. */
+        values: readonly string[] | ValuesByKey;
+      }
+  );
 
 /**
  * A slot that takes a map: keys with their values between braces, as `{ "key": "value" }`.

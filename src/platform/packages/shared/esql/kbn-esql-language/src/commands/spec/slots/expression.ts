@@ -23,7 +23,7 @@ import { formatExpressionItem } from './expression_format';
 import { functionsAt, getFunctionsToIgnore, isInCall } from './expression_functions';
 import { findExpressionRoot } from './expression_root';
 import { scopeOf } from './expression_scope';
-import { buildTextToFill } from './text_to_fill';
+import { buildTextToFill, buildVectorToFill } from './text_to_fill';
 
 /** A ready-made date histogram: the one for a time series where the source is one. */
 const buildDateHistogram = (context: ICommandContext | undefined): ISuggestionItem =>
@@ -41,7 +41,7 @@ export const offerExpression = async (
   context: OfferContext
 ): Promise<SlotOffer> => {
   const { type, subqueries, unique, columns, computed, aggregates, dateHistogram } = slot;
-  const { prefers, control, textToFill } = slot;
+  const { prefers, control, textToFill, vectorToFill, single } = slot;
   const { query, command, cursorPosition, cursor } = context;
   const scope = await scopeOf(slot, context);
 
@@ -51,9 +51,10 @@ export const offerExpression = async (
 
   // An aggregation is the call of a function at its top: what it reads comes inside the call.
   const isTopOfAggregation = aggregates !== undefined && !isInCall(cursor.open);
+  const readsNoColumn = columns === false || (columns === 'insideCalls' && !isInCall(cursor.open));
   // Where no column can be read, none is offered, whatever the editor knows of.
   const callbacks =
-    columns === false || isTopOfAggregation
+    readsNoColumn || isTopOfAggregation
       ? { ...scope.callbacks, getByType: async () => [] }
       : scope.callbacks;
   // The word being typed is a part of the expression, though it is not read as written yet.
@@ -86,15 +87,23 @@ export const offerExpression = async (
   // Nothing of it is written before the cursor, or the word being typed there.
   const isStarting = start === undefined;
 
+  // One value takes no operator after it; inside its brackets, what is written is not it.
+  const takesNoOperator = single && cursor.open.length === 0;
+
   return {
     items: [
-      ...suggestions.map((item) =>
-        formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
-      ),
+      ...suggestions
+        .filter(({ kind }) => !takesNoOperator || kind !== 'Operator')
+        .map((item) =>
+          formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
+        ),
       ...(dateHistogram && isStarting ? [buildDateHistogram(scope.context)] : []),
       // A text to fill in is offered where nothing is typed: it takes the place of nothing.
       ...(textToFill && isStarting && !cursor.word
         ? [buildTextToFill(textToFill, cursor.position)]
+        : []),
+      ...(vectorToFill && isStarting && !cursor.word
+        ? [buildVectorToFill(vectorToFill, cursor.position)]
         : []),
     ],
     ...(isWhole && { then, afterWord }),

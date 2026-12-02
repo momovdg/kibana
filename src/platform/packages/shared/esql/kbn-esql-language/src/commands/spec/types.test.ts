@@ -95,6 +95,19 @@ describe('the vocabulary of a spec', () => {
     expect(switchedOff).toBe(false);
   });
 
+  it('takes for a key of a map only what a value of its type can have', () => {
+    type Parameters = OptionsArgument<'map'>[0]['parameters'][string];
+    const aListWithItsValues: Accepts<Parameters, { type: 'list'; values: ['a'] }> = true;
+    const aListWithoutValues: Accepts<Parameters, { type: 'list' }> = false;
+    const valuesOfTheWrongKind: Accepts<Parameters, { type: 'list'; values: number[] }> = false;
+
+    expect([aListWithItsValues, aListWithoutValues, valuesOfTheWrongKind]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
   it('starts a part that may be left out with a keyword', () => {
     const startsWithASlot: Accepts<OptionalNode['nodes'], [SlotNode]> = false;
 

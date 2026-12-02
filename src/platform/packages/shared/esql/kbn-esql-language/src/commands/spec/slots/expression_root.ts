@@ -29,11 +29,12 @@ const startingFrom = (item: ESQLAstItem, start: number): ESQLSingleAstItem[] => 
 };
 
 /**
- * The expression of the command, as parsed, that starts where a slot does: the last one from
- * there on, wherever it is in the tree of the command.
+ * The expression of the command, as parsed, that starts where a slot does: the first one from
+ * there on, wherever it is in the tree of the command. What the parser makes of the text
+ * after it, as a word being typed, is not it.
  */
 export const findExpressionRoot = (
   command: ESQLAstAllCommands,
   start: number | undefined
 ): ESQLSingleAstItem | undefined =>
-  start === undefined ? undefined : startingFrom(command.args, start).at(-1);
+  start === undefined ? undefined : startingFrom(command.args, start).at(0);

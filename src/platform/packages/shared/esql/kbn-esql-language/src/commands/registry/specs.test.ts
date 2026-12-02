@@ -102,6 +102,23 @@ const lexAfter = (commandName: string, word: string): Array<string | null> => {
 };
 
 /**
+ * Whether the grammar has a keyword where a spec writes it. The lexer knows some keywords only
+ * further into a command, so one is read right after the name of the command, and after the
+ * keywords the spec has before it, each with a value. A keyword of one command alone is named
+ * after that command in the grammar, as `MMR_LIMIT`.
+ */
+const isKeywordOf = (commandName: string, keyword: Keyword, earlier: Keyword[]): boolean => {
+  const words = keyword.split(' ');
+  const places = ['', earlier.map((written) => `${written} x `).join('')];
+
+  return places.some((before) => {
+    const names = lexAfter(commandName, `${before}${keyword}`).slice(-words.length);
+
+    return names.join(' ') === keyword || (names.length === 1 && names[0]?.endsWith(`_${keyword}`));
+  });
+};
+
+/**
  * A spec restates a part of the grammar. Where the two can be compared, they are: a spec that
  * drifts from the grammar fails here, not in the editor.
  */
@@ -114,7 +131,9 @@ describe('the specs of the commands', () => {
   it('have only keywords that the grammar has, where they are written', () => {
     const unknown = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
       keywordsOf(spec)
-        .filter((keyword) => lexAfter(name, keyword).join(' ') !== keyword)
+        .filter(
+          (keyword, position, keywords) => !isKeywordOf(name, keyword, keywords.slice(0, position))
+        )
         .map((keyword) => `${name}: ${keyword}`)
     );
 
@@ -179,6 +198,35 @@ describe('the specs of the commands', () => {
     );
 
     expect(confused).toEqual([]);
+  });
+
+  it('have a list of a map depend only on a key of that map that takes a text', () => {
+    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec).flatMap((slot) =>
+        slot.role !== 'map'
+          ? []
+          : Object.entries(slot.parameters).flatMap(([key, parameter]) =>
+              parameter.type === 'list' &&
+              'key' in parameter.values &&
+              slot.parameters[parameter.values.key]?.type !== 'string'
+                ? [`${name}: ${key}`]
+                : []
+            )
+      )
+    );
+    const dependent = commandsWithSpec.filter(({ spec = [] }) =>
+      slotsOf(spec).some(
+        (slot) =>
+          slot.role === 'map' &&
+          Object.values(slot.parameters).some(
+            (parameter) => parameter.type === 'list' && 'key' in parameter.values
+          )
+      )
+    );
+
+    expect(misplaced).toEqual([]);
+    // The check has something to check.
+    expect(dependent.length).toBeGreaterThan(0);
   });
 
   it('have an option that holds for a part with a name, or one that is repeated, only there', () => {

@@ -30,3 +30,20 @@ export const buildTextToFill = (label: string, position: CursorPosition): ISugge
 
   return { ...item, text, label, asSnippet: true };
 };
+
+/**
+ * A vector for the user to fill in, named by what it stands for: its numbers are there to be
+ * typed over, one after the other.
+ */
+export const buildVectorToFill = (label: string, position: CursorPosition): ISuggestionItem => {
+  const text = '[${0:0.1}, ${1:0.2}]::dense_vector ';
+
+  return {
+    label,
+    text: position === 'after_written' ? ` ${text}` : text,
+    asSnippet: true,
+    kind: 'Value',
+    detail: '',
+    category: SuggestionCategory.VALUE,
+  };
+};
