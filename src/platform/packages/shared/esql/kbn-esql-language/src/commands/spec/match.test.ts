@@ -11,7 +11,6 @@ import { matchSpec } from './match';
 import type { SpecToken } from './cursor';
 import { Location } from '../registry/types';
 import {
-  anyNumberOf,
   choice,
   keyword,
   listOf,
@@ -390,13 +389,16 @@ describe('matchSpec', () => {
     });
   });
 
-  describe('any number of parts, with a keyword after them', () => {
+  describe('parts that can be left out, with a keyword after them that cannot be then', () => {
     const aggregation = slot('expression', { functions: Location.STATS });
     const filter = slot('expression', { functions: Location.STATS_WHERE, type: 'boolean' });
     const grouping = slot('expression', { functions: Location.STATS_BY });
+    const groupings = [keyword('BY'), repeat(named(grouping))] as const;
     const aggregated: CommandSpec = [
-      anyNumberOf(named(aggregation), optional(keyword('WHERE'), filter)),
-      optional(keyword('BY'), repeat(named(grouping))),
+      choice(
+        [repeat(named(aggregation), optional(keyword('WHERE'), filter)), optional(...groupings)],
+        groupings
+      ),
     ];
     const names = new Map<unknown, string>([
       [aggregation, 'aggregation'],
@@ -414,8 +416,8 @@ describe('matchSpec', () => {
         )
         .sort();
 
-    it('can have none: the keyword after them can come first', () => {
-      expect(kinds('')).toEqual(['BY', 'aggregation', 'end', 'newName']);
+    it('starts with the parts or with the keyword, and does not end before either', () => {
+      expect(kinds('')).toEqual(['BY', 'aggregation', 'newName']);
       expect(kinds('BY')).toEqual(['grouping', 'newName']);
     });
 

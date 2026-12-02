@@ -8,11 +8,13 @@
  */
 
 import { isColumn } from '@elastic/esql';
+import { ESQLVariableType } from '@kbn/esql-types';
 import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { ExpressionSlot } from '../types';
 import { formatExpressionItem } from './expression_format';
+import { getFunctionsToIgnore, hasAggregation } from './expression_functions';
 import { findExpressionRoot } from './expression_root';
 
 const unquoted = (name: string): string => name.replace(/`/g, '');
@@ -22,10 +24,11 @@ const unquoted = (name: string): string => name.replace(/`/g, '');
  * Once it is whole, and of the type the slot asks for, what the spec has after it can come.
  */
 export const offerExpression = async (
-  { functions, type, subqueries, unique, ignoredFunctions, columns, computed }: ExpressionSlot,
+  slot: ExpressionSlot,
   { start, listed, precededBy, then, afterWord }: ExpectedSlot,
   context: OfferContext
 ): Promise<SlotOffer> => {
+  const { functions, type, subqueries, unique, columns, computed, aggregates } = slot;
   const { query, command, cursorPosition, cursor } = context;
 
   if (!context.callbacks?.getByType) {
@@ -38,12 +41,15 @@ export const offerExpression = async (
 
   // The word being typed is a part of the expression, though it is not read as written yet.
   const root = findExpressionRoot(command, start ?? cursor.word?.start);
+  // Inside an aggregation over a time series, the functions that aggregate over time too.
+  const overTimeSeries =
+    context.context?.isTimeseriesSource && cursor.openBrackets > 0 && aggregates?.overTimeSeries;
   const { suggestions, computed: found } = await suggestForExpression({
     query,
     expressionRoot: root,
     command,
     cursorPosition,
-    location: functions,
+    location: overTimeSeries && hasAggregation(root) ? overTimeSeries : functions,
     context: context.context,
     callbacks,
     options: {
@@ -51,7 +57,9 @@ export const offerExpression = async (
       allowSubquery: subqueries,
       // A column that is written on its own is one of the expressions written.
       ignoredColumnsForEmptyExpression: unique ? listed.map(unquoted) : undefined,
-      getFunctionsToIgnore: ignoredFunctions && (() => ignoredFunctions),
+      getFunctionsToIgnore: getFunctionsToIgnore(slot, root),
+      // An aggregation is a call to a function at its top: columns come inside the call.
+      ...(aggregates && { suggestFields: false, controlType: ESQLVariableType.FUNCTIONS }),
     },
   });
   const { expressionType, isComplete, insideFunction } = found;

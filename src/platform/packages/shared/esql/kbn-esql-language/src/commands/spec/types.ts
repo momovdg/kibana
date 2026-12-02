@@ -145,10 +145,6 @@ export const choice = (...forms: ChoiceNode['forms']): ChoiceNode => ({ kind: 'c
 /** One or more of the same parts, separated by commas. */
 export const repeat = (...nodes: RepeatNode['nodes']): RepeatNode => ({ kind: 'repeat', nodes });
 
-/** None, one or more of the same parts, separated by commas. */
-export const anyNumberOf = (...nodes: RepeatNode['nodes']): ChoiceNode =>
-  choice([repeat(...nodes)], []);
-
 /** A part that can be given a name, as `name = expression`: with the name, or without it. */
 export const named = (node: SpecNode): ChoiceNode =>
   choice([slot('newName'), symbol('='), node], [node]);

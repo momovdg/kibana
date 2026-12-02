@@ -86,6 +86,15 @@ export interface ExpressionSlot {
    * user is most likely to write next.
    */
   computed?: boolean;
+  /**
+   * The expression aggregates. At its top it is a call to a function, so no column is offered
+   * there, and the editor proposes a control for the function. No function is called twice in
+   * it, and no aggregation inside another, unless the parameter of a function asks for one.
+   */
+  aggregates?: {
+    /** The functions it takes inside an aggregation, where the source is a time series. */
+    overTimeSeries?: Location;
+  };
   /** False where no column can be read: nothing comes before the command. */
   columns?: false;
 }
