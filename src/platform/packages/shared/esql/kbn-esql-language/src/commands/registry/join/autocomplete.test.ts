@@ -264,9 +264,9 @@ describe('JOIN Autocomplete', () => {
         'FROM index | LOOKUP JOIN join_index ON ',
         {
           contains: [
-            'textField',
-            'keywordField',
-            'booleanField',
+            'textField ',
+            'keywordField ',
+            'booleanField ',
             'joinIndexOnlyField ',
             'STARTS_WITH($0)',
             'CONTAINS($0)',
@@ -279,7 +279,7 @@ describe('JOIN Autocomplete', () => {
     test('suggests fields after comma', async () => {
       await joinExpectSuggestions(
         'FROM index | LOOKUP JOIN join_index ON textField, ',
-        { contains: ['keywordField'] },
+        { contains: ['keywordField '] },
         mockCallbacks
       );
     });
@@ -287,7 +287,7 @@ describe('JOIN Autocomplete', () => {
     test('suggests fields with field prefix', async () => {
       await joinExpectSuggestions(
         'FROM index | LOOKUP JOIN join_index ON keyw',
-        { contains: ['keywordField'] },
+        { contains: ['keywordField '] },
         mockCallbacks
       );
     });
@@ -295,7 +295,7 @@ describe('JOIN Autocomplete', () => {
     test('suggests fields after comparison operator', async () => {
       await joinExpectSuggestions(
         'FROM index | LOOKUP JOIN join_index ON textField == ',
-        { contains: ['keywordField'] },
+        { contains: ['keywordField '] },
         mockCallbacks
       );
     });
@@ -303,7 +303,7 @@ describe('JOIN Autocomplete', () => {
     test('suggests fields after AND operator', async () => {
       await joinExpectSuggestions(
         'FROM index | LOOKUP JOIN join_index ON textField == "value" AND ',
-        { contains: ['keywordField'] },
+        { contains: ['keywordField '] },
         mockCallbacks
       );
     });
@@ -311,7 +311,7 @@ describe('JOIN Autocomplete', () => {
     test('suggests fields after comma in second condition', async () => {
       await joinExpectSuggestions(
         'FROM index | LOOKUP JOIN join_index ON textField == "value", ',
-        { contains: ['keywordField'] },
+        { contains: ['keywordField '] },
         mockCallbacks
       );
     });
@@ -332,8 +332,8 @@ describe('JOIN Autocomplete', () => {
             ...patternMatchOperators.map(({ name }) => name.toUpperCase()),
             ...inOperators.map(({ name }) => name.toUpperCase()),
           ]),
-          // IS NULL and IS NOT NULL don't have placeholders because they don't take parameters
-          ...nullCheckOperators.map(({ name }) => name.toUpperCase()),
+          // IS NULL and IS NOT NULL take nothing after them: each is followed by a space.
+          ...nullCheckOperators.map(({ name }) => `${name.toUpperCase()} `),
         ];
 
         await joinExpectSuggestions(
@@ -362,7 +362,7 @@ describe('JOIN Autocomplete', () => {
       test('suggests fields after comma for multiple conditions', async () => {
         await joinExpectSuggestions(
           'FROM index | LOOKUP JOIN join_index ON keywordField == "value", ',
-          { contains: ['booleanField'] },
+          { contains: ['booleanField '] },
           mockCallbacks
         );
       });

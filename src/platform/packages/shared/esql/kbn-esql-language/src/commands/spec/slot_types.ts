@@ -19,7 +19,7 @@ import type { Location } from '../registry/types';
  */
 
 /** The kinds of entity a spec can have: one that is not listed is a compile error. */
-export type EntityKind = 'policy';
+export type EntityKind = 'policy' | 'lookupIndex';
 
 /**
  * A slot that takes an entity: something that exists where the query runs and not in the
@@ -126,6 +126,12 @@ export interface ExpressionSlot {
    * or its own text. The part reads no other in turn: an order of parts has no circle.
    */
   reads?: ReadSlot;
+  /**
+   * The expression joins the query with the entity written for that slot: it reads the
+   * columns of that entity next to those of the query. A column both have is marked as
+   * shared, and on its own it is a whole condition.
+   */
+  joinedWith?: EntitySlot;
   /** The editor proposes a ready-made date histogram where the expression starts. */
   dateHistogram?: true;
   /** False where no column can be read: nothing comes before the command. */

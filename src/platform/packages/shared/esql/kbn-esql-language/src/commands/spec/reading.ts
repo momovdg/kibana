@@ -130,8 +130,18 @@ export const withValue = (reading: Reading, slot: SlotNode, end: number): Readin
 };
 
 /** The slot a slot points at, where what it takes depends on what is written for another. */
-const referenceOf = (slot: SlotNode): SlotNode | undefined =>
-  slot.role === 'column' ? (slot.of ?? slot.matchedWith) : undefined;
+const referenceOf = (slot: SlotNode): SlotNode | undefined => {
+  switch (slot.role) {
+    case 'column':
+      return slot.of ?? slot.matchedWith;
+    case 'expression':
+      return slot.joinedWith;
+    case 'constant':
+    case 'entity':
+    case 'newName':
+      return undefined;
+  }
+};
 
 /** What is written for the slot a slot points at. */
 export const referredBy = (slot: SlotNode, { written }: Reading): string | undefined => {

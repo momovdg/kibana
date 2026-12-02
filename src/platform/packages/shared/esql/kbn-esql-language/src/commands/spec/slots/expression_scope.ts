@@ -20,6 +20,7 @@ import type {
   ICommandContext,
 } from '../../registry/types';
 import { readWithRest } from '../rest';
+import { joinWith } from './expression_joined';
 import { definitionsOf, unquoted, type Definition } from '../names';
 import type { OfferContext } from '../offer';
 import type { ExpressionSlot } from '../types';
@@ -28,6 +29,8 @@ import type { ExpressionSlot } from '../types';
 export interface ExpressionScope {
   context?: ICommandContext;
   callbacks?: ICommandCallbacks;
+  /** The columns that the query and an entity it is joined with both have. */
+  shared?: ReadonlySet<string>;
 }
 
 /** An expression read on its own. None where its text is not one: it defines nothing then. */
@@ -88,22 +91,15 @@ const withColumns =
     ];
   };
 
-/**
- * What an expression reads: what the editor gives, and for a slot that reads another part of
- * the command, the names that part defines, wherever it is written.
- */
-export const scopeOf = (
-  { reads }: ExpressionSlot,
+/** The scope of a slot that reads another part of the command: with the names that part defines. */
+const withDefinitions = (
+  reads: NonNullable<ExpressionSlot['reads']>,
   { query, command, cursorPosition, cursor, spec, context, callbacks }: OfferContext
 ): ExpressionScope => {
-  if (!reads || !context) {
-    return { context, callbacks };
-  }
-
   const tokens = readWithRest(query, cursorPosition, command, cursor);
-  const defined = toColumns(definitionsOf(reads, spec, tokens, query), context);
+  const defined = context && toColumns(definitionsOf(reads, spec, tokens, query), context);
 
-  if (!defined.size) {
+  if (!context || !defined?.size) {
     return { context, callbacks };
   }
 
@@ -114,4 +110,23 @@ export const scopeOf = (
       getByType: withColumns(callbacks.getByType, defined),
     },
   };
+};
+
+/**
+ * What an expression reads: what the editor gives; for a slot that reads another part of the
+ * command, the names that part defines too, wherever it is written; and for one that joins
+ * the query with an entity, the columns of that entity.
+ */
+export const scopeOf = async (
+  { reads, joinedWith }: ExpressionSlot,
+  referred: string | undefined,
+  context: OfferContext
+): Promise<ExpressionScope> => {
+  if (reads) {
+    return withDefinitions(reads, context);
+  }
+
+  return joinedWith && referred
+    ? joinWith(joinedWith.entity, referred, context)
+    : { context: context.context, callbacks: context.callbacks };
 };

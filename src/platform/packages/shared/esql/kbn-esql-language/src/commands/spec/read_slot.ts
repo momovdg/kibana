@@ -117,6 +117,7 @@ const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
     kind: 'slot',
     slot,
     listed: listedFor(slot, reading),
+    referred: referredBy(slot, reading),
     ...(reading.isNamed && { isNamed: true }),
     start: nextToken(reading)?.start,
   });

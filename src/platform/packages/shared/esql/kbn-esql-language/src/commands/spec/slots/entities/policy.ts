@@ -62,8 +62,12 @@ const buildModes = (): ISuggestionItem[] =>
 
 /** An enrich policy: its fields are the ones it adds, and it is matched on its match field. */
 export const policy: EntityKindDefinition = {
-  list: (context) => [...(context?.policies?.values() ?? [])].map(buildPolicy),
-  whenNone: buildCreatePolicy,
+  list: ({ context }) => {
+    const entities = [...(context?.policies?.values() ?? [])].map(buildPolicy);
+
+    // Where there is none, the editor offers to make one.
+    return { entities, actions: entities.length ? [] : [buildCreatePolicy()] };
+  },
   qualifiers: { startsWith: '_', items: buildModes },
   fieldsOf: (written, context) => find(written, context)?.enrichFields,
   describeMatch: (written, context) => {

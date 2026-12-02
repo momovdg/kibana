@@ -29,7 +29,7 @@ const getColumns = async (
   { callbacks, context }: OfferContext
 ): Promise<ISuggestionItem[]> => {
   if (of) {
-    const fields = referred && entityOf(of.entity).fieldsOf(referred, context);
+    const fields = referred && entityOf(of.entity).fieldsOf?.(referred, context);
 
     return buildFieldsDefinitions(fields || [], false);
   }
@@ -40,7 +40,7 @@ const getColumns = async (
     return columns;
   }
 
-  const detail = referred && entityOf(matchedWith.entity).describeMatch(referred, context);
+  const detail = referred && entityOf(matchedWith.entity).describeMatch?.(referred, context);
 
   return detail ? columns.map((column) => ({ ...column, detail })) : [];
 };

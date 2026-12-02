@@ -88,9 +88,13 @@ export const lex = (text: string) => {
   };
 };
 
+/** How many words the name of a command is written in: its type where it has one, and its name. */
+const wordsOfName = (command: ESQLAstAllCommands): number =>
+  command.name.split(' ').length + ('commandType' in command && command.commandType ? 1 : 0);
+
 /** Of the tokens of a text, those of a command after its name. */
-export const ofCommand = (tokens: SpecToken[], { name, location }: ESQLAstAllCommands) =>
-  tokens.filter(({ start }) => start >= location.min).slice(name.split(' ').length);
+export const ofCommand = (tokens: SpecToken[], command: ESQLAstAllCommands) =>
+  tokens.filter(({ start }) => start >= command.location.min).slice(wordsOfName(command));
 
 /** The brackets left open by some tokens, each with the function it is the call of. */
 const openIn = (tokens: SpecToken[]): Cursor['open'] =>

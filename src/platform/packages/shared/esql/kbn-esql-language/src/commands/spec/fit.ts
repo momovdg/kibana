@@ -30,7 +30,7 @@ const exists = (
 
   const { entity } = slot.of;
   const referred = written.find((value) => value.slot === slot.of)?.text;
-  const fields = referred ? entityOf(entity).fieldsOf(referred, context) : undefined;
+  const fields = referred ? entityOf(entity).fieldsOf?.(referred, context) : undefined;
 
   return fields?.includes(unquoted(name)) ?? false;
 };

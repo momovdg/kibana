@@ -6,27 +6,16 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
-import { i18n } from '@kbn/i18n';
-import type { ESQLFieldWithMetadata } from '@kbn/esql-types';
-import type { ESQLAstAllCommands, ESQLAstJoinCommand } from '@elastic/esql/types';
+import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { withAutoSuggest } from '../../definitions/utils/autocomplete/helpers';
-import { getLookupIndexCreateSuggestion } from '../../definitions/utils/autocomplete/helpers';
+import { createSpecAutocomplete } from '../../spec/suggest';
 import type { ICommandCallbacks } from '../types';
-import { type ISuggestionItem, type ICommandContext, Location } from '../types';
-import { newLineAndPipeCompleteItems, commaCompleteItem } from '../complete_items';
-import {
-  createEnrichedContext,
-  createEnrichedGetByType,
-  getFullCommandMnemonics,
-  getPosition,
-  isCommonField,
-} from './utils';
-import { specialIndicesToSuggestions } from '../../definitions/utils/sources';
+import { type ISuggestionItem, type ICommandContext } from '../types';
+import { getFullCommandMnemonics, getPosition } from './utils';
 import { esqlCommandRegistry } from '..';
-import { suggestForExpression } from '../../definitions/utils';
-import { COORDINATOR_LOOKUP_JOIN_PREFIX } from '../../definitions/constants';
+import { joinSpec } from './spec';
 
-const COORDINATOR_LOOKUP_JOIN_QUALIFIER = `${COORDINATOR_LOOKUP_JOIN_PREFIX}:`;
+const joinAutocomplete = createSpecAutocomplete(joinSpec);
 
 export async function autocomplete(
   query: string,
@@ -72,118 +61,8 @@ export async function autocomplete(
       );
     }
 
-    case 'after_mnemonic':
-    case 'index': {
-      const words = commandText.split(' ');
-      const indexNameInput = words[words.length - 1] ?? '';
-      const joinSources = context?.joinSources;
-      const suggestions: ISuggestionItem[] = [];
-      // _coordinator: is a lookup target qualifier, not part of the index name to create.
-      const lookupIndexName = indexNameInput.startsWith(COORDINATOR_LOOKUP_JOIN_QUALIFIER)
-        ? indexNameInput.slice(COORDINATOR_LOOKUP_JOIN_QUALIFIER.length)
-        : indexNameInput;
-
-      const canCreate = (await callbacks?.canCreateLookupIndex?.(lookupIndexName)) ?? false;
-
-      const indexAlreadyExists = joinSources?.some(
-        (source) => source.name === lookupIndexName || source.aliases.includes(lookupIndexName)
-      );
-      if (canCreate && !indexAlreadyExists) {
-        const createIndexCommandSuggestion = getLookupIndexCreateSuggestion(lookupIndexName);
-        suggestions.push(createIndexCommandSuggestion);
-      }
-
-      if (joinSources?.length) {
-        const joinIndexesSuggestions = specialIndicesToSuggestions(joinSources);
-        const isCompleteLookupIndex =
-          indexNameInput &&
-          joinIndexesSuggestions.some(
-            ({ label }) => label.toLocaleLowerCase() === indexNameInput.toLocaleLowerCase()
-          );
-
-        if (!isCompleteLookupIndex) {
-          suggestions.push(...joinIndexesSuggestions);
-        }
-      }
-
-      return suggestions;
-    }
-
-    case 'after_index': {
-      const suggestion: ISuggestionItem = withAutoSuggest({
-        label: 'ON',
-        text: 'ON ',
-        detail: i18n.translate('esqlLanguage.esql.autocomplete.join.onKeyword', {
-          defaultMessage: 'Specify JOIN field conditions',
-        }),
-        kind: 'Keyword',
-      });
-
-      return [suggestion];
-    }
-
-    case 'on_expression': {
-      const joinCommand = command as ESQLAstJoinCommand;
-      const expressionRoot = position.expression;
-
-      // Create enriched getByType that includes lookup fields
-      const enrichedGetByType = await createEnrichedGetByType(
-        callbacks?.getByType ?? (() => Promise.resolve([])),
-        joinCommand,
-        (callbacks?.getColumnsForQuery ?? (() => Promise.resolve([]))) as (
-          query: string
-        ) => Promise<ESQLFieldWithMetadata[]>,
-        context
-      );
-
-      // Create enriched context that includes lookup fields in columns map
-      const enrichedContext = await createEnrichedContext(
-        context,
-        joinCommand,
-        (callbacks?.getColumnsForQuery ?? (() => Promise.resolve([]))) as (
-          query: string
-        ) => Promise<ESQLFieldWithMetadata[]>
-      );
-
-      const { suggestions, computed } = await suggestForExpression({
-        query,
-        expressionRoot,
-        command,
-        cursorPosition,
-        location: Location.JOIN,
-        context: enrichedContext,
-        callbacks: {
-          ...callbacks,
-          getByType: enrichedGetByType,
-        },
-        options: {
-          preferredExpressionType: 'boolean',
-        },
-      });
-
-      // Filter out AS operator - it's not valid in boolean expressions
-      const filteredSuggestions = suggestions.filter(({ label }) => label !== 'AS');
-
-      const { expressionType, isComplete, insideFunction } = computed;
-
-      if (expressionRoot && !insideFunction) {
-        const isBooleanComplete = expressionType === 'boolean' && isComplete;
-
-        // Special case: single common field (exists in both source and lookup) is valid as shorthand for field = field
-        const fieldIsCommon =
-          expressionRoot.type === 'column' && isCommonField(expressionRoot.name, context);
-
-        if (isBooleanComplete || (!isBooleanComplete && fieldIsCommon)) {
-          filteredSuggestions.push(withAutoSuggest({ ...commaCompleteItem, text: ', ' }));
-          filteredSuggestions.push(...newLineAndPipeCompleteItems);
-        }
-      }
-
-      return filteredSuggestions;
-    }
+    default:
+      // Once the two words of its name are written, the rest follows its spec.
+      return joinAutocomplete(query, command, callbacks, context, cursorPosition);
   }
-
-  const suggestions: ISuggestionItem[] = [];
-
-  return suggestions;
 }

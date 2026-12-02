@@ -36,12 +36,12 @@ const buildDateHistogram = (context: ICommandContext | undefined): ISuggestionIt
  */
 export const offerExpression = async (
   slot: ExpressionSlot,
-  { start, listed, isNamed, then, afterWord }: ExpectedSlot,
+  { start, listed, referred, isNamed, then, afterWord }: ExpectedSlot,
   context: OfferContext
 ): Promise<SlotOffer> => {
   const { type, subqueries, unique, columns, computed, aggregates, dateHistogram } = slot;
   const { query, command, cursorPosition, cursor } = context;
-  const scope = scopeOf(slot, context);
+  const scope = await scopeOf(slot, referred, context);
 
   if (!scope.callbacks?.getByType) {
     return { items: [] };
@@ -77,7 +77,9 @@ export const offerExpression = async (
   const hasItsType = !type || type === 'any' || expressionType === type;
   // Where a value is computed, a column on its own is whole only once it is given a name.
   const computesNothing = computed && !isNamed && root && isColumn(root);
-  const isWhole = isComplete && !insideFunction && hasItsType && !computesNothing;
+  // A column that the query shares with what it is joined with is a whole condition.
+  const isShared = root !== undefined && isColumn(root) && scope.shared?.has(root.name) === true;
+  const isWhole = !insideFunction && ((isComplete && hasItsType && !computesNothing) || isShared);
   // Nothing of it is written before the cursor, or the word being typed there.
   const isStarting = start === undefined;
 

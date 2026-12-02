@@ -24,34 +24,36 @@ const at = (typed: string, context: ICommandContext = mockContext): OfferContext
     },
   }) as OfferContext;
 
-const labelsAt = (typed: string, context?: ICommandContext) =>
-  offerEntities(policySlot, at(typed, context)).map(({ label }) => label);
+const labelsAt = async (typed: string, context?: ICommandContext) =>
+  (await offerEntities(policySlot, at(typed, context))).map(({ label }) => label);
 
 describe('the entities a slot takes', () => {
   const names = [...(mockContext.policies?.keys() ?? [])];
 
-  it('are the ones there are, each followed by a space', () => {
+  it('are the ones there are, each followed by a space', async () => {
     expect(names.length).toBeGreaterThan(0);
-    expect(labelsAt('')).toEqual(names);
-    expect(offerEntities(policySlot, at('')).every(({ text }) => text.endsWith(' '))).toBe(true);
+    expect(await labelsAt('')).toEqual(names);
+    expect((await offerEntities(policySlot, at(''))).every(({ text }) => text.endsWith(' '))).toBe(
+      true
+    );
   });
 
-  it('are offered while a name is typed: the editor filters by it', () => {
-    expect(labelsAt('pol')).toEqual(names);
+  it('are offered while a name is typed: the editor filters by it', async () => {
+    expect(await labelsAt('pol')).toEqual(names);
   });
 
-  it('give way to what can be written before a name, once its first character is typed', () => {
-    expect(labelsAt('_')).toEqual(['_any', '_coordinator', '_remote']);
-    expect(labelsAt('_co')).toEqual(['_any', '_coordinator', '_remote']);
+  it('give way to what can be written before a name, once its first character is typed', async () => {
+    expect(await labelsAt('_')).toEqual(['_any', '_coordinator', '_remote']);
+    expect(await labelsAt('_co')).toEqual(['_any', '_coordinator', '_remote']);
   });
 
-  it('come back once what is before the name is written', () => {
-    expect(labelsAt('_any:')).toEqual(names);
-    expect(labelsAt('_any:pol')).toEqual(names);
+  it('come back once what is before the name is written', async () => {
+    expect(await labelsAt('_any:')).toEqual(names);
+    expect(await labelsAt('_any:pol')).toEqual(names);
   });
 
-  it('are replaced by a way to make one where there is none', () => {
-    const [only, ...others] = offerEntities(
+  it('are replaced by a way to make one where there is none', async () => {
+    const [only, ...others] = await offerEntities(
       policySlot,
       at('', { ...mockContext, policies: new Map() })
     );
@@ -66,18 +68,52 @@ describe('what the editor knows of a policy that is written', () => {
   const [name] = [...(mockContext.policies?.keys() ?? [])];
   const known = mockContext.policies?.get(name);
 
-  it('is its fields, whatever is written before its name or around it', () => {
-    expect(fieldsOf(name, mockContext)).toEqual(known?.enrichFields);
-    expect(fieldsOf(`_any:${name}`, mockContext)).toEqual(known?.enrichFields);
-    expect(fieldsOf(`"${name}"`, mockContext)).toEqual(known?.enrichFields);
+  it('is its fields, whatever is written before its name or around it', async () => {
+    expect(fieldsOf?.(name, mockContext)).toEqual(known?.enrichFields);
+    expect(fieldsOf?.(`_any:${name}`, mockContext)).toEqual(known?.enrichFields);
+    expect(fieldsOf?.(`"${name}"`, mockContext)).toEqual(known?.enrichFields);
   });
 
-  it('is the field it is matched on', () => {
-    expect(describeMatch(name, mockContext)).toContain(known?.matchField);
+  it('is the field it is matched on', async () => {
+    expect(describeMatch?.(name, mockContext)).toContain(known?.matchField);
   });
 
-  it('is nothing where the policy is not a known one', () => {
-    expect(fieldsOf('unknown', mockContext)).toBeUndefined();
-    expect(describeMatch('unknown', mockContext)).toBeUndefined();
+  it('is nothing where the policy is not a known one', async () => {
+    expect(fieldsOf?.('unknown', mockContext)).toBeUndefined();
+    expect(describeMatch?.('unknown', mockContext)).toBeUndefined();
+  });
+});
+
+describe('the indices to look rows up in', () => {
+  const indexSlot = slot('entity', { entity: 'lookupIndex' });
+  const joinSources = [{ name: 'join_index', mode: 'lookup', aliases: ['join_alias'] }];
+  const offered = async (typed: string, canCreate: boolean) =>
+    (
+      await offerEntities(indexSlot, {
+        ...at(typed, { ...mockContext, joinSources }),
+        callbacks: { canCreateLookupIndex: async () => canCreate },
+      })
+    ).map(({ label }) => label);
+
+  it('are the indices and their other names', async () => {
+    expect(await offered('', false)).toEqual(['join_index', 'join_alias']);
+  });
+
+  it('come with a way to make one of the name being typed, where the user can', async () => {
+    expect(await offered('new_one', true)).toEqual([
+      'Create lookup index "new_one"',
+      'join_index',
+      'join_alias',
+    ]);
+    expect(await offered('_coordinator:new_one', true)).toContain('Create lookup index "new_one"');
+  });
+
+  it('do not come with it where an index has that name already, under any of its names', async () => {
+    expect(await offered('join_alias', true)).not.toContain('Create lookup index "join_alias"');
+  });
+
+  it('are no longer offered once the name of one is typed in full', async () => {
+    expect(await offered('join_index', false)).toEqual([]);
+    expect(await offered('JOIN_INDEX', false)).toEqual([]);
   });
 });

@@ -70,7 +70,7 @@ const offerSlot = (
     case 'constant':
       return { items: offerConstants(slot, listed, context) };
     case 'entity':
-      return { items: offerEntities(slot, context) };
+      return offerEntities(slot, context).then((items) => ({ items }));
     case 'newName':
       return { items: offerNewName(slot, expected, context) };
     case 'expression':

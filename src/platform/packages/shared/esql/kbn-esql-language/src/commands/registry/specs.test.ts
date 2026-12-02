@@ -137,10 +137,20 @@ describe('the specs of the commands', () => {
     expect(readers.length).toBeGreaterThan(0);
   });
 
-  it('have a column that points at an entity only where the slot of that entity is in the spec', () => {
+  it('have a slot that points at an entity only where the slot of that entity is in the spec', () => {
+    const pointedAt = (slot: SlotNode) => {
+      switch (slot.role) {
+        case 'column':
+          return [slot.of, slot.matchedWith];
+        case 'expression':
+          return [slot.joinedWith];
+        default:
+          return [];
+      }
+    };
     const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
       slotsOf(spec)
-        .flatMap((slot) => (slot.role === 'column' ? [slot.of, slot.matchedWith] : []))
+        .flatMap(pointedAt)
         .filter((entity): entity is NonNullable<typeof entity> => entity !== undefined)
         .filter((entity) => !slotsOf(spec).includes(entity))
         .map(() => name)

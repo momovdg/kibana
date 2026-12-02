@@ -28,7 +28,7 @@ const fieldsNamed = (expected: ExpectedSlot, { context }: OfferContext): string[
   const entity = entityNamed(expected);
 
   return entity && expected.referred
-    ? entityOf(entity).fieldsOf(expected.referred, context)
+    ? entityOf(entity).fieldsOf?.(expected.referred, context)
     : undefined;
 };
 

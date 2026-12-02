@@ -327,9 +327,9 @@ describe('FORK Autocomplete', () => {
             'FROM a | FORK (LOOKUP JOIN join_index ON ',
             {
               contains: [
-                'textField',
-                'keywordField',
-                'booleanField',
+                'textField ',
+                'keywordField ',
+                'booleanField ',
                 'joinIndexOnlyField ',
                 'STARTS_WITH($0)',
                 'CONTAINS($0)',

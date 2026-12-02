@@ -52,22 +52,28 @@ const at = (marked: string): OfferContext => {
 };
 
 const columnsFor = async (marked: string, type: string | string[] = 'any') => {
-  const scope = scopeOf(aggregation, at(marked));
+  const scope = await scopeOf(aggregation, undefined, at(marked));
 
   return ((await scope.callbacks?.getByType?.(type)) ?? []).map(({ label }) => label);
 };
 
 describe('what an expression reads of another part of its command', () => {
-  it('is what the editor gives, where the slot reads no other part', () => {
+  it('is what the editor gives, where the slot reads no other part', async () => {
     const context = at('FROM a | STATS AVG(▮) BY abc = doubleField');
 
-    expect(scopeOf(grouping, context)).toEqual({ context: mockContext, callbacks });
+    expect(await scopeOf(grouping, undefined, context)).toEqual({
+      context: mockContext,
+      callbacks,
+    });
   });
 
-  it('is what the editor gives, where the other part is not written', () => {
+  it('is what the editor gives, where the other part is not written', async () => {
     const context = at('FROM a | STATS AVG(▮)');
 
-    expect(scopeOf(aggregation, context)).toEqual({ context: mockContext, callbacks });
+    expect(await scopeOf(aggregation, undefined, context)).toEqual({
+      context: mockContext,
+      callbacks,
+    });
   });
 
   it('has the names the other part defines, though they are written after the cursor', async () => {
@@ -80,7 +86,7 @@ describe('what an expression reads of another part of its command', () => {
 
   it('has each name with the type of its expression', async () => {
     const marked = 'FROM a | STATS AVG(▮) BY abc = doubleField, def = keywordField';
-    const { context } = scopeOf(aggregation, at(marked));
+    const { context } = await scopeOf(aggregation, undefined, at(marked));
 
     expect(context?.columns.get('abc')).toMatchObject({ type: 'double', userDefined: true });
     expect(context?.columns.get('def')).toMatchObject({ type: 'keyword', userDefined: true });
@@ -130,8 +136,12 @@ describe('what an expression reads of another part of its command', () => {
     );
   });
 
-  it('says where each name is written in the query', () => {
-    const { context } = scopeOf(aggregation, at('FROM a | STATS AVG(▮) BY abc = doubleField'));
+  it('says where each name is written in the query', async () => {
+    const { context } = await scopeOf(
+      aggregation,
+      undefined,
+      at('FROM a | STATS AVG(▮) BY abc = doubleField')
+    );
 
     expect(context?.columns.get('abc')).toMatchObject({ location: { min: 24, max: 26 } });
   });
