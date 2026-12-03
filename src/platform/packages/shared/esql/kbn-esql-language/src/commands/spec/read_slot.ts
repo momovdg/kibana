@@ -65,6 +65,7 @@ const readValue = (slot: SlotNode, reading: Reading): Reading => {
       slot,
       listed: listedFor(slot, reading),
       followedBy: reading.followedBy,
+      ...(reading.isRepeated && { isRepeated: true }),
       ...(slot.role === 'newName' && { naming: reading.naming }),
     });
   }

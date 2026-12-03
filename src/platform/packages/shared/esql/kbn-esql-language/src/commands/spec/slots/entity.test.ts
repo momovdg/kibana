@@ -11,18 +11,29 @@ import { mockContext } from '../../../__tests__/commands/context_fixtures';
 import type { ICommandContext } from '../../registry/types';
 import type { OfferContext } from '../offer';
 import { slot } from '../types';
-import { entityOf, nameOf, offerEntities } from './entity';
+import type { EntitySlot } from '../types';
+import { entityOf, nameOf } from './entity';
+import { hasMoreEntities, offerAfterEntity, offerEntities as offerSlot } from './entity_offer';
 
 const policySlot = slot('entity', { entity: 'policy' });
 
 const at = (typed: string, context: ICommandContext = mockContext): OfferContext =>
   ({
     context,
+    query: typed,
+    cursorPosition: typed.length,
+    command: { location: { min: 0, max: typed.length } },
+    references: { valueOf: () => undefined, writtenFor: () => [] },
     cursor: {
+      tokens: [],
       position: typed ? 'in_word' : 'at_start',
       word: typed ? { text: typed, start: 0, end: typed.length } : undefined,
     },
-  }) as OfferContext;
+  }) as unknown as OfferContext;
+
+/** The items a slot offers, where nothing is listed and nothing follows it. */
+const offerEntities = async (entity: EntitySlot, _expected: object, context: OfferContext) =>
+  (await offerSlot(entity, { kind: 'slot', slot: entity, listed: [] }, context)).items;
 
 const labelsAt = async (typed: string, context?: ICommandContext) =>
   (await offerEntities(policySlot, {}, at(typed, context))).map(({ label }) => label);
@@ -132,5 +143,80 @@ describe('the indices to look rows up in', () => {
     );
 
     expect(texts).toEqual(['join_index ', 'join_alias ']);
+  });
+});
+
+describe('what a kind of entity can say of a name', () => {
+  const sourceSlot = slot('entity', { entity: 'source' });
+  const sources = [
+    { name: 'logs', hidden: false },
+    { name: 'metrics', hidden: false },
+    { name: 'nginx', hidden: false, dataStreams: [{ name: 'nginx.access' }] },
+  ];
+  const context = { ...mockContext, sources };
+  const afterWord = [{ kind: 'end' } as const];
+  const offer = (typed: string, isRepeated = true, listed: string[] = []) =>
+    offerSlot(
+      sourceSlot,
+      { kind: 'slot', slot: sourceSlot, listed, isRepeated, afterWord },
+      at(typed, context)
+    );
+
+  it('is that it is one of them: a name typed in full comes with what follows it', async () => {
+    expect(await offer('logs')).toEqual({ items: [], afterWord });
+    expect((await offer('log')).afterWord).toBeUndefined();
+  });
+
+  it('is what it stands for where it is a group: that is offered in place of what follows', async () => {
+    const { items, afterWord: following } = await offer('nginx');
+
+    expect(items.map(({ text }) => text)).toEqual(['nginx.access']);
+    expect(following).toBeUndefined();
+  });
+
+  it('leaves out the ones written before, and writes each as an item of a list where it is one', async () => {
+    const listed = (await offer('', true, ['logs'])).items.map(({ text }) => text);
+
+    expect(listed).toEqual(['metrics', 'nginx']);
+    expect((await offer('', false)).items.map(({ text }) => text)).toContain('logs ');
+  });
+
+  it('is what the editor proposes after one, at the end of the command', async () => {
+    const proposed = await offerAfterEntity('source', {
+      ...at('', {
+        ...context,
+        editorExtensions: { recommendedQueries: [], recommendedFields: [] },
+      }),
+      callbacks: {},
+    });
+
+    // Without the columns of the query, the editor has no query of its own to recommend.
+    expect(proposed).toEqual([]);
+    expect(await offerAfterEntity('policy', at(''))).toEqual([]);
+  });
+
+  it('is whether a list of them can go on: one is not written yet', async () => {
+    const fieldSlot = slot('entity', { entity: 'metadataField' });
+    const written = (names: string[]) =>
+      ({
+        ...at(''),
+        references: {
+          valueOf: () => undefined,
+          writtenFor: () => names.map((expression) => ({ expression })),
+        },
+      }) as unknown as OfferContext;
+    const all = (
+      await offerSlot(fieldSlot, { kind: 'slot', slot: fieldSlot, listed: [] }, at(''))
+    ).items.map(({ label }) => label);
+
+    expect(await hasMoreEntities(fieldSlot, written(['_id']))).toBe(true);
+    expect(await hasMoreEntities(fieldSlot, written(all))).toBe(false);
+    // The word being typed counts once it is taken as written.
+    expect(
+      await hasMoreEntities(fieldSlot, {
+        ...written(all.slice(1)),
+        wordTakenAsWritten: all[0],
+      })
+    ).toBe(false);
   });
 });

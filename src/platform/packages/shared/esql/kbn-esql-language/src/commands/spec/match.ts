@@ -88,8 +88,10 @@ const withoutDuplicates = (expected: Expected[]): Expected[] => {
 
 const expectedBy = (readings: Reading[]): Expected[] =>
   withoutDuplicates(
-    readings.flatMap(({ outcome, expected }) =>
-      outcome === 'written' ? [...expected, { kind: 'end' } as const] : expected
+    readings.flatMap(({ outcome, expected, written }) =>
+      outcome === 'written'
+        ? [...expected, { kind: 'end', after: written[written.length - 1]?.slot } as const]
+        : expected
     )
   );
 

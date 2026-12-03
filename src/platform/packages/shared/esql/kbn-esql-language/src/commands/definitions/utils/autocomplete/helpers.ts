@@ -66,11 +66,6 @@ export function findPreviousWord(text: string) {
   return words[words.length - 2];
 }
 
-export function withinQuotes(text: string) {
-  const quoteCount = (text.match(/"/g) || []).length;
-  return quoteCount % 2 === 1;
-}
-
 interface FieldSuggestionsOptions {
   ignoreColumns?: string[];
   values?: boolean;

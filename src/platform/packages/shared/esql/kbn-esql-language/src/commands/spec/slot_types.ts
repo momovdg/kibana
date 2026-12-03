@@ -30,6 +30,12 @@ export interface EntityCapabilities {
   inferenceEndpoint: never;
   /** A setting of the query: it is only named. */
   setting: never;
+  /** What a query reads from: an index, a view, a dataset, a named query. It is only named. */
+  source: never;
+  /** An index that holds time series. It is only named. */
+  timeSeriesSource: never;
+  /** A field that says something of a document, as `_id`. It is only named. */
+  metadataField: never;
 }
 
 /** A kind that is not listed is a compile error. */
@@ -299,6 +305,13 @@ export interface MapSlot {
 export interface SubquerySlot {
   kind: 'slot';
   role: 'subquery';
+  /** The commands such a query can start with that are still in technical preview. */
+  preview?: readonly string[];
+  /**
+   * The query stands where an entity of a kind does, as a source: what the editor proposes
+   * to go on with after one of that kind, it proposes after the query too.
+   */
+  standsFor?: EntityKind;
 }
 
 export type SlotNode =

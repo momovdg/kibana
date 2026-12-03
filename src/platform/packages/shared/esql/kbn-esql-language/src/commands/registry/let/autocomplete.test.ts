@@ -16,7 +16,8 @@ describe('LET Autocomplete', () => {
     ['LET selected ', ['= ']],
     ['let\tselected\n', ['= ']],
     ['LET selected = ', ['(FROM $0);', '(ROW $0);', '(TS $0);']],
-    ['LET selected =', ['(FROM $0);', '(ROW $0);', '(TS $0);']],
+    // Right against the `=`, what comes next starts with a space.
+    ['LET selected =', [' (FROM $0);', ' (ROW $0);', ' (TS $0);']],
     ['LET selected = (FROM index)', [';\n']],
   ])('suggests the next part of the binding after "%s"', async (query, expected) => {
     await expectSuggestions(query, expected, mockContext, 'let', undefined, autocomplete);

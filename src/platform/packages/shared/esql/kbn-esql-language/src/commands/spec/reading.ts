@@ -18,6 +18,8 @@ export interface ExpectedSlot {
   listed: string[];
   /** The symbol that comes right after it, where there is one. */
   followedBy?: SymbolText;
+  /** It is one of several, separated by commas: a comma can follow it. */
+  isRepeated?: boolean;
   /** A name is given to it: a new name and its symbol are written right before it. */
   isNamed?: boolean;
   /** For a new name: the slot of what it is the name of. */
@@ -49,9 +51,10 @@ export type Expected =
       rest?: string;
     })
   | SymbolNode
-  /** The comma before the next item of a list. */
-  | { kind: 'separator' }
-  | { kind: 'end' };
+  /** The comma before the next item of a list, with the slot of the item it comes after. */
+  | { kind: 'separator'; after?: SlotNode }
+  /** The end of the command, with the slot of the value it ends after where there is one. */
+  | { kind: 'end'; after?: SlotNode };
 
 /**
  * The text to fill in that follows a word which opens a clause and its symbol, as the text in
@@ -103,6 +106,8 @@ export interface Reading {
   followedBy?: SymbolText;
   /** A map comes right after the part being read. */
   opensMap?: boolean;
+  /** The part being read is one of several, separated by commas: a comma can follow it. */
+  isRepeated?: boolean;
   /** A text to fill in comes right after the symbol that follows the part being read. */
   filledWith?: FilledWith;
   /** The part being read is given a name: a new name and its symbol are read right before it. */

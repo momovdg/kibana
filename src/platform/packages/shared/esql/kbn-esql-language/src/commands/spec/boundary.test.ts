@@ -27,6 +27,9 @@ const sourceFiles = (dir: string): string[] =>
     return name.endsWith('.ts') && !name.endsWith('.test.ts') ? [path] : [];
   });
 
+// Folders of the registry that are no command's: what several commands share.
+const SHARED_FOLDERS = ['options'];
+
 // The keywords of the language a spec can have: some are also the name of a command.
 const KEYWORD_LIST = /export type Keyword =[^;]*;/;
 
@@ -55,6 +58,7 @@ describe('the spec engine', () => {
         .map((target) => relative(REGISTRY_DIR, resolve(dirname(path), target)))
         // Inside the registry, and in a folder of it: that is a command's own code.
         .filter((target) => !target.startsWith('..') && target.includes(sep))
+        .filter((target) => !SHARED_FOLDERS.includes(target.split(sep)[0]))
         .map((target) => `${name}: ${target}`)
     );
 

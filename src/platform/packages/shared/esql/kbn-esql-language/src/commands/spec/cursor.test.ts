@@ -36,6 +36,18 @@ describe('what is written of a command up to the cursor', () => {
     expect(texts('FROM a | KEEP bytes, ext')).toEqual(['bytes', ',']);
   });
 
+  it('takes a name that touches the cursor as still being typed, whatever it ends with', () => {
+    // A pattern ends with a `*`: it is a name all the same.
+    expect(cursorAt('FROM logs-*')).toMatchObject({
+      position: 'in_word',
+      word: { text: 'logs-*', start: 5 },
+    });
+    expect(cursorAt('FROM a | KEEP by*')).toMatchObject({
+      position: 'in_word',
+      word: { text: 'by*' },
+    });
+  });
+
   it.each([
     ['a comma', 'FROM a | KEEP bytes,', ','],
     ['an assignment', 'FROM a | RENAME size =', '='],

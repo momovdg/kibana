@@ -55,7 +55,13 @@ export interface Cursor {
 const WORD = /(?:[^\s,=:()[\]{}]|(?<=\w):(?!:))+$/;
 
 // The tokens the grammar reads as a name or a part of one, in any of its modes.
-const NAME_TOKENS = new Set(['UNQUOTED_IDENTIFIER', 'QUOTED_IDENTIFIER', 'ID_PATTERN', 'DOT']);
+const NAME_TOKENS = new Set([
+  'UNQUOTED_IDENTIFIER',
+  'QUOTED_IDENTIFIER',
+  'ID_PATTERN',
+  'UNQUOTED_SOURCE',
+  'DOT',
+]);
 
 // What can still go on: a word, and what takes the next thing right against it, as an opening
 // bracket or brace, the `::` of a cast and the dot of a name.
@@ -127,7 +133,8 @@ export const readCursor = (innerText: string, command: ESQLAstAllCommands): Curs
   const touching = last?.end === innerText.length ? last : undefined;
   // Right against the name of the command, nothing is being typed: the name is written.
   const isAfterName = innerText.length === endOfName(lexed, command);
-  const isAfterWritten = isAfterName || isWrittenWhole(touching?.text);
+  // A name can still go on, whatever it ends with: a pattern ends with a `*`.
+  const isAfterWritten = isAfterName || (!touching?.isName && isWrittenWhole(touching?.text));
   // The word is read from the text: the lexer gives no token for a character it does not know.
   const [typed = ''] = isAfterWritten ? [] : (innerText.match(WORD) ?? []);
   // A name in quotes is one word, whatever is written in it.

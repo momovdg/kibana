@@ -228,7 +228,7 @@ describe('autocomplete', () => {
 
   describe('LET named subqueries', () => {
     it.each([
-      ['LET subquery0 =/', ['(FROM $0);', '(ROW $0);', '(TS $0);']],
+      ['LET subquery0 =/', [' (FROM $0);', ' (ROW $0);', ' (TS $0);']],
       ['LET subquery0 =   /', ['(FROM $0);', '(ROW $0);', '(TS $0);']],
       ['LET subquery0 = /;', ['(FROM $0)', '(ROW $0)', '(TS $0)']],
     ])('suggests a subquery body after %s', async (query, expected) => {
@@ -545,7 +545,8 @@ describe('autocomplete', () => {
     // FROM source
     testSuggestions(
       'FROM k/',
-      ['k\n', 'index1', 'index2', ...views.map((v) => v.name), ...datasets.map((d) => d.name)],
+      // A name that is no source yet: the sources, and no new line with it.
+      ['index1', 'index2', ...views.map((v) => v.name), ...datasets.map((d) => d.name)],
       undefined,
       [
         ,
@@ -558,7 +559,16 @@ describe('autocomplete', () => {
 
     // FROM source METADATA
     recommendedQuerySuggestions = getRecommendedQueriesSuggestionsFromTemplates('', 'dateField');
-    testSuggestions('FROM index1 M/', ['METADATA ']);
+    // While a word is typed, what can come there is offered: the editor filters by the word.
+    testSuggestions('FROM index1 M/', [
+      'METADATA ',
+      '\n',
+      '| ',
+      ', ',
+      ...getRecommendedQueriesSuggestionsFromTemplates('', 'dateField', 'textField').map(
+        (q) => q.queryString
+      ),
+    ]);
 
     // FROM source METADATA field
     testSuggestions('FROM index1 METADATA _/', METADATA_FIELDS);
@@ -825,7 +835,7 @@ describe('autocomplete', () => {
     testSuggestions('FROM a /', [
       '\n',
       attachTriggerCommand('| '),
-      ',',
+      ', ',
       attachTriggerCommand('METADATA '),
       ...recommendedQuerySuggestions.map((q) => q.queryString),
     ]);
@@ -862,7 +872,6 @@ describe('autocomplete', () => {
       testSuggestions(
         'FROM index/',
         [
-          'index\n',
           withAutoSuggest({ text: 'index1' } as ISuggestionItem),
           withAutoSuggest({ text: 'index2' } as ISuggestionItem),
           ...views.map((v) => withAutoSuggest({ text: v.name } as ISuggestionItem)),
@@ -920,9 +929,6 @@ describe('autocomplete', () => {
         'FROM index1, index2/',
         [
           'index2\n',
-          withAutoSuggest({ text: '(FROM $0)' } as ISuggestionItem),
-          withAutoSuggest({ text: '(ROW $0)' } as ISuggestionItem),
-          withAutoSuggest({ text: '(TS $0)' } as ISuggestionItem),
           withAutoSuggest({ text: 'index2 | ', filterText: 'index2' } as ISuggestionItem),
           withAutoSuggest({ text: 'index2, ', filterText: 'index2' } as ISuggestionItem),
           withAutoSuggest({ text: 'index2 METADATA ', filterText: 'index2' } as ISuggestionItem),
@@ -1007,7 +1013,13 @@ describe('autocomplete', () => {
       'textField'
     );
     // FROM source METADATA
-    testSuggestions('FROM index1 M/', [attachTriggerCommand('METADATA ')]);
+    testSuggestions('FROM index1 M/', [
+      attachTriggerCommand('METADATA '),
+      '\n',
+      '| ',
+      ', ',
+      ...recommendedQuerySuggestions.map((q) => q.queryString),
+    ]);
 
     describe('ENRICH', () => {
       testSuggestions(
@@ -1161,24 +1173,29 @@ describe('autocomplete', () => {
         testSuggestions('FROM a METADATA _i/', METADATA_FIELDS.map(attachTriggerCommand));
         testSuggestions(
           'FROM a METADATA _id/',
+          // A field typed in full comes with what follows it, the new line too.
           [
-            { filterText: '_id', text: '_id, ' },
-            { filterText: '_id', text: '_id | ' },
-          ].map(attachTriggerCommand)
+            '_id\n',
+            ...[
+              { filterText: '_id', text: '_id, ' },
+              { filterText: '_id', text: '_id | ' },
+            ].map(attachTriggerCommand),
+          ]
         );
         testSuggestions(
           'FROM a METADATA _id, /',
           METADATA_FIELDS.filter((field) => field !== '_id').map(attachTriggerCommand)
         );
-        testSuggestions(
-          'FROM a METADATA _id, _ignored/',
-          [
+        testSuggestions('FROM a METADATA _id, _ignored/', [
+          '_ignored\n',
+          ...[
             { filterText: '_ignored', text: '_ignored, ' },
             { filterText: '_ignored', text: '_ignored | ' },
-          ].map(attachTriggerCommand)
-        );
+          ].map(attachTriggerCommand),
+        ]);
         // comma if there's even one more field
         testSuggestions('FROM a METADATA _id, _ignored, _index, _source/', [
+          '_source\n',
           withAutoSuggest({
             filterText: '_source',
             text: '_source | ',
@@ -1192,6 +1209,7 @@ describe('autocomplete', () => {
         testSuggestions(
           'FROM a METADATA _id, _ignored, _index, _source, _index_mode, _score, _size, _slice, _name, _class, _version/',
           [
+            '_version\n',
             withAutoSuggest({
               filterText: '_version',
               text: '_version | ',

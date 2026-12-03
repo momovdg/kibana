@@ -92,7 +92,13 @@ describe('TS Autocomplete', () => {
       const suggestions = await suggest('TS timeseries_index,  ');
       const labels = suggestions.map((s) => s.label);
 
-      expect(labels).toEqual(['timeseries_index_with_alias', 'time_series_index']);
+      // The ones not written yet, by their names and by their other names, as at the start.
+      expect(labels).toEqual([
+        'timeseries_index_with_alias',
+        'time_series_index',
+        'timeseries_index_alias_1',
+        'timeseries_index_alias_2',
+      ]);
     });
 
     test('discriminates between indices and aliases', async () => {
@@ -122,13 +128,13 @@ describe('TS Autocomplete', () => {
       const extensionsSuggestions = getRecommendedQueriesTemplatesFromExtensions(
         editorExtensions.recommendedQueries
       ).map((s) => s.text);
-      const expected = ['\n', 'METADATA ', ',', '| ', ...extensionsSuggestions].sort();
+      const expected = ['\n', 'METADATA ', ', ', '| ', ...extensionsSuggestions].sort();
 
       await tsExpectSuggestions('ts time_series_index ', expected);
     });
 
     test('on <kbd>SPACE</kbd> after "METADATA" keyword suggests all metadata fields', async () => {
-      await tsExpectSuggestions('ts time_series_index METADATA /', metadataFields);
+      await tsExpectSuggestions('ts time_series_index METADATA ', metadataFields);
     });
 
     test('metadata field prefixes', async () => {
@@ -137,10 +143,10 @@ describe('TS Autocomplete', () => {
     });
 
     test('on <kbd>SPACE</kbd> after "METADATA" column suggests command and pipe operators', async () => {
-      await tsExpectSuggestions('ts time_series_index metadata _index ', ['\n', ',', '| ']);
+      await tsExpectSuggestions('ts time_series_index metadata _index ', ['\n', ', ', '| ']);
       await tsExpectSuggestions('ts time_series_index metadata _index, _source ', [
         '\n',
-        ',',
+        ', ',
         '| ',
       ]);
       await tsExpectSuggestions(`ts time_series_index metadata ${METADATA_FIELDS.join(', ')} `, [
@@ -184,7 +190,7 @@ describe('TS Autocomplete', () => {
       const expected = [
         '\n',
         'METADATA ',
-        ',',
+        ', ',
         '| ',
         ...extensionSuggestions.map((s) => s.text),
       ].sort();

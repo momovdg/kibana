@@ -17,6 +17,9 @@ import { esqlCommandRegistry } from '.';
 
 const { symbolicNames } = Parser.create('').lexer;
 
+// The folders that are not named as their command is.
+const NAMED_OTHERWISE: Record<string, string> = { timeseries: 'ts' };
+
 const lettersOf = (name: string): string => name.replace(/[^a-z]/gi, '').toLowerCase();
 
 /** The commands that are read from a spec: the folders of the registry that have one. */
@@ -27,7 +30,9 @@ const commandsWithSpec = readdirSync(__dirname)
     const spec = Object.entries(exported).find(([name]) => name.endsWith('Spec'))?.[1];
     const name = esqlCommandRegistry
       .getAllCommandNames()
-      .find((commandName) => lettersOf(commandName) === lettersOf(folder));
+      .find(
+        (commandName) => lettersOf(commandName) === lettersOf(NAMED_OTHERWISE[folder] ?? folder)
+      );
 
     return { folder, name, spec: spec as CommandSpec | undefined };
   });

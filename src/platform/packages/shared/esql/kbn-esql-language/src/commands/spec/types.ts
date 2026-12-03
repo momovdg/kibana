@@ -43,6 +43,7 @@ export type Keyword =
   | 'GROUP BY'
   | 'INFO'
   | 'KEY BY'
+  | 'METADATA'
   | 'LIMIT'
   | 'NULLS FIRST'
   | 'NULLS LAST'

@@ -6,7 +6,12 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
-import { expectSuggestions, getFieldNamesByType } from '../../../__tests__/commands/autocomplete';
+import { isSubQuery, Parser } from '@elastic/esql';
+import {
+  expectSuggestions,
+  getFieldNamesByType,
+  suggest as suggestWithRanges,
+} from '../../../__tests__/commands/autocomplete';
 import { indexes, integrations, mockContext } from '../../../__tests__/commands/context_fixtures';
 import { CPS_METADATA_FIELDS, METADATA_FIELDS } from '../options/metadata';
 import {
@@ -86,25 +91,26 @@ describe('FROM Autocomplete', () => {
         return autocomplete(query, command!, mockCallbacks, mockContext, cursorPosition);
       };
 
-      const initialSlotLabels = (await suggest('FROM /')).map((s) => s.label);
+      const initialSlotLabels = (await suggest('FROM ')).map((s) => s.label);
       expect(initialSlotLabels).toContain('Browse data sources');
 
-      const afterCommaLabels = (await suggest('FROM index, /')).map((s) => s.label);
+      const afterCommaLabels = (await suggest('FROM index, ')).map((s) => s.label);
       expect(afterCommaLabels).toContain('Browse data sources');
     });
 
     test('suggests visible indices on space', async () => {
       await fromExpectSuggestions(
-        'from /',
+        'from ',
         [...visibleIndices, ...subquerySuggestions],
         mockCallbacks
       );
       await fromExpectSuggestions(
-        'FROM /',
+        'FROM ',
         [...visibleIndices, ...subquerySuggestions],
         mockCallbacks
       );
-      await fromExpectSuggestions('from /index', [...visibleIndices, '/index\n'], mockCallbacks);
+      // A name that is no source yet: the sources, and no new line with it.
+      await fromExpectSuggestions('from /index', visibleIndices, mockCallbacks);
     });
 
     test("doesn't create suggestions after an open quote", async () => {
@@ -128,20 +134,21 @@ describe('FROM Autocomplete', () => {
     });
 
     test('suggests comma or pipe after complete index name', async () => {
-      const suggest = async (query: string) => {
-        const cursorPosition = query.length;
-        const { command } = findAutocompleteAstPosition(query, cursorPosition);
-        return autocomplete(query, command!, mockCallbacks, mockContext, cursorPosition);
-      };
+      // As the editor inserts them: what follows the name comes with the name.
+      const suggest = async (query: string) =>
+        suggestWithRanges(query, mockContext, 'from', mockCallbacks, autocomplete);
       const suggestions = (await suggest('from index')).map((s) => s.text);
 
       expect(suggestions).toContain('index, ');
       expect(suggestions).toContain('index | ');
+      expect(suggestions).toContain('index METADATA ');
+      expect(suggestions).toContain('index\n');
 
+      // A name in quotes is written whole once its quote is closed: what follows is offered.
       const suggestions2 = (await suggest('from index, "my-index"')).map((s) => s.text);
 
-      expect(suggestions2).toContain('"my-index", ');
-      expect(suggestions2).toContain('"my-index" | ');
+      expect(suggestions2).toContain(', ');
+      expect(suggestions2).toContain(' | ');
     });
 
     test('can suggest integration data sources', async () => {
@@ -158,17 +165,24 @@ describe('FROM Autocomplete', () => {
         [...expectedSuggestions, ...subquerySuggestions],
         mockCallbacks
       );
+      // Right against the comma, what comes next starts with a space.
       await fromExpectSuggestions(
-        'FROM a,/',
-        expectedSuggestions.filter((i) => i !== 'a'),
+        'FROM a,',
+        [...expectedSuggestions.filter((i) => i !== 'a'), ...subquerySuggestions].map(
+          (text) => ` ${text}`
+        ),
         mockCallbacks
       );
       await fromExpectSuggestions(
-        'from a, /',
+        'from a, ',
         [...expectedSuggestions.filter((i) => i !== 'a'), ...subquerySuggestions],
         mockCallbacks
       );
-      await fromExpectSuggestions('from *,/', expectedSuggestions, mockCallbacks);
+      await fromExpectSuggestions(
+        'from *,',
+        [...expectedSuggestions, ...subquerySuggestions].map((text) => ` ${text}`),
+        mockCallbacks
+      );
     });
 
     test('suggests views from context.views alongside sources', async () => {
@@ -244,7 +258,7 @@ describe('FROM Autocomplete', () => {
       const expected = [
         '\n',
         'METADATA ',
-        ',',
+        ', ',
         '| ',
         ...recommendedQueries.map((query) => query.queryString),
       ].sort();
@@ -253,14 +267,20 @@ describe('FROM Autocomplete', () => {
     });
 
     test('partially-typed METADATA keyword', async () => {
-      await fromExpectSuggestions('FROM index1 MET', ['METADATA '], mockCallbacks);
+      // While a word is typed, what can come there is offered: the editor filters by the word.
+      const texts = (
+        await suggestWithRanges('FROM index1 MET', mockContext, 'from', mockCallbacks, autocomplete)
+      ).map(({ text }) => text);
+
+      expect(texts).toContain('METADATA ');
+      expect(texts).not.toContain('index1');
     });
 
     test('not before first index', async () => {
       mockContext.sources = visibleDataSources;
       await fromExpectSuggestions(
         'FROM MET',
-        [...visibleDataSources.map((source) => source.name), 'MET\n'],
+        visibleDataSources.map((source) => source.name),
         mockCallbacks
       );
     });
@@ -284,10 +304,10 @@ describe('FROM Autocomplete', () => {
     });
 
     test('on <kbd>SPACE</kbd> after "METADATA" column suggests command and pipe operators', async () => {
-      await fromExpectSuggestions('from a, b metadata _index ', ['\n', ',', '| '], mockCallbacks);
+      await fromExpectSuggestions('from a, b metadata _index ', ['\n', ', ', '| '], mockCallbacks);
       await fromExpectSuggestions(
         'from a, b metadata _index, _source ',
-        ['\n', ',', '| '],
+        ['\n', ', ', '| '],
         mockCallbacks
       );
       await fromExpectSuggestions(
@@ -321,14 +341,14 @@ describe('FROM Autocomplete', () => {
     const nextActionsWithMetadata = [
       '\n',
       'METADATA ',
-      ',',
+      ', ',
       '| ',
       ...recommendedQueries.map((query) => query.queryString),
     ].sort();
 
     test('suggests subquery on space after FROM', async () => {
       await fromExpectSuggestions(
-        'from /',
+        'from ',
         [...visibleIndices, ...subquerySuggestions],
         mockCallbacks
       );
@@ -336,52 +356,36 @@ describe('FROM Autocomplete', () => {
 
     test('suggests subquery after comma', async () => {
       await fromExpectSuggestions(
-        'from index, /',
+        'from index, ',
         [...visibleIndices.filter((i) => i !== 'index'), ...subquerySuggestions],
         mockCallbacks
       );
     });
 
+    // The command the cursor is in is the one of the query in brackets.
+    const inSubquery = async (query: string) => {
+      const offset = query.lastIndexOf(')');
+      const [outer] = Parser.parse(query).root.commands;
+      const [inner] = outer.args.flatMap((arg) => (isSubQuery(arg) ? arg.child.commands : []));
+      const items = await autocomplete(query, inner, mockCallbacks, contextWithSubquery, offset);
+
+      return items.map(({ text }) => text).sort();
+    };
+
     test('does not suggest nested subqueries', async () => {
-      await fromExpectSuggestions(
-        'FROM a, (FROM /)',
-        visibleIndices,
-        mockCallbacks,
-        contextWithSubquery
-      );
+      expect(await inSubquery('FROM a, (FROM )')).toEqual([...visibleIndices].sort());
     });
 
     test('suggests pipe and comma after index in subquery', async () => {
-      const query = 'FROM a, (FROM index )';
-      const offset = query.lastIndexOf(')');
-
-      await fromExpectSuggestions(
-        query,
-        nextActionsWithMetadata,
-        mockCallbacks,
-        contextWithSubquery,
-        offset
-      );
+      expect(await inSubquery('FROM a, (FROM index )')).toEqual(nextActionsWithMetadata);
     });
 
     test('suggests METADATA keyword in subquery', async () => {
-      const query = 'FROM a, (FROM index MET)';
-      const offset = query.lastIndexOf(')');
-
-      await fromExpectSuggestions(query, ['METADATA '], mockCallbacks, contextWithSubquery, offset);
+      expect(await inSubquery('FROM a, (FROM index MET)')).toContain('METADATA ');
     });
 
     test('suggests pipe and comma after metadata field in subquery', async () => {
-      const query = 'FROM a, (FROM index METADATA _id )';
-      const offset = query.lastIndexOf(')');
-
-      await fromExpectSuggestions(
-        query,
-        nextActionsWithMetadata,
-        mockCallbacks,
-        contextWithSubquery,
-        offset
-      );
+      expect(await inSubquery('FROM a, (FROM index METADATA _id )')).toEqual(['\n', ', ', '| ']);
     });
   });
 
@@ -420,7 +424,7 @@ describe('FROM Autocomplete', () => {
       const expected = [
         '\n',
         'METADATA ',
-        ',',
+        ', ',
         '| ',
         ...recommendedQueries.map((query) => query.queryString),
         ...extensionSuggestions.map((s) => s.text),

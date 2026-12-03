@@ -26,7 +26,8 @@ describe('Suggestion Ordering', () => {
 
       const metadataIndex = suggestions.findIndex((s) => s.text === 'METADATA ');
 
-      expect(metadataIndex).toBe(3);
+      // A keyword of the command comes before the comma, the new line and the pipe.
+      expect(metadataIndex).toBe(0);
     });
   });
 

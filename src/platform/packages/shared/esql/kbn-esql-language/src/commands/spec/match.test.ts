@@ -33,6 +33,12 @@ const tokensOf = (text: string): SpecToken[] =>
     end: index + part.length,
   }));
 
+// The end of the command, whatever it comes after.
+const END = expect.objectContaining({ kind: 'end' });
+
+// The comma of a list, whatever item it comes after.
+const SEPARATOR = expect.objectContaining({ kind: 'separator' });
+
 const column = slot('column');
 const spec: CommandSpec = [column];
 
@@ -46,12 +52,12 @@ describe('matchSpec', () => {
   });
 
   it('expects the end of a command that has nothing after its name', () => {
-    expect(matchSpec([], [])).toEqual([{ kind: 'end' }]);
+    expect(matchSpec([], [])).toEqual([END]);
     expect(matchSpec([], tokensOf('bytes'))).toEqual([]);
   });
 
   it('expects the end of the command once every slot is written', () => {
-    expect(matchSpec(spec, tokensOf('bytes'))).toEqual([{ kind: 'end' }]);
+    expect(matchSpec(spec, tokensOf('bytes'))).toEqual([END]);
   });
 
   it('reads the tokens written against each other as one value', () => {
@@ -61,7 +67,7 @@ describe('matchSpec', () => {
       { text: 'name', start: 5, end: 9 },
     ];
 
-    expect(matchSpec(spec, dotted)).toEqual([{ kind: 'end' }]);
+    expect(matchSpec(spec, dotted)).toEqual([END]);
   });
 
   it('offers nothing where more is written than the spec has', () => {
@@ -79,10 +85,7 @@ describe('matchSpec', () => {
     });
 
     it('expects the comma or the end of the command after an item', () => {
-      expect(matchSpec(list, tokensOf('bytes , extension'))).toEqual([
-        { kind: 'separator' },
-        { kind: 'end' },
-      ]);
+      expect(matchSpec(list, tokensOf('bytes , extension'))).toEqual([SEPARATOR, END]);
     });
 
     it('offers nothing where an item is missing between two commas', () => {
@@ -98,7 +101,7 @@ describe('matchSpec', () => {
     it('expects its keyword or the end of the command where it can start', () => {
       expect(matchSpec(withOptional, tokensOf('10'))).toEqual([
         { kind: 'keyword', text: 'BY' },
-        { kind: 'end' },
+        END,
       ]);
     });
 
@@ -115,7 +118,7 @@ describe('matchSpec', () => {
           slot: expressions,
           listed: ['bytes+1'],
           start: 18,
-          then: [{ kind: 'separator' }, { kind: 'end' }],
+          then: [SEPARATOR, END],
         },
       ]);
     });
@@ -171,7 +174,7 @@ describe('matchSpec', () => {
       expect(matchSpec(pair, tokensOf('AS type ,'))).toEqual([
         { kind: 'slot', slot: second, listed: [] },
       ]);
-      expect(matchSpec(pair, tokensOf('AS type , pv'))).toEqual([{ kind: 'end' }]);
+      expect(matchSpec(pair, tokensOf('AS type , pv'))).toEqual([END]);
       expect(matchSpec(pair, tokensOf('AS type , pv , more'))).toEqual([]);
     });
 
@@ -191,9 +194,10 @@ describe('matchSpec', () => {
       );
 
     it('expects what starts any of the forms', () => {
+      // Each is one of several: a comma can follow it.
       expect(matchSpec(pairs, [])).toEqual([
-        { kind: 'slot', slot: column, listed: [] },
-        { kind: 'slot', slot: name, listed: [], followedBy: '=', naming: column },
+        { kind: 'slot', slot: column, listed: [], isRepeated: true },
+        { kind: 'slot', slot: name, listed: [], followedBy: '=', naming: column, isRepeated: true },
       ]);
     });
 
@@ -355,7 +359,7 @@ describe('matchSpec', () => {
           kind: 'slot',
           slot: columns,
           listed: ['bytes'],
-          afterWord: [{ kind: 'separator' }, { kind: 'end' }],
+          afterWord: [SEPARATOR, END],
         },
       ]);
     });
@@ -495,7 +499,7 @@ describe('matchSpec', () => {
     it('comes with the keyword before it: that keyword opens it', () => {
       expect(matchSpec(withMap, tokensOf('bytes'))).toEqual([
         { kind: 'keyword', text: 'WITH', opensMap: true },
-        { kind: 'end' },
+        END,
       ]);
     });
 
@@ -539,7 +543,7 @@ describe('matchSpec', () => {
 
     it('is a literal: a name of the grammar is not read as one', () => {
       expect(matchSpec(withName, [token('total', true)])).toEqual([{ kind: 'symbol', text: '=' }]);
-      expect(matchSpec(withName, [token('"text"', false)])).toEqual([{ kind: 'end' }]);
+      expect(matchSpec(withName, [token('"text"', false)])).toEqual([END]);
     });
   });
 
@@ -675,7 +679,7 @@ describe('matchSpec', () => {
     it('expects that symbol once the value is written, and nothing after it', () => {
       expect(at('timezone = 1')).toEqual([{ kind: 'symbol', text: ';' }]);
       expect(at('timezone = { }')).toEqual([{ kind: 'symbol', text: ';' }]);
-      expect(at('timezone = 1 ;')).toEqual([{ kind: 'end' }]);
+      expect(at('timezone = 1 ;')).toEqual([END]);
     });
 
     it('does not read what a bracket opens as a constant', () => {
@@ -707,6 +711,38 @@ describe('matchSpec', () => {
       expect(at('')).toEqual([
         { kind: 'slot', slot: binding[0], listed: [], followedBy: '=', naming: query },
       ]);
+    });
+  });
+
+  describe('a list of entities, or of queries in brackets', () => {
+    const source = slot('entity', { entity: 'source' });
+    const query = slot('subquery', { standsFor: 'source' });
+    const field = slot('entity', { entity: 'metadataField' });
+    const sources: CommandSpec = [
+      repeat(choice([source], [query])),
+      optional(keyword('METADATA'), repeat(field)),
+    ];
+    const at = (text: string) => matchSpec(sources, tokensOf(text));
+
+    it('expects either, the entity as one of several', () => {
+      expect(at('')).toEqual([
+        { kind: 'slot', slot: source, listed: [], isRepeated: true },
+        { kind: 'slot', slot: query, listed: [], start: undefined },
+      ]);
+    });
+
+    it('says after which slot the comma and the end of the command come', () => {
+      expect(at('logs')).toEqual([
+        { kind: 'separator', after: source },
+        { kind: 'keyword', text: 'METADATA', followedBy: undefined },
+        { kind: 'end', after: source },
+      ]);
+      expect(at('( FROM a )').at(-1)).toEqual({ kind: 'end', after: query });
+      expect(at('logs METADATA _id').at(-1)).toEqual({ kind: 'end', after: field });
+    });
+
+    it('lists what is written for each slot apart', () => {
+      expect(at('logs , ( FROM a ) ,')[0]).toMatchObject({ slot: source, listed: ['logs'] });
     });
   });
 });

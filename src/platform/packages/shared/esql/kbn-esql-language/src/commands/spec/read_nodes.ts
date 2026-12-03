@@ -50,7 +50,9 @@ const readRepeated = (
     }
     // It can go on after any of its items.
     if (isAtCursor(read)) {
-      return [expecting(read, { kind: 'separator' }, 'written')];
+      const after = read.written[read.written.length - 1]?.slot;
+
+      return [expecting(read, { kind: 'separator', ...(after && { after }) }, 'written')];
     }
 
     return isSeparator(nextToken(read))
@@ -100,7 +102,10 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
     case 'choice':
       return readChoice(node, reading);
     case 'repeat':
-      return readRepeated((item) => readNodes(node.nodes, item), reading);
+      return readRepeated(
+        (item) => readNodes(node.nodes, { ...item, isRepeated: true }),
+        reading
+      ).map((read) => ({ ...read, isRepeated: reading.isRepeated }));
     case 'anyOrder':
       return readAnyOrder(node.clauses, reading);
   }

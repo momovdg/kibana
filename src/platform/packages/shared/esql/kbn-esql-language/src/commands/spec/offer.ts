@@ -20,10 +20,10 @@ import { buildKeywordItem } from './keyword';
 import type { Expected, ExpectedSlot } from './reading';
 import type { References } from './references';
 import { isWrittenNext, symbolItem, symbolWrittenAfter } from './symbols';
-import type { SlotNode } from './types';
+import type { EntityKind, SlotNode } from './types';
 import { offerColumns } from './slots/column';
 import { offerConstants } from './slots/constant';
-import { offerEntities } from './slots/entity';
+import { hasMoreEntities, offerAfterEntity, offerEntities } from './slots/entity_offer';
 import { offerExpression } from './slots/expression';
 import { offerMap } from './slots/map';
 import { offerNewName } from './slots/new_name';
@@ -37,6 +37,8 @@ export interface OfferContext {
   context?: ICommandContext;
   cursorPosition: number;
   cursor: Omit<Cursor, 'hasUnreadText'>;
+  /** Where what follows the word being typed is offered: that word, taken as written. */
+  wordTakenAsWritten?: string;
   /** What is written in the command for the slots other slots point at. */
   references: References;
 }
@@ -63,13 +65,13 @@ const offerSlot = (
     case 'constant':
       return offerConstants(slot, expected, context);
     case 'entity':
-      return offerEntities(slot, expected, context).then((items) => ({ items }));
+      return offerEntities(slot, expected, context);
     case 'map':
       return offerMap(slot, expected, context).then((items) => ({ items }));
     case 'newName':
       return { items: offerNewName(slot, expected, context) };
     case 'subquery':
-      return { items: offerSubquery(expected) };
+      return { items: offerSubquery(slot, expected, context) };
     case 'expression':
       return offerExpression(slot, expected, context);
   }
@@ -92,13 +94,27 @@ const offerAfterWord = async (
   context: OfferContext
 ): Promise<ISuggestionItem[]> => {
   const afterIt = { ...context.cursor, word: undefined, position: 'after_written' as const };
-  const items = await offerAll(expected, { ...context, cursor: afterIt });
+  const items = await offerAll(expected, {
+    ...context,
+    cursor: afterIt,
+    wordTakenAsWritten: context.cursor.word?.text,
+  });
 
   return items.map((item) => ({
     ...item,
     preserveTypedPrefix: true,
-    ...(role !== 'constant' && { requiresExistingColumnMatch: true }),
+    // What says itself that the word is whole needs no column of that name.
+    ...(role !== 'constant' && role !== 'entity' && { requiresExistingColumnMatch: true }),
   }));
+};
+
+/** The kind of entity a command ends after: of the entity itself, or of what stands for one. */
+const kindEndedAfter = (after: SlotNode | undefined): EntityKind | undefined => {
+  if (after?.role === 'entity') {
+    return after.entity;
+  }
+
+  return after?.role === 'subquery' ? after.standsFor : undefined;
 };
 
 /** The suggestions for one thing the spec allows at the cursor, by what kind of thing it is. */
@@ -127,8 +143,18 @@ export async function offer(given: Expected, context: OfferContext): Promise<ISu
         ? []
         : [format(symbolItem(expected.text), kindOfSymbol(expected.text), position)];
     case 'separator':
-      return [format(commaCompleteItem, 'separator', position)];
-    case 'end':
-      return [newLineCompleteItem, format(pipeCompleteItem, 'pipe', position)];
+      // No comma where no entity is left to list.
+      return expected.after?.role !== 'entity' || (await hasMoreEntities(expected.after, context))
+        ? [format(commaCompleteItem, 'separator', position)]
+        : [];
+    case 'end': {
+      const endsAfter = kindEndedAfter(expected.after);
+
+      return [
+        newLineCompleteItem,
+        format(pipeCompleteItem, 'pipe', position),
+        ...(endsAfter ? await offerAfterEntity(endsAfter, context) : []),
+      ];
+    }
   }
 }
