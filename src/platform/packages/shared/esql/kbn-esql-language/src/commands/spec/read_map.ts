@@ -11,20 +11,24 @@ import { depthOf } from './cursor';
 import { expecting, invalid, nextToken, withValue, type Reading } from './reading';
 import type { SlotNode } from './types';
 
-const OPENS_MAP = '{';
-
 /**
- * A map is read by the code that offers it: from its opening brace to the brace that closes
- * it. Where it is not closed, the cursor is in it.
+ * A map, or a query in brackets, is read by the code that offers it: from the bracket that
+ * opens it to the one that closes it. Where it is not closed, the cursor is in it.
  */
-export const readMap = (slot: SlotNode, reading: Reading): Reading => {
+export const readBracketed = (slot: SlotNode, opens: '{' | '(', reading: Reading): Reading => {
   const token = nextToken(reading);
-  const atCursor = expecting(reading, { kind: 'slot', slot, listed: [], start: token?.start });
+  const atCursor = expecting(reading, {
+    kind: 'slot',
+    slot,
+    listed: [],
+    start: token?.start,
+    followedBy: reading.followedBy,
+  });
 
   if (!token) {
     return atCursor;
   }
-  if (token.text !== OPENS_MAP) {
+  if (token.text !== opens) {
     return invalid(reading);
   }
 

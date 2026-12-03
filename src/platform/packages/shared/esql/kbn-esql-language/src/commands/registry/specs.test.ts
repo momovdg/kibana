@@ -167,6 +167,11 @@ describe('the specs of the commands', () => {
           return [slot.of, slot.matchedWith];
         case 'expression':
           return [slot.joinedWith, slot.reads];
+        // What depends on the value written for a slot.
+        case 'constant':
+          return [slot.valuesBy?.slot];
+        case 'map':
+          return [slot.parametersBy?.slot];
         default:
           return [];
       }
@@ -245,7 +250,10 @@ describe('the specs of the commands', () => {
       .filter(
         ({ spec, by }) =>
           !slotsOf(spec).includes(by.slot) ||
-          Object.keys(by.values).some((value) => !(value in (by.slot.words ?? {})))
+          // A constant is one of a few words: the keys are for some of them.
+          Object.keys(by.values).some(
+            (value) => by.slot.role === 'constant' && !(value in (by.slot.words ?? {}))
+          )
       )
       .map(({ name }) => name);
 

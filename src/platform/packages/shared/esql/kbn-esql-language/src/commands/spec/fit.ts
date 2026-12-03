@@ -42,6 +42,7 @@ export const fitsSlot =
       case 'expression':
       case 'entity':
       case 'map':
+      case 'subquery':
         return true;
     }
   };

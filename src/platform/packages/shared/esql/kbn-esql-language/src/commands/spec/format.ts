@@ -40,6 +40,8 @@ const SPACING = {
   /** The comma of a list: it sticks to the word before it. */
   separator: { before: false, after: true },
   pipe: { before: true, after: true },
+  /** The `;` that ends a statement: it sticks to what it ends. */
+  terminator: { before: false, after: false },
   /** A text for the user to fill in: the cursor stays on it. */
   filled: { before: true, after: false },
 } as const satisfies Record<string, Spacing>;
@@ -72,7 +74,8 @@ export const format = (
   position: CursorPosition = 'at_start'
 ): ISuggestionItem => {
   const { before } = SPACING[kind];
-  const text = write(item.text.trim(), kind);
+  // A line that an item ends with is a part of it, as the one after a `;`.
+  const text = write(item.text.replace(/^ +| +$/g, ''), kind);
 
   return withAutoSuggest({
     ...item,
@@ -85,9 +88,20 @@ export const format = (
 };
 
 /** How each symbol of a spec is spaced: as which kind of thing. */
-const SYMBOL_KINDS: Record<SymbolText, Inserted> = { '=': 'assignment', ',': 'separator' };
+const SYMBOL_KINDS: Record<SymbolText, Inserted> = {
+  '=': 'assignment',
+  ',': 'separator',
+  ';': 'terminator',
+};
 
 export const kindOfSymbol = (symbol: SymbolText): Inserted => SYMBOL_KINDS[symbol];
+
+/**
+ * An item right before a symbol that is written already: where that symbol sticks to what is
+ * before it, the item leaves no space there.
+ */
+export const beforeSymbol = (item: ISuggestionItem, symbol: SymbolText): ISuggestionItem =>
+  SPACING[kindOfSymbol(symbol)].before ? item : { ...item, text: item.text.trimEnd() };
 
 /** An item that is always followed by a symbol, as a name by its `=`, with that symbol. */
 export const withSymbol = (

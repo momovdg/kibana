@@ -426,9 +426,6 @@ export const semiColonCompleteItem = buildCharCompleteItem(
   { quoted: true, advanceCursorAndOpenSuggestions: true }
 );
 
-/** `=` after the name declared by a header command, e.g. `SET <setting> =`. */
-export const headerAssignCompleteItem: ISuggestionItem = { ...assignCompletionItem, detail: '' };
-
 /** `;` that ends a header command; the next instruction starts in the line below. */
 export const headerSemiColonCompleteItem: ISuggestionItem = {
   ...semiColonCompleteItem,
@@ -501,85 +498,6 @@ export const rlikePatternItems: ISuggestionItem[] = [
     kind: 'Value',
     detail: i18n.translate('esqlLanguage.esql.autocomplete.rlikeEndAnchorDoc', {
       defaultMessage: 'Match to the end of the string',
-    }),
-  },
-];
-
-export const confidenceLevelValueItems: ISuggestionItem[] = [
-  {
-    label: i18n.translate('esqlLanguage.esql.autocomplete.set.approximate.highPrecisionLabel', {
-      defaultMessage: 'High precision',
-    }),
-    text: '0.99',
-    kind: 'Value',
-    detail: i18n.translate('esqlLanguage.esql.autocomplete.set.approximate.highPrecisionDetail', {
-      defaultMessage: 'High precision (99%)',
-    }),
-    category: SuggestionCategory.VALUE,
-  },
-  {
-    label: i18n.translate('esqlLanguage.esql.autocomplete.set.approximate.standardPrecisionLabel', {
-      defaultMessage: 'Standard',
-    }),
-    text: '0.95',
-    kind: 'Value',
-    detail: i18n.translate(
-      'esqlLanguage.esql.autocomplete.set.approximate.standardPrecisionDetail',
-      {
-        defaultMessage: 'Standard (95%)',
-      }
-    ),
-    category: SuggestionCategory.VALUE,
-  },
-  {
-    label: i18n.translate(
-      'esqlLanguage.esql.autocomplete.set.approximate.exploratoryPrecisionLabel',
-      {
-        defaultMessage: 'Exploratory',
-      }
-    ),
-    text: '0.9',
-    kind: 'Value',
-    detail: i18n.translate(
-      'esqlLanguage.esql.autocomplete.set.approximate.exploratoryPrecisionDetail',
-      {
-        defaultMessage: 'Exploratory (90%)',
-      }
-    ),
-  },
-];
-
-export const numOfRowsValueItems: ISuggestionItem[] = [
-  {
-    label: i18n.translate('esqlLanguage.esql.autocomplete.set.approximate.rows100KLabel', {
-      defaultMessage: '100K rows',
-    }),
-    text: '100000',
-    kind: 'Value',
-    detail: i18n.translate('esqlLanguage.esql.autocomplete.set.approximate.rows100KDetail', {
-      defaultMessage: 'Return up to 100,000 rows',
-    }),
-    category: SuggestionCategory.VALUE,
-  },
-  {
-    label: i18n.translate('esqlLanguage.esql.autocomplete.set.approximate.rows500KLabel', {
-      defaultMessage: '500K rows',
-    }),
-    text: '500000',
-    kind: 'Value',
-    detail: i18n.translate('esqlLanguage.esql.autocomplete.set.approximate.rows500KDetail', {
-      defaultMessage: 'Return up to 500,000 rows',
-    }),
-    category: SuggestionCategory.VALUE,
-  },
-  {
-    label: i18n.translate('esqlLanguage.esql.autocomplete.set.approximate.rows1MLabel', {
-      defaultMessage: '1M rows',
-    }),
-    text: '1000000',
-    kind: 'Value',
-    detail: i18n.translate('esqlLanguage.esql.autocomplete.set.approximate.rows1MDetail', {
-      defaultMessage: 'Return up to 1,000,000 rows',
     }),
   },
 ];

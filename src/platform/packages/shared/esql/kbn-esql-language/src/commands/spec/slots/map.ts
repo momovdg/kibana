@@ -14,13 +14,24 @@ import {
 } from '../../definitions/utils/autocomplete/map_expression';
 import { buildMapValueCompleteItem } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
-import { BRACES } from '../format';
+import { BRACES, withSymbol } from '../format';
 import type { OfferContext } from '../offer';
 import type { ExpectedSlot } from '../reading';
-import type { MapParameter } from '../slot_types';
+import type { MapParameter, NamedValue } from '../slot_types';
 import type { MapSlot } from '../types';
 import { entityOf } from './entity';
 import { readMapText, readOpenList, valuesBy } from './map_list';
+
+/** Values that are proposed: each under its own name where it has one, with what is said of it. */
+const buildProposed = (
+  values: readonly string[] | Readonly<Record<string, NamedValue>>
+): ISuggestionItem[] =>
+  Array.isArray(values)
+    ? values.map((value) => buildMapValueCompleteItem(value))
+    : Object.entries(values).map(([value, { label, detail }]) => ({
+        ...buildMapValueCompleteItem(value, label),
+        detail,
+      }));
 
 /** The values the editor proposes for a key, by what its value is. */
 const valuesOf = async (
@@ -37,7 +48,7 @@ const valuesOf = async (
         ...(parameter.suggestedValues ?? []).map((value) => buildMapValueCompleteItem(value)),
       ];
     case 'number':
-      return (parameter.suggestedValues ?? []).map((value) => buildMapValueCompleteItem(value));
+      return buildProposed(parameter.suggestedValues ?? []);
     case 'boolean':
       return [buildMapValueCompleteItem('true'), buildMapValueCompleteItem('false')];
     case 'list':
@@ -121,16 +132,19 @@ const offerListed = (
  */
 export const offerMap = async (
   slot: MapSlot,
-  { start }: ExpectedSlot,
+  { start, followedBy }: ExpectedSlot,
   context: OfferContext
 ): Promise<ISuggestionItem[]> => {
+  const parameters = parametersOf(slot, context);
+
   if (start === undefined) {
-    return [buildOpening()];
+    // A map that depends on what is written, and has no key for it, is not one to open.
+    const hasKeys = !slot.parametersBy || Object.keys(parameters).length > 0;
+
+    return hasKeys ? [withSymbol(buildOpening(), followedBy)] : [];
   }
 
   const innerText = context.query.substring(0, context.cursorPosition);
-
-  const parameters = parametersOf(slot, context);
 
   return (
     offerListed(parameters, innerText, readMapText(context.query, start)) ??

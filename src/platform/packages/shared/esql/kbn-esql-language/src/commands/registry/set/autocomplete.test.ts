@@ -9,7 +9,7 @@
 import { getMockCallbacks, mockContext } from '../../../__tests__/commands/context_fixtures';
 import { autocomplete } from './autocomplete';
 import type { ICommandCallbacks } from '../types';
-import { expectSuggestions } from '../../../__tests__/commands/autocomplete';
+import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import { settings } from '../../definitions/generated/settings';
 import { parseMapParams } from '../../definitions/utils/maps';
 import { Settings } from '../../definitions/keywords';
@@ -109,6 +109,14 @@ describe('SET Autocomplete', () => {
       });
     });
 
+    it('suggests the values of a setting whatever the case of its name', async () => {
+      await setExpectSuggestions('SET PROJECT_ROUTING = ', ['"_alias:*";', '"_alias:_origin";']);
+    });
+
+    it('suggests nothing for the value of a setting where a map is opened and it takes none', async () => {
+      await setExpectSuggestions('SET project_routing = { ', []);
+    });
+
     it('suggests the value without semicolon if already present in the query', async () => {
       await setExpectSuggestions('SET project_routing = ^;', ['"_alias:*"', '"_alias:_origin"']);
       await setExpectSuggestions('SET project_routing = ^ ;', ['"_alias:*"', '"_alias:_origin"']);
@@ -160,6 +168,22 @@ describe('SET Autocomplete', () => {
         ]);
       });
 
+      it('lists each proposed value of a map parameter under its own name', async () => {
+        const items = await suggest(
+          'SET approximation = { "confidence_level": ',
+          mockContext,
+          'set',
+          undefined,
+          autocomplete
+        );
+
+        expect(items.map(({ label, text, detail }) => ({ label, text, detail }))).toEqual([
+          { label: 'High precision', text: '0.99', detail: 'High precision (99%)' },
+          { label: 'Standard', text: '0.95', detail: 'Standard (95%)' },
+          { label: 'Exploratory', text: '0.9', detail: 'Exploratory (90%)' },
+        ]);
+      });
+
       it('suggests map parameter values after parameter name and colon:confidence_level', async () => {
         await setExpectSuggestions('SET approximation = { "confidence_level": ', [
           '0.99',
@@ -180,11 +204,12 @@ describe('SET Autocomplete', () => {
     });
 
     it('suggests semicolon with newline after boolean value', async () => {
-      await setExpectSuggestions('SET project_routing = true', [';\n']);
+      // A value typed in full comes with what follows it.
+      await setExpectSuggestions('SET project_routing = true', ['true;\n']);
     });
 
     it('suggests semicolon with newline after numeric value', async () => {
-      await setExpectSuggestions('SET project_routing = 123', [';\n']);
+      await setExpectSuggestions('SET project_routing = 123', ['123;\n']);
     });
 
     it('does not suggest semicolon if already present in the query', async () => {

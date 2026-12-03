@@ -25,7 +25,7 @@ const at = (typed: string, context: ICommandContext = mockContext): OfferContext
   }) as OfferContext;
 
 const labelsAt = async (typed: string, context?: ICommandContext) =>
-  (await offerEntities(policySlot, at(typed, context))).map(({ label }) => label);
+  (await offerEntities(policySlot, {}, at(typed, context))).map(({ label }) => label);
 
 describe('the entities a slot takes', () => {
   const names = [...(mockContext.policies?.keys() ?? [])];
@@ -33,9 +33,9 @@ describe('the entities a slot takes', () => {
   it('are the ones there are, each followed by a space', async () => {
     expect(names.length).toBeGreaterThan(0);
     expect(await labelsAt('')).toEqual(names);
-    expect((await offerEntities(policySlot, at(''))).every(({ text }) => text.endsWith(' '))).toBe(
-      true
-    );
+    expect(
+      (await offerEntities(policySlot, {}, at(''))).every(({ text }) => text.endsWith(' '))
+    ).toBe(true);
   });
 
   it('are offered while a name is typed: the editor filters by it', async () => {
@@ -55,6 +55,7 @@ describe('the entities a slot takes', () => {
   it('are replaced by a way to make one where there is none', async () => {
     const [only, ...others] = await offerEntities(
       policySlot,
+      {},
       at('', { ...mockContext, policies: new Map() })
     );
 
@@ -92,10 +93,14 @@ describe('the indices to look rows up in', () => {
   const joinSources = [{ name: 'join_index', mode: 'lookup', aliases: ['join_alias'] }];
   const offered = async (typed: string, canCreate: boolean) =>
     (
-      await offerEntities(indexSlot, {
-        ...at(typed, { ...mockContext, joinSources }),
-        callbacks: { canCreateLookupIndex: async () => canCreate },
-      })
+      await offerEntities(
+        indexSlot,
+        {},
+        {
+          ...at(typed, { ...mockContext, joinSources }),
+          callbacks: { canCreateLookupIndex: async () => canCreate },
+        }
+      )
     ).map(({ label }) => label);
 
   it('are the indices and their other names', async () => {
@@ -122,7 +127,7 @@ describe('the indices to look rows up in', () => {
   });
 
   it('are each written as a value is, their other names too', async () => {
-    const texts = (await offerEntities(indexSlot, at('', { ...mockContext, joinSources }))).map(
+    const texts = (await offerEntities(indexSlot, {}, at('', { ...mockContext, joinSources }))).map(
       ({ text }) => text
     );
 

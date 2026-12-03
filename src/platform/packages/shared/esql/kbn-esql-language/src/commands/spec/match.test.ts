@@ -657,4 +657,56 @@ describe('matchSpec', () => {
       expect(matchSpec(fuse, [name('other')])).toEqual([]);
     });
   });
+
+  describe('a statement that a symbol ends', () => {
+    const name = slot('entity', { entity: 'setting' });
+    const value = slot('constant');
+    const options = slot('map', { parameters: {} });
+    const statement: CommandSpec = [name, symbol('='), choice([value], [options]), symbol(';')];
+    const at = (text: string) => matchSpec(statement, tokensOf(text));
+
+    it('tells each form of a choice the symbol that follows the choice', () => {
+      expect(at('timezone =')).toEqual([
+        { kind: 'slot', slot: value, listed: [], followedBy: ';' },
+        { kind: 'slot', slot: options, listed: [], start: undefined, followedBy: ';' },
+      ]);
+    });
+
+    it('expects that symbol once the value is written, and nothing after it', () => {
+      expect(at('timezone = 1')).toEqual([{ kind: 'symbol', text: ';' }]);
+      expect(at('timezone = { }')).toEqual([{ kind: 'symbol', text: ';' }]);
+      expect(at('timezone = 1 ;')).toEqual([{ kind: 'end' }]);
+    });
+
+    it('does not read what a bracket opens as a constant', () => {
+      expect(at('timezone = {').map(({ kind }) => kind)).toEqual(['slot']);
+      expect(at('timezone = {')[0]).toMatchObject({ slot: options });
+    });
+  });
+
+  describe('a query in brackets', () => {
+    const query = slot('subquery');
+    const binding: CommandSpec = [slot('newName'), symbol('='), query, symbol(';')];
+    const at = (text: string) => matchSpec(binding, tokensOf(text));
+
+    it('is expected before its bracket, with the symbol that follows it', () => {
+      expect(at('sub =')).toEqual([
+        { kind: 'slot', slot: query, listed: [], start: undefined, followedBy: ';' },
+      ]);
+    });
+
+    it('is read to the bracket that closes it, whatever is written in it', () => {
+      expect(at('sub = ( FROM a | WHERE f ( b ) )')).toEqual([{ kind: 'symbol', text: ';' }]);
+    });
+
+    it('is where the cursor is while it is not closed', () => {
+      expect(at('sub = ( FROM a').map(({ kind }) => kind)).toEqual(['slot']);
+    });
+
+    it('names its name as that of a query', () => {
+      expect(at('')).toEqual([
+        { kind: 'slot', slot: binding[0], listed: [], followedBy: '=', naming: query },
+      ]);
+    });
+  });
 });

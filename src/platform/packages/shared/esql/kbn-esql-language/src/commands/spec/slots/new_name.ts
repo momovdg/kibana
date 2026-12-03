@@ -8,7 +8,11 @@
  */
 
 import { buildUserDefinedColumnsDefinitions } from '../../definitions/utils/autocomplete/helpers';
-import { getNewUserDefinedColumnSuggestion } from '../../registry/complete_items';
+import { getNextNamedSubqueryName } from '../../definitions/utils/named_subqueries';
+import {
+  getNewNamedSubquerySuggestion,
+  getNewUserDefinedColumnSuggestion,
+} from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import { format, withSymbol } from '../format';
 import type { OfferContext } from '../offer';
@@ -32,6 +36,13 @@ const fieldsNamed = (expected: ExpectedSlot, context: OfferContext): string[] | 
 
 /** A name made up by the editor, for what is given one before an `=`. */
 const buildMadeUpName = (expected: ExpectedSlot, context: OfferContext): ISuggestionItem => {
+  // A query in brackets is named as one, apart from the columns.
+  if (expected.naming?.role === 'subquery') {
+    const subqueryName = getNextNamedSubqueryName(context.context?.namedSubqueries);
+
+    return { ...getNewNamedSubquerySuggestion(subqueryName), text: subqueryName };
+  }
+
   const taken = fieldsNamed(expected, context);
   const name = context.callbacks?.getSuggestedUserDefinedColumnName?.(taken) || '';
 

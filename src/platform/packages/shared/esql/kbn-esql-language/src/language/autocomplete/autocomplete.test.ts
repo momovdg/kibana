@@ -629,7 +629,8 @@ describe('autocomplete', () => {
     ]);
 
     // LIMIT argument
-    testSuggestions('FROM a | LIMIT 1/', ['10 ', '100 ', '1000 ']);
+    // A number typed in full comes with what follows it, next to the proposed values.
+    testSuggestions('FROM a | LIMIT 1/', ['10 ', '100 ', '1000 ', '1 BY ', '1 | ', '1\n']);
 
     // MV_EXPAND field
     testSuggestions(

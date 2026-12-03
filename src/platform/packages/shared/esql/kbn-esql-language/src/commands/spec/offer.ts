@@ -9,24 +9,25 @@
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import {
-  assignCompletionItem,
   commaCompleteItem,
   newLineCompleteItem,
   pipeCompleteItem,
 } from '../registry/complete_items';
 import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../registry/types';
 import type { Cursor } from './cursor';
-import { format, kindOfSymbol } from './format';
+import { beforeSymbol, format, kindOfSymbol } from './format';
 import { buildKeywordItem } from './keyword';
 import type { Expected, ExpectedSlot } from './reading';
 import type { References } from './references';
-import type { SymbolText } from './types';
+import { isWrittenNext, symbolItem, symbolWrittenAfter } from './symbols';
+import type { SlotNode } from './types';
 import { offerColumns } from './slots/column';
 import { offerConstants } from './slots/constant';
 import { offerEntities } from './slots/entity';
 import { offerExpression } from './slots/expression';
 import { offerMap } from './slots/map';
 import { offerNewName } from './slots/new_name';
+import { offerSubquery } from './slots/subquery';
 
 /** What an offer can read: the query and its command, what the editor knows, the cursor. */
 export interface OfferContext {
@@ -50,33 +51,25 @@ export interface SlotOffer {
   afterWord?: Expected[];
 }
 
-/** A symbol of a spec, as the editor offers it: each one has its item. */
-const symbolItem = (text: SymbolText): ISuggestionItem => {
-  switch (text) {
-    case '=':
-      return assignCompletionItem;
-    case ',':
-      return commaCompleteItem;
-  }
-};
-
 const offerSlot = (
   expected: ExpectedSlot,
   context: OfferContext
 ): Promise<SlotOffer> | SlotOffer => {
-  const { slot, listed } = expected;
+  const { slot } = expected;
 
   switch (slot.role) {
     case 'column':
       return offerColumns(slot, expected, context);
     case 'constant':
-      return { items: offerConstants(slot, listed, context) };
+      return offerConstants(slot, expected, context);
     case 'entity':
-      return offerEntities(slot, context).then((items) => ({ items }));
+      return offerEntities(slot, expected, context).then((items) => ({ items }));
     case 'map':
       return offerMap(slot, expected, context).then((items) => ({ items }));
     case 'newName':
       return { items: offerNewName(slot, expected, context) };
+    case 'subquery':
+      return { items: offerSubquery(expected) };
     case 'expression':
       return offerExpression(slot, expected, context);
   }
@@ -90,10 +83,12 @@ export const offerAll = async (
 
 /**
  * What comes after the word being typed, offered with it: one choice ends the word and goes
- * on. The editor shows these once the word is a column it knows.
+ * on. Where the word is a name, the editor shows these once it is a column it knows; a
+ * literal that is written whole is known to be one.
  */
 const offerAfterWord = async (
   expected: Expected[],
+  { role }: SlotNode,
   context: OfferContext
 ): Promise<ISuggestionItem[]> => {
   const afterIt = { ...context.cursor, word: undefined, position: 'after_written' as const };
@@ -102,29 +97,35 @@ const offerAfterWord = async (
   return items.map((item) => ({
     ...item,
     preserveTypedPrefix: true,
-    requiresExistingColumnMatch: true,
+    ...(role !== 'constant' && { requiresExistingColumnMatch: true }),
   }));
 };
 
 /** The suggestions for one thing the spec allows at the cursor, by what kind of thing it is. */
-export async function offer(expected: Expected, context: OfferContext): Promise<ISuggestionItem[]> {
+export async function offer(given: Expected, context: OfferContext): Promise<ISuggestionItem[]> {
   const { position } = context.cursor;
+  // What comes with a symbol does not write it again where it is written already.
+  const written = symbolWrittenAfter(given, context);
+  const expected = written ? { ...given, followedBy: undefined } : given;
 
   switch (expected.kind) {
     case 'slot': {
       const { items, then = [], afterWord = [] } = await offerSlot(expected, context);
 
       return [
-        ...items,
+        ...(written ? items.map((item) => beforeSymbol(item, written)) : items),
         ...(await offerAll(then, context)),
-        ...(await offerAfterWord(afterWord, context)),
+        ...(await offerAfterWord(afterWord, expected.slot, context)),
       ];
     }
     case 'keyword':
     case 'word':
       return [buildKeywordItem(expected, position)];
     case 'symbol':
-      return [format(symbolItem(expected.text), kindOfSymbol(expected.text), position)];
+      // A symbol that is written right after the cursor is not written again.
+      return isWrittenNext(expected.text, context)
+        ? []
+        : [format(symbolItem(expected.text), kindOfSymbol(expected.text), position)];
     case 'separator':
       return [format(commaCompleteItem, 'separator', position)];
     case 'end':

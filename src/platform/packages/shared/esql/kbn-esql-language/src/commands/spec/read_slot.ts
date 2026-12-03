@@ -8,7 +8,7 @@
  */
 
 import { depthOf, type SpecToken } from './cursor';
-import { readMap } from './read_map';
+import { readBracketed } from './read_map';
 import {
   expecting,
   invalid,
@@ -85,7 +85,9 @@ const readValue = (slot: SlotNode, reading: Reading): Reading => {
   const isNoLiteral =
     slot.role === 'constant' &&
     !isItsWord &&
-    (slot.words !== undefined ||
+    // Nor is what a bracket opens: a map or a query.
+    (depthOf(token) !== 0 ||
+      slot.words !== undefined ||
       valueTokens.some(({ isName, text: part }) => isName && part !== '.'));
   // And a text in quotes is no column.
   const isNoColumn = slot.role === 'column' && token.text.startsWith('"');
@@ -142,7 +144,9 @@ export const readSlot = (slot: SlotNode, reading: Reading): Reading[] => {
     case 'expression':
       return readExpression(slot, reading);
     case 'map':
-      return [readMap(slot, reading)];
+      return [readBracketed(slot, '{', reading)];
+    case 'subquery':
+      return [readBracketed(slot, '(', reading)];
     case 'column':
     case 'constant':
     case 'entity':

@@ -28,6 +28,8 @@ export interface EntityCapabilities {
   lookupIndex: 'columns';
   /** An endpoint that runs a model: it is only named. */
   inferenceEndpoint: never;
+  /** A setting of the query: it is only named. */
+  setting: never;
 }
 
 /** A kind that is not listed is a compile error. */
@@ -94,6 +96,14 @@ export interface ConstantSlot {
    * is written in either case.
    */
   words?: Readonly<Record<Lowercase<string>, string>>;
+  /**
+   * The values the editor proposes depend on what is written for a slot, wherever it is
+   * written: for a name listed, its values; for any other, none.
+   */
+  valuesBy?: {
+    slot: EntitySlot | ConstantSlot;
+    values: Readonly<Record<Lowercase<string>, NamedValues>>;
+  };
   /** Values the editor proposes, where any value of the kind is valid. */
   suggestedValues?: readonly string[];
   /** What the editor says about the proposed values. */
@@ -112,6 +122,13 @@ export interface ConstantSlot {
     /** The values the editor proposes after the first one, where they differ. */
     suggestedNextValues?: readonly string[];
   };
+}
+
+/** Values a constant can have, each with what the editor says about it. */
+export interface NamedValues {
+  /** They are texts: each is written in quotes. */
+  quoted?: true;
+  values: Readonly<Record<string, string>>;
 }
 
 export interface IgnoredFunctions {
@@ -209,6 +226,12 @@ export interface ValuesByKey {
   whenNotWritten: string;
 }
 
+/** A value the editor proposes under a name of its own, as `0.99` under "High precision". */
+export interface NamedValue {
+  label: string;
+  detail: string;
+}
+
 interface MapKey {
   /** What the editor says about the key. */
   description?: string;
@@ -226,8 +249,11 @@ export type MapParameter = MapKey &
       }
     | {
         type: 'number';
-        /** Values the editor proposes, where any number is valid. */
-        suggestedValues?: readonly string[];
+        /**
+         * Values the editor proposes, where any number is valid: as they are, or each with
+         * the name the editor lists it under and what it says about it.
+         */
+        suggestedValues?: readonly string[] | Readonly<Record<string, NamedValue>>;
       }
     | { type: 'boolean' | 'map' }
     | {
@@ -255,7 +281,7 @@ export interface MapSlot {
    * value is written. For a value that is not listed the map has no key the editor knows.
    */
   parametersBy?: {
-    slot: ConstantSlot;
+    slot: ConstantSlot | EntitySlot;
     values: Readonly<Record<Lowercase<string>, MapParameters>>;
   };
 }
@@ -266,8 +292,18 @@ export interface MapSlot {
  * the editor adds there. A new option is a change here, not a condition in the code that
  * reads specs.
  */
+/**
+ * A slot that takes a query between brackets, as `(FROM index | WHERE …)`. What is written
+ * inside it is a query of its own.
+ */
+export interface SubquerySlot {
+  kind: 'slot';
+  role: 'subquery';
+}
+
 export type SlotNode =
   | ColumnSlot
+  | SubquerySlot
   | NewNameSlot
   | ConstantSlot
   | ExpressionSlot

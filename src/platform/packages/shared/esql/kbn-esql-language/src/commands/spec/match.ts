@@ -44,9 +44,15 @@ const fixedOf = (
     }
   });
 
-/** An expression or a map: the code that offers it reads the text itself. */
+/**
+ * An expression or a map: the code that offers it reads the text itself. And a constant whose
+ * values are texts: one can be chosen while its quote is open.
+ */
 const readsTheText = (expected: Expected): boolean =>
-  expected.kind === 'slot' && (expected.slot.role === 'expression' || expected.slot.role === 'map');
+  expected.kind === 'slot' &&
+  (expected.slot.role === 'expression' ||
+    expected.slot.role === 'map' ||
+    (expected.slot.role === 'constant' && expected.slot.valuesBy !== undefined));
 
 // Tokens that are left over once everything is written do not belong to the spec.
 const followsSpec = (reading: Reading): boolean =>

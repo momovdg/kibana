@@ -12,7 +12,7 @@ import { countWritten, expectedFor, readFixed } from './read_fixed';
 import { isGivenName, slotNamedBy } from './named';
 import { isSeparator, readSlot } from './read_slot';
 import { expecting, isAtCursor, listedFor, nextToken, type Reading } from './reading';
-import type { ChoiceNode, OptionalNode, SpecNode } from './types';
+import type { ChoiceNode, OptionalNode, SpecNode, SymbolText } from './types';
 
 /** A part that may be left out is there when its keyword is written. */
 const readOptional = ({ nodes }: OptionalNode, reading: Reading): Reading[] => {
@@ -28,7 +28,8 @@ const readOptional = ({ nodes }: OptionalNode, reading: Reading): Reading[] => {
 
 /** Each form the text follows is a way to read it. */
 const readChoice = ({ forms }: ChoiceNode, reading: Reading): Reading[] =>
-  forms.flatMap((form) => readNodes(form, reading));
+  // The symbol after the choice is the one after the last part of whichever form is written.
+  forms.flatMap((form) => readNodes(form, reading, reading.followedBy));
 
 /** A list of columns that is `*` alone has nothing after that `*`. */
 const isClosedList = (node: SpecNode, reading: Reading): boolean =>
@@ -109,7 +110,11 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
  * Reads the parts of a spec in order, each way the text can be read: a reading goes on while
  * its parts are written, and stops at the part the cursor is in.
  */
-export function readNodes(nodes: readonly SpecNode[], reading: Reading): Reading[] {
+export function readNodes(
+  nodes: readonly SpecNode[],
+  reading: Reading,
+  symbolAfter?: SymbolText
+): Reading[] {
   return nodes.reduce<Reading[]>(
     (readings, node, position) =>
       readings.flatMap((read) =>
@@ -117,6 +122,7 @@ export function readNodes(nodes: readonly SpecNode[], reading: Reading): Reading
           ? readNode(node, {
               ...read,
               ...followsOf(nodes, position),
+              ...(position === nodes.length - 1 && symbolAfter && { followedBy: symbolAfter }),
               isNamed: isGivenName(nodes, position),
               naming: slotNamedBy(nodes, position),
             })

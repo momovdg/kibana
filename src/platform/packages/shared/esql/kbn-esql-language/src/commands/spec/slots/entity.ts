@@ -9,19 +9,21 @@
 
 import { withAutoSuggest } from '../../definitions/utils/autocomplete/helpers';
 import type { ISuggestionItem } from '../../registry/types';
-import { format } from '../format';
+import { format, withSymbol } from '../format';
 import type { OfferContext } from '../offer';
+import type { ExpectedSlot } from '../reading';
 import type { EntityThatGives } from '../slot_types';
 import type { EntityKind, EntitySlot } from '../types';
 import { inferenceEndpoint } from './entities/inference_endpoint';
 import { lookupIndex } from './entities/lookup_index';
 import { policy } from './entities/policy';
+import { setting } from './entities/setting';
 import type { EntityKindDefinition } from './entities/types';
 
 type Definitions = { [Kind in EntityKind]: EntityKindDefinition<Kind> };
 
 // Read when asked for: the kinds are not all loaded when this file is.
-const definitions = (): Definitions => ({ policy, lookupIndex, inferenceEndpoint });
+const definitions = (): Definitions => ({ policy, lookupIndex, inferenceEndpoint, setting });
 
 /** What the editor knows of a kind of entity: what that kind is said to be able to give. */
 export const entityOf = <Kind extends EntityKind>(kind: Kind): Definitions[Kind] =>
@@ -49,6 +51,7 @@ export const nameOf = (kind: EntityKind, written: string): string => {
  */
 export const offerEntities = async (
   { entity }: EntitySlot,
+  { followedBy }: Pick<ExpectedSlot, 'followedBy'>,
   { context, callbacks, cursor: { word, position } }: OfferContext
 ): Promise<ISuggestionItem[]> => {
   const { list, qualifiers } = entityOf(entity);
@@ -68,7 +71,11 @@ export const offerEntities = async (
     typed: nameOf(entity, typed),
   });
 
-  return [...actions, ...entities.map((item) => format(item, 'value', position))];
+  return [
+    ...actions,
+    // One that is always followed by a symbol comes with it, as a name with its `=`.
+    ...entities.map((item) => withSymbol(format(item, 'value', position), followedBy)),
+  ];
 };
 
 type Asked = Pick<OfferContext, 'references' | 'context'>;
