@@ -185,15 +185,23 @@ describe('what every command read from a spec offers', () => {
       expect(await textsAt(`SET approx${CURSOR}imation = true`)).toContain('approximation ');
     });
 
-    it('offers no value for a part in front of the value written for it', async () => {
-      expect(await textsAt(`PROMQL time=${CURSOR} ?_tstart`)).toEqual([]);
-      expect(await textsAt(`PROMQL index=${CURSOR}timeseries_index`)).toEqual([]);
-      expect(await textsAt(`PROMQL step=${CURSOR} 5m`)).toEqual([]);
-      // What is written next is another part, or the query: the value is still to write.
+    it('offers the value of a part in front of what is written after the cursor, as anywhere', async () => {
+      expect(await textsAt(`PROMQL step=${CURSOR} 5m`)).toContain(' "${0:5m}"');
+      expect(await textsAt(`FROM a | FUSE SCORE BY ${CURSOR} doubleField`)).toContain(
+        'doubleField '
+      );
       expect(await textsAt(`PROMQL index=${CURSOR} step=5m`)).toContain(' timeseries_index');
       expect(await textsAt(`PROMQL step=5m index=${CURSOR} avg(doubleField)`)).toContain(
         ' timeseries_index'
       );
+    });
+
+    it('goes on with a list in front of the comma written after the cursor', async () => {
+      expect(await textsAt(`FROM a | FUSE KEY BY ${CURSOR}, keywordField`)).toEqual(['textField']);
+      expect(await textsAt(`FROM a | FUSE KEY BY key${CURSOR}, textField`)).toEqual([
+        'keywordField',
+      ]);
+      expect(await textsAt(`PROMQL index=${CURSOR}, other`)).toContain(' timeseries_index');
     });
 
     it('takes a word for a part only where its symbol is written after it', async () => {

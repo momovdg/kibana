@@ -883,13 +883,17 @@ describe('param value suggestions', () => {
     await expectPromqlSuggestions('PROMQL step=', { textsContain: [' "${0:5m}"'] }, mockCallbacks);
   });
 
-  test('does not suggest step values when value already present', async () => {
+  test('suggests the step value in front of one that is written', async () => {
     const query = 'PROMQL step =   5m';
     const cursorPosition = query.indexOf('step =   ') + 'step =   '.length;
 
-    expect(
-      await suggest(query, mockContext, 'promql', mockCallbacks, autocomplete, cursorPosition)
-    ).toEqual([]);
+    await expectPromqlSuggestions(
+      query,
+      { textsContain: ['"${0:5m}"'] },
+      mockCallbacks,
+      undefined,
+      cursorPosition
+    );
   });
 
   test('suggests date literals for start=', async () => {

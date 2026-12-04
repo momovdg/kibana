@@ -13,7 +13,6 @@ import { isGivenName, namesColumn, slotNamedBy } from './named';
 import { isSeparator, readSlot } from './read_slot';
 import { expecting, isAtCursor, listedFor, nextToken, type Reading } from './reading';
 import { depthOf, type SpecToken } from './tokens';
-import { canBeValueOf } from './value_rules';
 import type {
   AnyOrderNode,
   ChoiceNode,
@@ -143,29 +142,6 @@ const isWrittenIn = (clause: OptionalNode, tokens: SpecToken[]): boolean => {
   });
 };
 
-// What a value written on its own holds none of: it opens something larger, as a call.
-const OPENS = /[(){}[\]]/;
-
-/**
- * Whether the value of the part the cursor is in is written right after the cursor: what
- * comes next there can be that value, and is no other part, nor the start of something larger.
- */
-const isValueWrittenNext = (reading: Reading, clauses: readonly OptionalNode[]): boolean => {
-  const after = reading.after?.() ?? [];
-  const [first, second] = after;
-
-  if (!isAtCursor(reading) || !first || OPENS.test(first.text) || OPENS.test(second?.text ?? '')) {
-    return false;
-  }
-
-  return (
-    !clauses.some((clause) => isWrittenAt(clause, { tokens: after, index: 0 }, false)) &&
-    reading.expected.some(
-      (expected) => expected.kind === 'slot' && canBeValueOf(expected.slot, [first])
-    )
-  );
-};
-
 /**
  * Parts in any order, each once: the one whose keyword is written next is read, then the
  * ones that are left in turn. At the cursor, each one that is not written can start: not
@@ -207,8 +183,8 @@ const readAnyOrder = (
       return readAnyOrder(node, others, read);
     }
 
-    // The cursor is in the part. Right in front of the value written for it, none is offered.
-    return isValueWrittenNext(read, node.clauses) ? [] : [read];
+    // The cursor is in the part.
+    return [read];
   });
 };
 
