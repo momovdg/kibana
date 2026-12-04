@@ -36,12 +36,20 @@ export const symbolItem = (text: SymbolText, namesColumn = false): ISuggestionIt
 // What is left of a word that the cursor is in.
 const REST_OF_WORD = /^[^\s,=:;()[\]{}|]*/;
 
-/** What is left, after the cursor, of the word the cursor is in. */
+// What a word is made of, as the last thing before the cursor: the cursor is in a word then.
+const IN_WORD = /[^\s,=:;()[\]{}|]$/;
+
+/**
+ * What is left, after the cursor, of the word the cursor is in: nothing where it is in none,
+ * as right before a word that starts there.
+ */
 export const restOfWord = ({
   query,
   cursorPosition,
 }: Pick<OfferContext, 'query' | 'cursorPosition'>): string =>
-  REST_OF_WORD.exec(query.slice(cursorPosition))?.[0] ?? '';
+  IN_WORD.test(query.slice(0, cursorPosition))
+    ? (REST_OF_WORD.exec(query.slice(cursorPosition))?.[0] ?? '')
+    : '';
 
 /**
  * Whether something is the next thing written after the cursor: after what is left of the

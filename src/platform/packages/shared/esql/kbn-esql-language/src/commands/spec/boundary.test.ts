@@ -12,6 +12,7 @@ import { dirname, join, relative, resolve, sep } from 'path';
 import { esqlCommandRegistry } from '../registry';
 
 const REGISTRY_DIR = resolve(__dirname, '../registry');
+const LANGUAGES_DIR = resolve(__dirname, '../languages');
 // `from` is followed by a space in an import: a text that happens to hold the word is not one.
 const IMPORT = /\bfrom\s+['"]([^'"]+)['"]/g;
 const STRING_LITERAL = /(['"`])((?:\\.|(?!\1).)*)\1/g;
@@ -79,6 +80,18 @@ describe('the spec engine', () => {
     expect(files.filter(({ source }) => KEYWORD_LIST.test(source)).map(({ name }) => name)).toEqual(
       ['types.ts']
     );
+  });
+
+  it('finds the languages a query can be written in in one place, and holds the code of none', () => {
+    const importing = files.filter(({ path, source }) =>
+      [...source.matchAll(IMPORT)]
+        .map(([, target]) => target)
+        .filter((target) => target.startsWith('.'))
+        .some((target) => !relative(LANGUAGES_DIR, resolve(dirname(path), target)).startsWith('..'))
+    );
+
+    expect(importing.map(({ name }) => name)).toEqual([join('slots', 'languages.ts')]);
+    expect(sourceFiles(LANGUAGES_DIR).length).toBeGreaterThan(0);
   });
 
   it('lists the languages of a query in one place, where one can be spelt as a command is', () => {

@@ -9,7 +9,7 @@
 
 import { depthOf, type SpecToken } from './tokens';
 import { readBracketed } from './read_bracketed';
-import { canBeValueOf } from './value_rules';
+import { canBeName, canBeValueOf } from './value_rules';
 import {
   expecting,
   invalid,
@@ -124,9 +124,6 @@ const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
     : [atCursor, { ...withValue(reading, slot, end), pending: true }];
 };
 
-// A name as the grammar reads one where nothing else can be: letters, digits and `_`.
-const PLAIN_NAME = /^[A-Za-z_]\w*$/;
-
 // What stands between the parts of a command: no query starts with one.
 const BETWEEN_PARTS = /^[,=;]$/;
 
@@ -138,7 +135,7 @@ const BETWEEN_PARTS = /^[,=;]$/;
 const readEmbedded = (slot: SlotNode, reading: Reading): Reading => {
   const [first, second] = reading.tokens.slice(reading.index);
 
-  const isNameGiven = first && PLAIN_NAME.test(first.text) && second?.text === '=';
+  const isNameGiven = first && second?.text === '=' && canBeName([first]);
 
   return isNameGiven || (first && BETWEEN_PARTS.test(first.text))
     ? invalid(reading)

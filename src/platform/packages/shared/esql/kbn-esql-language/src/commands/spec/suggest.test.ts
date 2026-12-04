@@ -165,4 +165,89 @@ describe('what every command read from a spec offers', () => {
       expect(texts.filter((text) => text.startsWith('('))).toEqual([]);
     });
   });
+
+  describe('with more of the command written after the cursor', () => {
+    it('leaves out a part written after a word typed in full, and what it excludes', async () => {
+      const afterIndex = await textsAt(`PROMQL index=timeseries_index${CURSOR} step=5m`);
+      const afterStep = await textsAt(`PROMQL step=5m${CURSOR} time=?_tstart`);
+
+      expect(afterIndex).toContain('timeseries_index, ');
+      expect(afterIndex).not.toContain('timeseries_index step = ');
+      expect(afterStep).toContain('5m index = ');
+      expect(afterStep).not.toContain('5m start = ');
+      expect(afterStep).not.toContain('5m time = ');
+    });
+
+    it('writes the symbol of a part where the one written next belongs to another part', async () => {
+      expect(await textsAt(`PROMQL ${CURSOR}step=5m`)).toContain('index = ');
+      expect(await textsAt(`PROMQL step=5m ${CURSOR}start=?_tstart`)).toContain('index = ');
+      // The symbol of the word the cursor is in is not written again.
+      expect(await textsAt(`SET approx${CURSOR}imation = true`)).toContain('approximation ');
+    });
+
+    it('offers no value for a part in front of the value written for it', async () => {
+      expect(await textsAt(`PROMQL time=${CURSOR} ?_tstart`)).toEqual([]);
+      expect(await textsAt(`PROMQL index=${CURSOR}timeseries_index`)).toEqual([]);
+      expect(await textsAt(`PROMQL step=${CURSOR} 5m`)).toEqual([]);
+      // What is written next is another part, or the query: the value is still to write.
+      expect(await textsAt(`PROMQL index=${CURSOR} step=5m`)).toContain(' timeseries_index');
+      expect(await textsAt(`PROMQL step=5m index=${CURSOR} avg(doubleField)`)).toContain(
+        ' timeseries_index'
+      );
+    });
+
+    it('takes a word for a part only where its symbol is written after it', async () => {
+      const texts = await textsAt(`PROMQL ${CURSOR} rate(counterDoubleField[5m]) - end`);
+
+      expect(texts).toEqual(expect.arrayContaining(['end = ', 'time = ']));
+    });
+  });
+
+  describe('where a part can be given a name', () => {
+    it('reads a name in quotes as a name: what it names is offered once', async () => {
+      const plain = await textsAt(`PROMQL col0 = ${CURSOR}`);
+
+      expect(await textsAt(`PROMQL \`my col\` = ${CURSOR}`)).toEqual(plain);
+    });
+
+    it('takes no number for a name', async () => {
+      expect(await textsAt(`PROMQL 1 ${CURSOR}`)).not.toContain('= ');
+    });
+  });
+
+  describe('around a number typed in full', () => {
+    it('is what follows it, where the letters after it are no unit the value takes', async () => {
+      expect(await textsAt(`FROM a | LIMIT 10${CURSOR}`)).toContain('10 | ');
+      expect(await textsAt(`FROM a | LIMIT 10k${CURSOR}`)).not.toContain('10k | ');
+      expect(await textsAt(`PROMQL step=5m${CURSOR}`)).toContain('5m index = ');
+      expect(await textsAt(`PROMQL buckets=10k${CURSOR}`)).not.toContain('10k index = ');
+    });
+  });
+
+  describe('a list written as one text in quotes', () => {
+    it('goes on inside its quotes and nowhere else: no comma after it, no name after one', async () => {
+      const inside = await textsAt(`PROMQL index="timeseries_index, ${CURSOR}`);
+      const afterComma = await textsAt(`PROMQL index="timeseries_index", ${CURSOR}`);
+
+      expect(inside).toContain('time_series_index');
+      expect(inside).not.toContain('timeseries_index');
+      expect(await textsAt(`PROMQL index="timeseries_index" ${CURSOR}`)).not.toContain(', ');
+      expect(afterComma.filter((text) => text.includes('time_series_index'))).toEqual([]);
+      // A list that is not in quotes goes on after a comma.
+      expect(await textsAt(`PROMQL index=timeseries_index, ${CURSOR}`)).toContain(
+        'time_series_index'
+      );
+    });
+  });
+
+  describe('where a query in another language starts', () => {
+    it('is spaced from what is written right before it, as any value of the command', async () => {
+      const afterValue = await textsAt(`PROMQL step=5m${CURSOR}`);
+
+      expect(afterValue).toContain('5m doubleField ');
+      expect(afterValue.filter((text) => /^5m\S/.test(text))).toEqual([]);
+      expect(await textsAt(`PROMQL index="timeseries_index"${CURSOR}`)).toContain(' doubleField ');
+      expect(await textsAt(`PROMQL step=5m ${CURSOR}`)).toContain('doubleField ');
+    });
+  });
 });

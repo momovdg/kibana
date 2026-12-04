@@ -9,12 +9,6 @@
 import { isBinaryExpression, isIdentifier, type PromQLAstExpression, Walker } from '@elastic/esql';
 import type { ESQLAstPromqlCommand, ESQLIdentifier } from '@elastic/esql/types';
 
-export enum PromqlParamValueType {
-  TimeseriesSources = 'timeseries_sources',
-  DateLiterals = 'date_literals',
-  Static = 'static',
-}
-
 export enum PromqlParamName {
   Index = 'index',
   Time = 'time',
@@ -28,9 +22,6 @@ export enum PromqlParamName {
 export interface PromqlParamDefinition {
   name: string;
   description: string;
-  valueType: PromqlParamValueType;
-  required?: boolean;
-  suggestedValues?: string[];
 }
 
 // ============================================================================
@@ -54,37 +45,30 @@ export const PROMQL_PARAMS: PromqlParamDefinition[] = [
   {
     name: PromqlParamName.Index,
     description: 'Index pattern to query',
-    valueType: PromqlParamValueType.TimeseriesSources,
   },
   {
     name: PromqlParamName.Time,
     description: 'Instant query evaluation time',
-    valueType: PromqlParamValueType.DateLiterals,
   },
   {
     name: PromqlParamName.Step,
     description: 'Query resolution step (e.g. 1m, 5m, 1h)',
-    valueType: PromqlParamValueType.Static,
   },
   {
     name: PromqlParamName.Start,
     description: 'Range query start time (requires end)',
-    valueType: PromqlParamValueType.DateLiterals,
   },
   {
     name: PromqlParamName.End,
     description: 'Range query end time (requires start)',
-    valueType: PromqlParamValueType.DateLiterals,
   },
   {
     name: PromqlParamName.Buckets,
     description: 'Number of time buckets (alternative to step)',
-    valueType: PromqlParamValueType.Static,
   },
   {
     name: PromqlParamName.ScrapeInterval,
     description: 'Scrape interval for implicit range selector window (e.g. 1m)',
-    valueType: PromqlParamValueType.Static,
   },
 ];
 
@@ -185,8 +169,4 @@ export function getUsedPromqlParamNames(commandText: string): Set<string> {
   }
 
   return used;
-}
-
-export function getPromqlParam(name: string): PromqlParamDefinition | undefined {
-  return PROMQL_PARAMS.find((param) => param.name === name);
 }

@@ -15,13 +15,13 @@ import { buildConstantsDefinitions, getDateLiterals } from '../../definitions/ut
 import { buildAddValuePlaceholder } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import type { CursorPosition } from '../cursor';
-import { afterWritten, format, withSymbol } from '../format';
+import { format, withSymbol } from '../format';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { NamedValues } from '../slot_types';
 import type { ConstantSlot } from '../types';
 import { writtenKey } from './entity';
-import { buildTextToFill } from './text_to_fill';
+import { buildTextToFill, buildValueToFill } from './fill';
 import { offerAround } from './typed_word';
 
 /** A control for the value, where the editor can make one, and the controls that exist. */
@@ -33,9 +33,11 @@ const offerControls = (type: ESQLVariableType, { context }: OfferContext): ISugg
     context?.variables
   );
 
-// A number, with its unit where it has one, or one of the words that are values: written
-// whole, it can be all of a value.
-const WHOLE_LITERAL = /^(-?\d+(\.\d+)?[a-z]*|true|false|null)$/i;
+// A number, or one of the words that are values: written whole, it can be all of a value.
+const WHOLE_LITERAL = /^(-?\d+(\.\d+)?|true|false|null)$/i;
+
+// A number with its unit.
+const WITH_UNIT = /^\d+(\.\d+)?[a-z]+$/i;
 
 const QUOTE = '"';
 
@@ -47,21 +49,6 @@ const buildValue = (value: string, detail: string, isText: boolean): ISuggestion
   detail,
   category: isText ? SuggestionCategory.CONSTANT_VALUE : SuggestionCategory.VALUE,
 });
-
-/** A value to type over, shown as one of its kind: in quotes where it is a text. */
-const buildValueToFill = (
-  { value, label, detail, quoted }: NonNullable<ConstantSlot['valueToFill']>,
-  position: CursorPosition
-): ISuggestionItem => {
-  const snippet = `$\{0:${value}}`;
-
-  return {
-    ...buildAddValuePlaceholder('value'),
-    label,
-    detail,
-    text: afterWritten(quoted ? `${QUOTE}${snippet}${QUOTE}` : snippet, 'filled', position),
-  };
-};
 
 /** The ways the editor has to give a point in time: one that inserts nothing opens a picker. */
 const offerPointsInTime = (position: CursorPosition): ISuggestionItem[] =>
@@ -110,9 +97,17 @@ const offerNamedValues = (
   }));
 };
 
-/** Whether a word is all of a value: a number or a word that is one, or a value proposed. */
-const isWholeValue = (word: string, proposed: ISuggestionItem[]): boolean =>
+/**
+ * Whether a word is all of a value: a number or a word that is one, with its unit where the
+ * slot takes one, or a value proposed.
+ */
+const isWholeValue = (
+  word: string,
+  proposed: ISuggestionItem[],
+  { withUnit }: ConstantSlot
+): boolean =>
   WHOLE_LITERAL.test(word) ||
+  (withUnit === true && WITH_UNIT.test(word)) ||
   proposed.some(({ text }) => text.trim().toLowerCase() === word.toLowerCase());
 
 /**
@@ -148,7 +143,7 @@ export const offerConstants = (
     ),
     ...(pointInTime ? offerPointsInTime(position) : []),
   ];
-  const isWhole = word !== undefined && isWholeValue(word.text, proposed);
+  const isWhole = word !== undefined && isWholeValue(word.text, proposed, slot);
   const { items, afterWord: following } = offerAround(
     proposed.map((item) => withSymbol(item, followedBy)),
     word?.text,
@@ -156,14 +151,15 @@ export const offerConstants = (
     afterWord
   );
 
-  return {
-    items: [
-      ...items,
-      ...placeholders.map((placeholder) => buildAddValuePlaceholder(placeholder)),
-      ...(control ? offerControls(control, context) : []),
-      ...(textToFill ? [buildTextToFill(textToFill, position)] : []),
-      ...(valueToFill ? [buildValueToFill(valueToFill, position)] : []),
-    ],
-    afterWord: following,
-  };
+  // A value that is written whole is not proposed to be filled in again.
+  const toFill = isWhole
+    ? []
+    : [
+        ...placeholders.map((placeholder) => buildAddValuePlaceholder(placeholder)),
+        ...(control ? offerControls(control, context) : []),
+        ...(textToFill ? [buildTextToFill(textToFill, position)] : []),
+        ...(valueToFill ? [buildValueToFill(valueToFill, position)] : []),
+      ];
+
+  return { items: [...items, ...toFill], afterWord: following };
 };

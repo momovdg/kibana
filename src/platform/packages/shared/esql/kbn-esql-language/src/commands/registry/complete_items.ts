@@ -19,7 +19,6 @@ import {
   ESQL_COMMON_NUMERIC_TYPES,
   ESQL_NAMED_PARAMS_TYPE,
 } from '../definitions/types';
-import { PROMQL_PARAMS } from './promql/utils';
 
 function buildCharCompleteItem(
   label: string,
@@ -208,20 +207,6 @@ export function buildMapValueCompleteItem(value: string, label: string = ''): IS
     asSnippet,
     category: SuggestionCategory.CONSTANT_VALUE,
   };
-}
-
-export function getPromqlParamKeySuggestions(): ISuggestionItem[] {
-  return PROMQL_PARAMS.map(({ name, description }) =>
-    withAutoSuggest({
-      label: name,
-      text: `${name} = `,
-      kind: 'Value',
-      detail: i18n.translate(`esqlLanguage.esql.autocomplete.promql.${name}ParamDoc`, {
-        defaultMessage: description,
-      }),
-      category: SuggestionCategory.VALUE,
-    })
-  );
 }
 
 export const commaCompleteItem = buildCharCompleteItem(

@@ -335,9 +335,33 @@ describe('the specs of the commands', () => {
           (slot) =>
             slot.role === 'constant' &&
             slot.words !== undefined &&
-            [slot.suggestedValues, slot.valuesBy, slot.textToFill, slot.placeholders].some(
-              (other) => other !== undefined
-            )
+            [
+              slot.suggestedValues,
+              slot.valuesBy,
+              slot.textToFill,
+              slot.placeholders,
+              slot.valueToFill,
+              slot.pointInTime,
+              slot.withUnit,
+            ].some((other) => other !== undefined)
+        )
+        .map(() => name)
+    );
+
+    expect(confused).toEqual([]);
+  });
+
+  it('have a constant say what kind of value it is in one way', () => {
+    const confused = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec)
+        .filter(
+          (slot) =>
+            slot.role === 'constant' &&
+            // One thing to fill in: a text, or a value of another kind.
+            ((slot.textToFill !== undefined && slot.valueToFill !== undefined) ||
+              // A point in time is no number with a unit, nor a value to type over.
+              (slot.pointInTime === true &&
+                (slot.withUnit === true || slot.valueToFill !== undefined)))
         )
         .map(() => name)
     );
@@ -370,6 +394,57 @@ describe('the specs of the commands', () => {
           (node) =>
             node.kind === 'anyOrder' &&
             (node.apart ?? []).flat().some((clause) => !node.clauses.includes(clause))
+        )
+        .map(() => name)
+    );
+
+    expect(misplaced).toEqual([]);
+  });
+
+  it('have parts in any order that are each there once, and kept apart from another part', () => {
+    const confused = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      sequencesOf(spec)
+        .flat()
+        .filter(
+          (node) =>
+            node.kind === 'anyOrder' &&
+            (new Set(node.clauses).size !== node.clauses.length ||
+              (node.apart ?? []).some(([one, other]) => one === other))
+        )
+        .map(() => name)
+    );
+
+    expect(confused).toEqual([]);
+  });
+
+  it('have a query in another language as the last part of a command, once', () => {
+    const embeddedIn = (nodes: readonly SpecNode[]) =>
+      slotsOf(nodes).filter(({ role }) => role === 'embedded');
+    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) => {
+      const last = spec[spec.length - 1];
+
+      return embeddedIn(spec).length > 0 &&
+        // It goes on to the end of the command: nothing is read after it, nor is it repeated.
+        (embeddedIn(spec.slice(0, -1)).length > 0 ||
+          last?.kind === 'repeat' ||
+          (last?.kind === 'choice' &&
+            last.forms.some((form) => embeddedIn(form.slice(0, -1)).length > 0)))
+        ? [name]
+        : [];
+    });
+
+    expect(misplaced).toEqual([]);
+    expect(commandsWithSpec.some(({ spec = [] }) => embeddedIn(spec).length > 0)).toBe(true);
+  });
+
+  it('have a list that can be written as one text only where the entity is listed', () => {
+    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec)
+        .filter(
+          (slot) =>
+            slot.role === 'entity' &&
+            slot.inOneText === true &&
+            !repeatedSlotsOf(spec).includes(slot)
         )
         .map(() => name)
     );

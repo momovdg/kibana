@@ -164,6 +164,19 @@ describe('the vocabulary of a spec', () => {
     expect([unknown, unsaid, isNamed]).toEqual([false, false, true]);
   });
 
+  it('takes an option that says something holds as said, or left out', () => {
+    type Constant = OptionsArgument<'constant'>[0];
+    type Entity = OptionsArgument<'entity'>[0];
+    const noUnit: Accepts<Constant, { withUnit: false }> = false;
+    const noPointInTime: Accepts<Constant, { pointInTime: false }> = false;
+    const notInOneText: Accepts<Entity, { entity: 'policy'; inOneText: false }> = false;
+    const inOneText: Accepts<Entity, { entity: 'timeSeriesSource'; inOneText: true }> = true;
+    const withUnit: Accepts<Constant, { withUnit: true }> = true;
+
+    expect([noUnit, noPointInTime, notInOneText]).toEqual([false, false, false]);
+    expect([inOneText, withUnit]).toEqual([true, true]);
+  });
+
   it('keeps apart only parts that may be left out, two at a time', () => {
     const step = optional(word('step'));
     const buckets = optional(word('buckets'));
@@ -171,7 +184,15 @@ describe('the vocabulary of a spec', () => {
     const three: Accepts<Pair, [OptionalNode, OptionalNode, OptionalNode]> = false;
     const aSlot: Accepts<Pair, [SlotNode, OptionalNode]> = false;
 
-    expect(notTogether(anyOrder(step, buckets), [step, buckets]).apart).toEqual([[step, buckets]]);
+    const time = optional(word('time'));
+    const apart = notTogether(anyOrder(step, buckets, time), [step, buckets]);
+
+    expect(apart.apart).toEqual([[step, buckets]]);
+    // Said in two goes, the pairs add up.
+    expect(notTogether(apart, [time, step]).apart).toEqual([
+      [step, buckets],
+      [time, step],
+    ]);
     expect([three, aSlot]).toEqual([false, false]);
   });
 

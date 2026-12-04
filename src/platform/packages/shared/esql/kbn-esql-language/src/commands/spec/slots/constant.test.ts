@@ -8,6 +8,7 @@
  */
 
 import type { OfferContext } from '../offer';
+import type { ConstantSlot } from '../slot_types';
 import { slot } from '../types';
 import { offerConstants } from './constant';
 
@@ -106,16 +107,32 @@ describe('a constant the editor has a value to type over for', () => {
     ]);
   });
 
-  it('takes a number with its unit as a literal typed in full', () => {
+  it('takes a number with its unit as typed in full where it has one, and nowhere else', () => {
     const afterWord = [{ kind: 'end' } as const];
-    const duration = slot('constant');
-    const { afterWord: following } = offerConstants(
+    const followingFor = (constant: ConstantSlot, typed: string) =>
+      offerConstants(
+        constant,
+        { kind: 'slot', slot: constant, listed: [], afterWord },
+        at(undefined, typed)
+      ).afterWord;
+
+    expect(followingFor(slot('constant', { withUnit: true }), '5m')).toEqual(afterWord);
+    expect(followingFor(slot('constant'), '5m')).toBeUndefined();
+    expect(followingFor(slot('constant'), '5')).toEqual(afterWord);
+  });
+
+  it('is not proposed to be filled in again once it is typed in full', () => {
+    const duration = slot('constant', {
+      withUnit: true,
+      valueToFill: { value: '5m', label: 'Insert duration', detail: 'Units' },
+    });
+    const { items } = offerConstants(
       duration,
-      { kind: 'slot', slot: duration, listed: [], afterWord },
+      { kind: 'slot', slot: duration, listed: [] },
       at(undefined, '5m')
     );
 
-    expect(following).toEqual(afterWord);
+    expect(items).toEqual([]);
   });
 });
 

@@ -166,7 +166,8 @@ export const matchSpec = (
   const readings = readSpec(spec, tokens, after);
   const pending = readings.filter((reading) => reading.pending);
   const sure = readings.filter((reading) => !reading.pending);
-  const withWord = word ? fitting(readSpec(spec, [...tokens, word])) : [];
+  // What is written after the cursor counts for what follows the word too.
+  const withWord = word ? fitting(readSpec(spec, [...tokens, word], after)) : [];
   const expected = expectedBy(word ? sure : fitting(sure)).map((item) => {
     if (item.kind !== 'slot') {
       return item;

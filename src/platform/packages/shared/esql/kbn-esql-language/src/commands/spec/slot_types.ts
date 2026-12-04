@@ -135,6 +135,8 @@ export interface ConstantSlot {
   valueToFill?: { value: string; label: string; detail: string; quoted?: true };
   /** The value is a point in time: the editor proposes the ways it has to give one. */
   pointInTime?: true;
+  /** The value is a number with a unit, as the `5m` of a duration: written so, it is whole. */
+  withUnit?: true;
   /** One or more of them, separated by commas, and what holds for the list. Set with `listOf`. */
   list?: {
     /** The values the editor proposes after the first one, where they differ. */

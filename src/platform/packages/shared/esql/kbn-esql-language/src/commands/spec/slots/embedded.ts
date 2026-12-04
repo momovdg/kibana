@@ -8,16 +8,13 @@
  */
 
 import { findPipeOutsideQuotes } from '../../definitions/utils/shared';
+import { afterWritten } from '../format';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
-import type { EmbeddedSlot, QueryLanguage } from '../slot_types';
+import type { EmbeddedSlot } from '../slot_types';
 import { depthOf, lex } from '../tokens';
-import { promql } from './languages/promql';
-import type { LanguageDefinition } from './languages/types';
+import { languageOf } from './languages';
 import { offerAround } from './typed_word';
-
-// Read when asked for: the languages are not all loaded when this file is.
-const languages = (): Record<QueryLanguage, LanguageDefinition> => ({ promql });
 
 const OPENS = '(';
 
@@ -64,28 +61,28 @@ export const offerEmbedded = (
   context: OfferContext
 ): SlotOffer => {
   const { start: startOfWritten, isNamed = false } = expected;
-  const { query, command, cursor, cursorPosition } = context;
+  const { query, cursor, cursorPosition } = context;
   // A name being typed can still become anything a query starts with: the editor filters by
   // it. A word that is more than a name is the start of the query already.
   const isTypingName = cursor.word !== undefined && PLAIN_NAME.test(cursor.word.text);
   const start = startOfWritten ?? (isTypingName ? undefined : cursor.word?.start);
-  const { offer } = languages()[language];
-  const written = query.slice(command.location.min, cursorPosition);
+  const { offer, isWholeName } = languageOf(language);
   const end = endOfCommand(context);
   const from = start === undefined ? undefined : startInside(context, start, end);
 
   if (from === undefined) {
+    // A query that is given a name is written in brackets. What starts a query is spaced as
+    // a value of the command: inside its text, the language spaces what it offers.
     const items = offer({
-      written,
-      needsBrackets: isNamed && start === undefined,
+      opensBrackets: isNamed && start === undefined,
       context: context.context,
-    });
+    }).map((item) => ({ ...item, text: afterWritten(item.text, 'value', cursor.position) }));
     const name = isTypingName ? cursor.word?.text : undefined;
-    // The name can be all of what starts the query too: once it is a column the editor
-    // knows, what the language takes after it comes with it, next to the longer names.
-    const isColumn = name !== undefined && context.context?.columns.has(name) === true;
+    // The name can be all of what starts the query too: what the language takes after it
+    // comes with it then, next to the longer names.
+    const isWhole = name !== undefined && isWholeName(name, context.context);
 
-    return offerAround(items, name, isColumn, [{ ...expected, start: cursor.word?.start }]);
+    return offerAround(items, name, isWhole, [{ ...expected, start: cursor.word?.start }]);
   }
 
   const text = query.slice(from, end).trimEnd();
@@ -94,8 +91,7 @@ export const offerEmbedded = (
     items: offer({
       text,
       cursor: Math.max(0, Math.min(cursorPosition - from, text.length)),
-      written,
-      needsBrackets: false,
+      opensBrackets: false,
       context: context.context,
     }),
   };

@@ -23,7 +23,7 @@ import { formatExpressionItem } from './expression_format';
 import { functionsAt, getFunctionsToIgnore, isInCall } from './expression_functions';
 import { findExpressionRoot } from './expression_root';
 import { scopeOf } from './expression_scope';
-import { buildTextToFill, buildVectorToFill } from './text_to_fill';
+import { buildTextToFill, buildVectorToFill } from './fill';
 
 /** A ready-made date histogram: the one for a time series where the source is one. */
 const buildDateHistogram = (context: ICommandContext | undefined): ISuggestionItem =>

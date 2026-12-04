@@ -13,7 +13,6 @@ import { suggest } from '../../../__tests__/commands/autocomplete';
 import { autocomplete } from './autocomplete';
 import {
   assignCompletionItem,
-  getPromqlParamKeySuggestions,
   pipeCompleteItem,
   promqlByCompleteItem,
   promqlLabelSelectorItem,
@@ -22,13 +21,12 @@ import {
 import { suggestFunctions } from '../../definitions/utils/autocomplete/promql/query_positions/functions';
 import { suggestOperators } from '../../definitions/utils/autocomplete/promql/query_positions/operators';
 import { ESQL_NUMBER_TYPES, ESQL_STRING_TYPES } from '../../definitions/types';
-import { getPromqlParam, PROMQL_PARAM_NAMES } from './utils';
+import { PROMQL_PARAM_NAMES } from './utils';
 import { TIME_SYSTEM_PARAMS } from '../../definitions/utils/literals';
 import { getFieldNamesByType } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks, ICommandContext } from '../types';
 
-const promqlParamItems = getPromqlParamKeySuggestions();
-const promqlParamTexts = promqlParamItems.map(({ text }) => text);
+const promqlParamTexts = PROMQL_PARAM_NAMES.map((name) => `${name} = `);
 const promqlFunctionSuggestions = suggestFunctions();
 const promqlOperatorLabels = suggestOperators().map(({ label }) => label);
 const promqlFunctionLabels = promqlFunctionSuggestions.map(({ label }) => label);
@@ -882,23 +880,16 @@ describe('after query (pipe suggestions)', () => {
 
 describe('param value suggestions', () => {
   test('suggests durations for step=', async () => {
-    const stepValues = getPromqlParam('step')?.suggestedValues ?? [];
-
-    await expectPromqlSuggestions('PROMQL step=', { textsContain: stepValues }, mockCallbacks);
+    await expectPromqlSuggestions('PROMQL step=', { textsContain: [' "${0:5m}"'] }, mockCallbacks);
   });
 
   test('does not suggest step values when value already present', async () => {
     const query = 'PROMQL step =   5m';
     const cursorPosition = query.indexOf('step =   ') + 'step =   '.length;
-    const stepValues = getPromqlParam('step')?.suggestedValues ?? [];
 
-    await expectPromqlSuggestions(
-      query,
-      { textsNotContain: stepValues },
-      mockCallbacks,
-      undefined,
-      cursorPosition
-    );
+    expect(
+      await suggest(query, mockContext, 'promql', mockCallbacks, autocomplete, cursorPosition)
+    ).toEqual([]);
   });
 
   test('suggests date literals for start=', async () => {

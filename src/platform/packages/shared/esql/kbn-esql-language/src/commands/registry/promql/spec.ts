@@ -28,6 +28,7 @@ const about = (name: string): string =>
 
 const duration = (value: string) =>
   slot('constant', {
+    withUnit: true,
     valueToFill: {
       value,
       quoted: true,

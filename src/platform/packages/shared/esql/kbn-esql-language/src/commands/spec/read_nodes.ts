@@ -13,6 +13,7 @@ import { isGivenName, namesColumn, slotNamedBy } from './named';
 import { isSeparator, readSlot } from './read_slot';
 import { expecting, isAtCursor, listedFor, nextToken, type Reading } from './reading';
 import { depthOf, type SpecToken } from './tokens';
+import { canBeValueOf } from './value_rules';
 import type {
   AnyOrderNode,
   ChoiceNode,
@@ -29,13 +30,21 @@ type Place = Pick<Reading, 'tokens' | 'index'>;
  * acts as one is a name for the grammar, so it is that word only where its symbol comes
  * after it, or nothing does yet: anywhere else it is a name like any other.
  */
-const isWrittenAt = ({ nodes: [first, second] }: OptionalNode, place: Place): boolean => {
+const isWrittenAt = (
+  { nodes: [first, second] }: OptionalNode,
+  place: Place,
+  // Where the text goes on to its end, a word with nothing after it is a name too.
+  isStillWritten = true
+): boolean => {
   const written = countWritten(first, place);
   const next = place.tokens[place.index + written];
 
   return (
     written > 0 &&
-    (first.kind !== 'word' || second?.kind !== 'symbol' || !next || next.text === second.text)
+    (first.kind !== 'word' ||
+      second?.kind !== 'symbol' ||
+      (!next && isStillWritten) ||
+      next?.text === second.text)
   );
 };
 
@@ -121,17 +130,40 @@ const readSeveral = (nodes: readonly SpecNode[], reading: Reading): Reading[] =>
     return next.some(({ outcome }) => outcome !== 'invalid') ? next : [read];
   });
 
-/** Whether a part is written somewhere in some tokens, outside any brackets. */
+/** Whether a part is written somewhere in tokens that are all written, outside any brackets. */
 const isWrittenIn = (clause: OptionalNode, tokens: SpecToken[]): boolean => {
   let depth = 0;
 
   return tokens.some((token, index) => {
-    const isThere = depth === 0 && isWrittenAt(clause, { tokens, index });
+    const isThere = depth === 0 && isWrittenAt(clause, { tokens, index }, false);
 
     depth += depthOf(token);
 
     return isThere;
   });
+};
+
+// What a value written on its own holds none of: it opens something larger, as a call.
+const OPENS = /[(){}[\]]/;
+
+/**
+ * Whether the value of the part the cursor is in is written right after the cursor: what
+ * comes next there can be that value, and is no other part, nor the start of something larger.
+ */
+const isValueWrittenNext = (reading: Reading, clauses: readonly OptionalNode[]): boolean => {
+  const after = reading.after?.() ?? [];
+  const [first, second] = after;
+
+  if (!isAtCursor(reading) || !first || OPENS.test(first.text) || OPENS.test(second?.text ?? '')) {
+    return false;
+  }
+
+  return (
+    !clauses.some((clause) => isWrittenAt(clause, { tokens: after, index: 0 }, false)) &&
+    reading.expected.some(
+      (expected) => expected.kind === 'slot' && canBeValueOf(expected.slot, [first])
+    )
+  );
 };
 
 /**
@@ -158,7 +190,7 @@ const readAnyOrder = (
 
     // Before one that is written right after the cursor, nothing that comes after them all
     // can come.
-    return writtenAfter.some((clause) => isWrittenAt(clause, { tokens: after, index: 0 }))
+    return writtenAfter.some((clause) => isWrittenAt(clause, { tokens: after, index: 0 }, false))
       ? [{ ...read, outcome: 'cursor' }]
       : [read];
   }
@@ -166,11 +198,18 @@ const readAnyOrder = (
   const next = left.find((clause) => isWrittenAt(clause, reading));
   const others = left.filter((clause) => clause !== next);
 
-  return next
-    ? readNodes(next.nodes, reading).flatMap((read) =>
-        read.outcome === 'written' ? readAnyOrder(node, others, read) : [read]
-      )
-    : [reading];
+  if (!next) {
+    return [reading];
+  }
+
+  return readNodes(next.nodes, reading).flatMap((read) => {
+    if (read.outcome === 'written') {
+      return readAnyOrder(node, others, read);
+    }
+
+    // The cursor is in the part. Right in front of the value written for it, none is offered.
+    return isValueWrittenNext(read, node.clauses) ? [] : [read];
+  });
 };
 
 const readNode = (node: SpecNode, reading: Reading): Reading[] => {

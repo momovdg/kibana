@@ -239,7 +239,7 @@ export const several = (
 export const notTogether = (
   node: AnyOrderNode,
   ...apart: NonNullable<AnyOrderNode['apart']>
-): AnyOrderNode => ({ ...node, apart });
+): AnyOrderNode => ({ ...node, apart: [...(node.apart ?? []), ...apart] });
 
 /** A part that can be given a name, as `name = expression`: with the name, or without it. */
 export const named = (
