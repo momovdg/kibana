@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { SpecToken } from './cursor';
+import type { SpecToken } from './tokens';
 import type { KeywordNode, SlotNode, SymbolNode, SymbolText, WordNode } from './types';
 
 /** A slot the spec allows at the cursor. */
@@ -18,8 +18,8 @@ export interface ExpectedSlot {
   listed: string[];
   /** The symbol that comes right after it, where there is one. */
   followedBy?: SymbolText;
-  /** It is one of several, separated by commas: a comma can follow it. */
-  isRepeated?: boolean;
+  /** It ends an item of a list: a comma can come right after it. */
+  endsItem?: boolean;
   /** A name is given to it: a new name and its symbol are written right before it. */
   isNamed?: boolean;
   /** For a new name: the slot of what it is the name of. */
@@ -50,9 +50,13 @@ export type Expected =
       filledWith?: FilledWith;
       rest?: string;
     })
-  | SymbolNode
-  /** The comma before the next item of a list, with the slot of the item it comes after. */
-  | { kind: 'separator'; after?: SlotNode }
+  /** A symbol. An `=` says what it does where it gives a column its name. */
+  | (SymbolNode & { namesColumn?: boolean })
+  /**
+   * The comma before the next item of a list, with the slots an item can start with: none
+   * where an item starts with something else.
+   */
+  | { kind: 'separator'; items: SlotNode[] }
   /** The end of the command, with the slot of the value it ends after where there is one. */
   | { kind: 'end'; after?: SlotNode };
 
@@ -106,12 +110,14 @@ export interface Reading {
   followedBy?: SymbolText;
   /** A map comes right after the part being read. */
   opensMap?: boolean;
-  /** The part being read is one of several, separated by commas: a comma can follow it. */
-  isRepeated?: boolean;
+  /** The part being read ends an item of a list: a comma can come right after it. */
+  endsItem?: boolean;
   /** A text to fill in comes right after the symbol that follows the part being read. */
   filledWith?: FilledWith;
   /** The part being read is given a name: a new name and its symbol are read right before it. */
   isNamed?: boolean;
+  /** The part being read is the `=` that gives a column its name. */
+  namesColumn?: boolean;
   /** The part being read is a new name: the slot of what it is the name of. */
   naming?: SlotNode;
   /**

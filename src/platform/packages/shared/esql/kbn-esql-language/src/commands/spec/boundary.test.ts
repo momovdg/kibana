@@ -56,7 +56,8 @@ describe('the spec engine', () => {
         .map(([, target]) => target)
         .filter((target) => target.startsWith('.'))
         .map((target) => relative(REGISTRY_DIR, resolve(dirname(path), target)))
-        // Inside the registry, and in a folder of it: that is a command's own code.
+        // Inside the registry, and in a folder of it: that is a command's own code. The
+        // registry itself can be asked what commands there are: asking names none of them.
         .filter((target) => !target.startsWith('..') && target.includes(sep))
         .filter((target) => !SHARED_FOLDERS.includes(target.split(sep)[0]))
         .map((target) => `${name}: ${target}`)

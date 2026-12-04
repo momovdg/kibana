@@ -53,5 +53,14 @@ export const readFixed = (node: FixedNode, reading: Reading): Reading => {
   }
 
   // The cursor is before it, or in it: what is left of it is what comes next.
-  return isAtCursor(read) ? expecting(read, expectedFor(node, reading, written)) : invalid(reading);
+  if (!isAtCursor(read)) {
+    return invalid(reading);
+  }
+
+  return expecting(
+    read,
+    node.kind === 'symbol'
+      ? { ...node, ...(reading.namesColumn && { namesColumn: true }) }
+      : expectedFor(node, reading, written)
+  );
 };

@@ -63,11 +63,7 @@ describe('GROK Autocomplete', () => {
 
   const constantPattern = '"%{WORD:firstWord}"';
   it('suggests a pattern after a field name', async () => {
-    await grokExpectSuggestions(
-      'from a | grok keywordField ',
-      [constantPattern + ' '],
-      mockCallbacks
-    );
+    await grokExpectSuggestions('from a | grok keywordField ', [constantPattern], mockCallbacks);
   });
 
   it('suggests pipe or comma after multiple patterns', async () => {

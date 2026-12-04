@@ -36,6 +36,17 @@ describe('what is written of a command up to the cursor', () => {
     expect(texts('FROM a | KEEP bytes, ext')).toEqual(['bytes', ',']);
   });
 
+  it('takes all of a name as one word: its parts in quotes and its dots', () => {
+    expect(cursorAt('FROM a | KEEP `a b`.c')).toMatchObject({
+      position: 'in_word',
+      word: { text: '`a b`.c', start: 14 },
+    });
+    expect(cursorAt('FROM a | KEEP x, `a b`.`c d`')).toMatchObject({
+      word: { text: '`a b`.`c d`', start: 17 },
+    });
+    expect(texts('FROM a | KEEP x, `a b`.`c d`')).toEqual(['x', ',']);
+  });
+
   it('takes a name that touches the cursor as still being typed, whatever it ends with', () => {
     // A pattern ends with a `*`: it is a name all the same.
     expect(cursorAt('FROM logs-*')).toMatchObject({

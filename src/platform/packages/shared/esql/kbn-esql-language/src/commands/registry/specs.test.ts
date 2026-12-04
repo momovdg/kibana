@@ -12,6 +12,7 @@ import { existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { isVisibleToken, readEsqlLexer } from '../../language/shared/lexer_scope';
 import { isGivenName } from '../spec/named';
+import { entityOf } from '../spec/slots/entity';
 import type { CommandSpec, Keyword, SlotNode, SpecNode } from '../spec/types';
 import { esqlCommandRegistry } from '.';
 
@@ -214,57 +215,134 @@ describe('the specs of the commands', () => {
     expect(confused).toEqual([]);
   });
 
+  /** Each set of keys a map can have: its own, or those of each name it depends on. */
+  const keySetsOf = (slot: SlotNode) => {
+    if (slot.role !== 'map') {
+      return [];
+    }
+
+    return slot.parametersBy ? Object.values(slot.parametersBy.values) : [slot.parameters];
+  };
+
   it('have a list of a map depend only on a key of that map that takes a text', () => {
-    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
-      slotsOf(spec).flatMap((slot) =>
-        slot.role !== 'map'
-          ? []
-          : Object.entries(slot.parameters).flatMap(([key, parameter]) =>
-              parameter.type === 'list' &&
-              'key' in parameter.values &&
-              // And what holds while that key is not written is one of what it can match.
-              (slot.parameters[parameter.values.key]?.type !== 'string' ||
-                !(parameter.values.whenNotWritten in parameter.values.matching))
-                ? [`${name}: ${key}`]
-                : []
-            )
-      )
-    );
-    const dependent = commandsWithSpec.filter(({ spec = [] }) =>
-      slotsOf(spec).some(
-        (slot) =>
-          slot.role === 'map' &&
-          Object.values(slot.parameters).some(
-            (parameter) => parameter.type === 'list' && 'key' in parameter.values
+    const lists = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec)
+        .flatMap(keySetsOf)
+        .flatMap((keys) =>
+          Object.entries(keys).flatMap(([key, parameter]) =>
+            parameter.type === 'list' && 'key' in parameter.values
+              ? [{ name, key, keys, by: parameter.values }]
+              : []
           )
-      )
+        )
     );
+    const misplaced = lists
+      .filter(
+        ({ keys, by }) =>
+          keys[by.key]?.type !== 'string' ||
+          // And what holds while that key is not written is one of what it can match.
+          !(by.whenNotWritten in by.matching)
+      )
+      .map(({ name, key }) => `${name}: ${key}`);
 
     expect(misplaced).toEqual([]);
     // The check has something to check.
-    expect(dependent.length).toBeGreaterThan(0);
+    expect(lists.length).toBeGreaterThan(0);
   });
 
-  it('have the keys of a map depend only on a slot of the spec, by the words it can be', () => {
-    const byValue = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+  it('have the keys of a map depend only on a slot of the spec, by names it can have', () => {
+    const byName = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
       slotsOf(spec).flatMap((slot) =>
         slot.role === 'map' && slot.parametersBy ? [{ name, spec, by: slot.parametersBy }] : []
       )
     );
-    const misplaced = byValue
-      .filter(
-        ({ spec, by }) =>
+    const misplaced = byName
+      .filter(({ spec, by }) => {
+        const names = Object.keys(by.values);
+        // A constant is one of a few words: the keys are for some of them.
+        const isNoWord = (value: string) =>
+          by.slot.role === 'constant' && !(value in (by.slot.words ?? {}));
+
+        return (
           !slotsOf(spec).includes(by.slot) ||
-          // A constant is one of a few words: the keys are for some of them.
-          Object.keys(by.values).some(
-            (value) => by.slot.role === 'constant' && !(value in (by.slot.words ?? {}))
-          )
-      )
+          names.some(isNoWord) ||
+          // What is written is looked up in small letters.
+          names.some((value) => value !== value.toLowerCase()) ||
+          // What holds while nothing is written is one of the names.
+          (by.whenNotWritten !== undefined && !names.includes(by.whenNotWritten))
+        );
+      })
       .map(({ name }) => name);
 
     expect(misplaced).toEqual([]);
     // The check has something to check.
-    expect(byValue.length).toBeGreaterThan(0);
+    expect(byName.length).toBeGreaterThan(0);
+  });
+
+  it('have the values of a constant depend on a name in small letters, as it is looked up', () => {
+    const byName = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec).flatMap((slot) =>
+        slot.role === 'constant' && slot.valuesBy ? [{ name, by: slot.valuesBy }] : []
+      )
+    );
+    const misplaced = byName
+      .filter(({ by }) => Object.keys(by.values).some((value) => value !== value.toLowerCase()))
+      .map(({ name }) => name);
+
+    expect(misplaced).toEqual([]);
+    // The check has something to check.
+    expect(byName.length).toBeGreaterThan(0);
+  });
+
+  it('have a query in brackets stand only for a kind the editor proposes something after', () => {
+    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec)
+        .filter(
+          (slot) =>
+            slot.role === 'subquery' &&
+            slot.standsFor !== undefined &&
+            !entityOf(slot.standsFor).thenOffers
+        )
+        .map(() => name)
+    );
+
+    expect(misplaced).toEqual([]);
+  });
+
+  it('have a word open a clause only where a symbol and a text to fill in follow it', () => {
+    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      sequencesOf(spec).flatMap((nodes) =>
+        nodes.flatMap((node, position) => {
+          const [symbol, value] = [nodes[position + 1], nodes[position + 2]];
+          const hasItsShape =
+            symbol?.kind === 'symbol' &&
+            value?.kind === 'slot' &&
+            value.role === 'constant' &&
+            value.textToFill !== undefined;
+
+          return node.kind === 'word' && node.opensClause && !hasItsShape ? [name] : [];
+        })
+      )
+    );
+
+    expect(misplaced).toEqual([]);
+  });
+
+  it('have a constant that is one of a few words take no other value', () => {
+    const confused = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec)
+        .filter(
+          (slot) =>
+            slot.role === 'constant' &&
+            slot.words !== undefined &&
+            [slot.suggestedValues, slot.valuesBy, slot.textToFill, slot.placeholders].some(
+              (other) => other !== undefined
+            )
+        )
+        .map(() => name)
+    );
+
+    expect(confused).toEqual([]);
   });
 
   it('have an option that holds for a part with a name, or one that is repeated, only there', () => {

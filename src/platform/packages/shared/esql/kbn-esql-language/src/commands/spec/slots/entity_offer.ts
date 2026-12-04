@@ -15,27 +15,40 @@ import type { ExpectedSlot } from '../reading';
 import type { EntityKind, EntitySlot } from '../types';
 import type { EntityEnv } from './entities/types';
 import { QUALIFIER_END, entityOf, nameOf } from './entity';
+import { changingCommand } from './entity_command';
+import { offerAround } from './typed_word';
 
-/** What a kind of entity is asked with, where the cursor is. */
-const envAt = (slot: EntitySlot, { listed }: ExpectedSlot, context: OfferContext): EntityEnv => {
-  const { query, cursorPosition, command, cursor, references } = context;
-  const typed = cursor.word?.text ?? '';
-  // The one being typed is the one the cursor is in: it is no other.
-  const others = references.writtenFor(slot).length - (typed ? 1 : 0);
-  // Nor is anything else written before it in the command.
-  const isFirst = cursor.tokens.length === 0;
+/** What a kind of entity is asked with: what the editor knows, and what is typed of a name. */
+export const envOf = (
+  {
+    context,
+    callbacks,
+    cursor,
+  }: Pick<OfferContext, 'context' | 'callbacks'> & {
+    cursor?: OfferContext['cursor'];
+  },
+  kind?: EntityKind
+): EntityEnv => ({
+  context,
+  callbacks,
+  typed: kind && cursor?.word ? nameOf(kind, cursor.word.text) : undefined,
+});
 
-  return {
-    context: context.context,
-    callbacks: context.callbacks,
-    typed: nameOf(slot.entity, typed),
-    listed: listed.map((name) => nameOf(slot.entity, name)),
-    isOnly: others <= 0 && isFirst,
-    written: {
-      textBeforeCursor: query.substring(0, cursorPosition),
-      commandStart: command.location.min,
-    },
-  };
+/**
+ * The entities written for a slot, wherever they are in the command. An entity is listed once:
+ * no list of them takes one twice.
+ */
+const listedEntities = (slot: EntitySlot, { references }: OfferContext): string[] =>
+  references.writtenFor(slot).map(({ expression }) => nameOf(slot.entity, expression));
+
+/** The entities of a kind that a list of them can still take. */
+const leftToList = async (slot: EntitySlot, context: OfferContext) => {
+  const listed = listedEntities(slot, context);
+  const offered = await entityOf(slot.entity).list(envOf(context, slot.entity));
+  const isListed = ({ label, text }: ISuggestionItem) =>
+    [label, text].some((name) => listed.includes(nameOf(slot.entity, name)));
+
+  return { ...offered, entities: offered.entities.filter((item) => !isListed(item)) };
 };
 
 /**
@@ -46,16 +59,15 @@ const envAt = (slot: EntitySlot, { listed }: ExpectedSlot, context: OfferContext
  */
 export const offerEntities = async (
   slot: EntitySlot,
-  expected: ExpectedSlot,
+  { followedBy, afterWord, endsItem }: ExpectedSlot,
   context: OfferContext
 ): Promise<SlotOffer> => {
-  const { followedBy, afterWord = [], isRepeated } = expected;
-  const { position } = context.cursor;
-  // One of several is written as an item of a list is: the comma that can follow sticks to it.
-  const spacedAs = isRepeated ? 'listed' : 'value';
-  const { list, qualifiers, exists, inside } = entityOf(slot.entity);
-  const env = envAt(slot, expected, context);
-  const typed = context.cursor.word?.text ?? '';
+  const { word, position } = context.cursor;
+  const { qualifiers, names } = entityOf(slot.entity);
+  const env = envOf(context, slot.entity);
+  const typed = word?.text ?? '';
+  // What ends an item of a list is written as one: the comma that can follow sticks to it.
+  const write = (item: ISuggestionItem) => format(item, endsItem ? 'listed' : 'value', position);
   const startsQualifier =
     typed !== '' &&
     !typed.includes(QUALIFIER_END) &&
@@ -64,56 +76,43 @@ export const offerEntities = async (
   if (startsQualifier && qualifiers?.items) {
     return { items: qualifiers.items().map(withAutoSuggest) };
   }
-  if (env.typed && exists?.(env.typed, env)) {
-    const members = inside?.(env.typed, env);
 
-    return members
-      ? { items: members.map((item) => format(item, spacedAs, position)) }
-      : { items: [], afterWord };
+  const isOneOfThem = env.typed !== undefined && names?.exists(env.typed, env) === true;
+  const members = isOneOfThem ? names?.inside?.(env.typed ?? '', env) : undefined;
+
+  if (members) {
+    return { items: members.map(write) };
   }
 
-  const { entities, actions = [] } = await list(env);
+  const { entities, actions = [], readByOther } = await leftToList(slot, context);
+  const items = entities
+    // What the choice of one does comes first: how it is written is added to it.
+    .map((item) =>
+      readByOther?.names.includes(item.label)
+        ? changingCommand(item, readByOther.command, context)
+        : item
+    )
+    // One that is always followed by a symbol comes with it, as a name with its `=`.
+    .map((item) => withSymbol(write(item), followedBy));
+  const { items: named, afterWord: following } = offerAround(
+    items,
+    env.typed,
+    isOneOfThem,
+    afterWord
+  );
 
-  return {
-    items: [
-      ...actions,
-      // One that is always followed by a symbol comes with it, as a name with its `=`.
-      ...entities.map((item) => withSymbol(format(item, spacedAs, position), followedBy)),
-    ],
-  };
+  return { items: [...(isOneOfThem ? [] : actions), ...named], afterWord: following };
 };
 
-/**
- * Whether a list of entities can go on: one of them is not written yet. Where the editor
- * cannot tell, it can.
- */
-export const hasMoreEntities = async (
-  slot: EntitySlot,
-  context: OfferContext
-): Promise<boolean> => {
-  const written = context.references.writtenFor(slot).map(({ expression }) => expression);
-  const listed = [
-    ...written,
-    ...(context.wordTakenAsWritten ? [context.wordTakenAsWritten] : []),
-  ].map((name) => nameOf(slot.entity, name));
-  const { entities } = await entityOf(slot.entity).list({
-    context: context.context,
-    callbacks: context.callbacks,
-    listed,
-  });
+/** Whether a list of entities can take another one: one of them is not written yet. */
+export const takesMoreEntities = async (slot: EntitySlot, context: OfferContext) =>
+  (await leftToList(slot, context)).entities.length > 0;
 
-  return entities.length > 0 || listed.length === 0;
-};
-
-/**
- * What the editor proposes at the end of a command that ends after an entity of a kind, or
- * after what stands for one.
- */
-export const offerAfterEntity = async (
+/** What the editor proposes at the end of a command that ends after an entity of a kind. */
+export const offerAfterKind = async (
   kind: EntityKind,
   context: OfferContext
-): Promise<ISuggestionItem[]> =>
-  (await entityOf(kind).thenOffers?.({
-    context: context.context,
-    callbacks: context.callbacks,
-  })) ?? [];
+): Promise<ISuggestionItem[]> => (await entityOf(kind).thenOffers?.(envOf(context))) ?? [];
+
+export const offerAfterEntity = ({ entity }: EntitySlot, context: OfferContext) =>
+  offerAfterKind(entity, context);

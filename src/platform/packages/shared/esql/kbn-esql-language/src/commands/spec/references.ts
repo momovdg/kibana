@@ -11,6 +11,7 @@ import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import type { Cursor } from './cursor';
 import { readSpec } from './match';
 import { readWithRest } from './rest';
+import type { SpecToken } from './tokens';
 import type { CommandSpec, SlotNode } from './types';
 
 /*
@@ -18,6 +19,9 @@ import type { CommandSpec, SlotNode } from './types';
  * are read here, once, from the whole command: what is written after the cursor counts too.
  */
 
+// esql-js: `Parser.parseExpression(name).root.parts` is the name as the grammar reads it, a
+// quote written twice inside quotes too. It throws on a pattern and on a word still being
+// typed, so the quotes are taken off here. To take up again with a way to read a name alone.
 /** A name without the quotes it can be written in. */
 export const unquoted = (name: string): string => name.replace(/`/g, '');
 
@@ -40,6 +44,8 @@ export interface References {
    * cursor, or the first after it where none comes before.
    */
   valueOf: (slot: SlotNode) => string | undefined;
+  /** Whether nothing is written in the command but what is at the cursor. */
+  isEmptyBesidesCursor: () => boolean;
 }
 
 interface Where {
@@ -59,17 +65,20 @@ export const createReferences = ({
   cursor,
 }: Where): References => {
   let read: Array<{ slot: SlotNode } & Definition> | undefined;
+  let rest: SpecToken[] | undefined;
+  // The command as it is written, with a hole where the cursor is.
+  const withRest = () => (rest ??= readWithRest(query, cursorPosition, command, cursor));
 
   const readAll = () => {
-    const withHole = readWithRest(query, cursorPosition, command, cursor);
+    const withHole = withRest();
     // The hole stands for what is being written at the cursor. Where nothing is, as after a
     // value that is whole, the command is read without it.
-    const tokens = readSpec(spec, withHole).length
-      ? withHole
-      : withHole.filter(({ isHole }) => !isHole);
+    const readWithHole = readSpec(spec, withHole);
+    const tokens = readWithHole.length ? withHole : withHole.filter(({ isHole }) => !isHole);
+    const readings = readWithHole.length ? readWithHole : readSpec(spec, tokens);
     const found = new Map<number, { slot: SlotNode } & Definition>();
 
-    for (const { written } of readSpec(spec, tokens)) {
+    for (const { written } of readings) {
       written.forEach((value, position) => {
         const valueTokens = tokens.slice(value.index, value.end);
 
@@ -98,6 +107,7 @@ export const createReferences = ({
 
   return {
     writtenFor,
+    isEmptyBesidesCursor: () => withRest().every(({ isHole }) => isHole),
     valueOf: (slot) => {
       const values = writtenFor(slot);
       const before = values.filter(({ location }) => location.max < cursorPosition);

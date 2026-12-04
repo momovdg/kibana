@@ -19,7 +19,9 @@ import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { NamedValues } from '../slot_types';
 import type { ConstantSlot } from '../types';
+import { writtenKey } from './entity';
 import { buildTextToFill } from './text_to_fill';
+import { offerAround } from './typed_word';
 
 /** A control for the value, where the editor can make one, and the controls that exist. */
 const offerControls = (type: ESQLVariableType, { context }: OfferContext): ISuggestionItem[] =>
@@ -49,9 +51,9 @@ const namedValuesOf = (
   { valuesBy }: ConstantSlot,
   { references }: OfferContext
 ): NamedValues | undefined => {
-  const name = valuesBy && references.valueOf(valuesBy.slot)?.toLowerCase();
+  const name = valuesBy && writtenKey(valuesBy.slot, { references });
 
-  return name === undefined ? undefined : valuesBy?.values[name as Lowercase<string>];
+  return name === undefined ? undefined : valuesBy?.values[name];
 };
 
 /**
@@ -68,10 +70,6 @@ const offerNamedValues = (
 
   if (!quoted) {
     return items.map((item) => format(item, 'value', position));
-  }
-  // A number or a word that is a value, typed in full, is not the start of a text.
-  if (word && WHOLE_LITERAL.test(word.text)) {
-    return [];
   }
   if (!word?.text.startsWith(QUOTE)) {
     return items.map((item) =>
@@ -91,14 +89,20 @@ const offerNamedValues = (
   }));
 };
 
+/** Whether a word is all of a value: a number or a word that is one, or a value proposed. */
+const isWholeValue = (word: string, proposed: ISuggestionItem[]): boolean =>
+  WHOLE_LITERAL.test(word) ||
+  proposed.some(({ text }) => text.trim().toLowerCase() === word.toLowerCase());
+
 /**
  * What the editor proposes for a constant: values, ready-made values to fill in, and
  * controls. In a list, the values for an item after the first can differ. A value that is
- * always followed by a symbol comes with it; what is filled in does not.
+ * always followed by a symbol comes with it; what is filled in does not. A value typed in
+ * full comes with what follows it, next to the values it can still go on to be.
  */
 export const offerConstants = (
   slot: ConstantSlot,
-  { listed, followedBy, afterWord = [] }: ExpectedSlot,
+  { listed, followedBy, afterWord, endsItem }: ExpectedSlot,
   context: OfferContext
 ): SlotOffer => {
   const { suggestedValues = [], detail = '', placeholders = [], control, textToFill } = slot;
@@ -106,29 +110,37 @@ export const offerConstants = (
   const { word, position } = context.cursor;
   const values = (listed.length && list?.suggestedNextValues) || suggestedValues;
   const named = namedValuesOf(slot, context);
-  // Inside a quote that is open, nothing is written after the value: the quote is not closed.
-  const isInQuote = word?.text.startsWith(QUOTE) === true;
 
-  if (isInQuote) {
+  // Inside a quote that is open, a text is chosen: nothing is written after it there.
+  if (word?.text.startsWith(QUOTE)) {
     return { items: named?.quoted ? offerNamedValues(named, context) : [] };
   }
 
+  const proposed = [
+    ...Object.entries(words).map(([value, about]) =>
+      format(buildValue(value, about, false), 'value', position)
+    ),
+    ...(named ? offerNamedValues(named, context) : []),
+    // What ends an item of a list is written as one: the comma that can follow sticks to it.
+    ...buildConstantsDefinitions([...values], detail).map((item) =>
+      format(item, endsItem ? 'listed' : 'value', position)
+    ),
+  ];
+  const isWhole = word !== undefined && isWholeValue(word.text, proposed);
+  const { items, afterWord: following } = offerAround(
+    proposed.map((item) => withSymbol(item, followedBy)),
+    word?.text,
+    isWhole,
+    afterWord
+  );
+
   return {
     items: [
-      ...[
-        ...Object.entries(words).map(([value, about]) =>
-          format(buildValue(value, about, false), 'value', position)
-        ),
-        ...(named ? offerNamedValues(named, context) : []),
-        ...buildConstantsDefinitions([...values], detail).map((item) =>
-          format(item, 'value', position)
-        ),
-      ].map((item) => withSymbol(item, followedBy)),
+      ...items,
       ...placeholders.map((placeholder) => buildAddValuePlaceholder(placeholder)),
       ...(control ? offerControls(control, context) : []),
       ...(textToFill ? [buildTextToFill(textToFill, position)] : []),
     ],
-    // A literal typed in full comes with what follows it.
-    ...(word && WHOLE_LITERAL.test(word.text) && { afterWord }),
+    afterWord: following,
   };
 };

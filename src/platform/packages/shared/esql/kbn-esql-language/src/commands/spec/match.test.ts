@@ -8,7 +8,7 @@
  */
 
 import { matchSpec } from './match';
-import type { SpecToken } from './cursor';
+import type { SpecToken } from './tokens';
 import { Location } from '../registry/types';
 import {
   anyOrder,
@@ -80,7 +80,7 @@ describe('matchSpec', () => {
 
     it('expects an item after a comma, with what is listed before it', () => {
       expect(matchSpec(list, tokensOf('bytes , extension ,'))).toEqual([
-        { kind: 'slot', slot: columns, listed: ['bytes', 'extension'] },
+        { kind: 'slot', slot: columns, listed: ['bytes', 'extension'], endsItem: true },
       ]);
     });
 
@@ -149,7 +149,9 @@ describe('matchSpec', () => {
     const assigned: CommandSpec = [name, symbol('='), column];
 
     it('is expected after what comes before it', () => {
-      expect(matchSpec(assigned, tokensOf('prefix'))).toEqual([{ kind: 'symbol', text: '=' }]);
+      expect(matchSpec(assigned, tokensOf('prefix'))).toEqual([
+        { kind: 'symbol', text: '=', namesColumn: true },
+      ]);
     });
 
     it('ends the value it is written against', () => {
@@ -194,10 +196,10 @@ describe('matchSpec', () => {
       );
 
     it('expects what starts any of the forms', () => {
-      // Each is one of several: a comma can follow it.
+      // Neither ends an item of the list: a keyword or a symbol comes after each.
       expect(matchSpec(pairs, [])).toEqual([
-        { kind: 'slot', slot: column, listed: [], isRepeated: true },
-        { kind: 'slot', slot: name, listed: [], followedBy: '=', naming: column, isRepeated: true },
+        { kind: 'slot', slot: column, listed: [] },
+        { kind: 'slot', slot: name, listed: [], followedBy: '=', naming: column },
       ]);
     });
 
@@ -359,6 +361,7 @@ describe('matchSpec', () => {
           kind: 'slot',
           slot: columns,
           listed: ['bytes'],
+          endsItem: true,
           afterWord: [SEPARATOR, END],
         },
       ]);
@@ -542,7 +545,9 @@ describe('matchSpec', () => {
     });
 
     it('is a literal: a name of the grammar is not read as one', () => {
-      expect(matchSpec(withName, [token('total', true)])).toEqual([{ kind: 'symbol', text: '=' }]);
+      expect(matchSpec(withName, [token('total', true)])).toEqual([
+        { kind: 'symbol', text: '=', namesColumn: true },
+      ]);
       expect(matchSpec(withName, [token('"text"', false)])).toEqual([END]);
     });
   });
@@ -726,14 +731,14 @@ describe('matchSpec', () => {
 
     it('expects either, the entity as one of several', () => {
       expect(at('')).toEqual([
-        { kind: 'slot', slot: source, listed: [], isRepeated: true },
+        { kind: 'slot', slot: source, listed: [], endsItem: true },
         { kind: 'slot', slot: query, listed: [], start: undefined },
       ]);
     });
 
-    it('says after which slot the comma and the end of the command come', () => {
+    it('says what an item can start with at the comma, and what the command ends after', () => {
       expect(at('logs')).toEqual([
-        { kind: 'separator', after: source },
+        { kind: 'separator', items: [source, query] },
         { kind: 'keyword', text: 'METADATA', followedBy: undefined },
         { kind: 'end', after: source },
       ]);
@@ -743,6 +748,33 @@ describe('matchSpec', () => {
 
     it('lists what is written for each slot apart', () => {
       expect(at('logs , ( FROM a ) ,')[0]).toMatchObject({ slot: source, listed: ['logs'] });
+    });
+  });
+
+  describe('what stands for the cursor, where what comes after it is read too', () => {
+    const options = slot('map', { parameters: {} });
+    const withOptions: CommandSpec = [column, keyword('WITH'), options, keyword('ON'), column];
+    const hole: SpecToken = { text: '', start: 0, end: 0, isHole: true };
+
+    it('closes a map that is left open there: what follows is read as what follows', () => {
+      const tokens = [...tokensOf('bytes WITH { "a" :'), hole, ...tokensOf('ON extension')];
+
+      expect(matchSpec(withOptions, tokens)).toEqual([END]);
+    });
+  });
+
+  describe('what comes after a list', () => {
+    const keys = listOf(slot('column'));
+    const group = slot('column');
+    const clauses: CommandSpec = [
+      anyOrder(optional(keyword('KEY BY'), keys), optional(keyword('GROUP BY'), group)),
+    ];
+
+    it('is no item of it: only the items of the list end one', () => {
+      const [expected] = matchSpec(clauses, tokensOf('KEY BY a GROUP BY'));
+
+      expect(expected).toMatchObject({ slot: group });
+      expect(expected).not.toHaveProperty('endsItem', true);
     });
   });
 });

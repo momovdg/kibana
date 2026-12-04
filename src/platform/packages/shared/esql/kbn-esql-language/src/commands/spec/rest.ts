@@ -8,13 +8,17 @@
  */
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import { depthOf, lex, ofCommand, type Cursor, type SpecToken } from './cursor';
+import { type Cursor } from './cursor';
+import { depthOf, lex, ofCommand, type SpecToken } from './tokens';
 
 const PIPE = '|';
 
 const depthAfter = (tokens: SpecToken[]): number =>
   tokens.reduce((depth, token) => depth + depthOf(token), 0);
 
+// esql-js: `findTokens`, `findVisibleToken` and `findPunctuationToken` search the tokens of a
+// range. They are in `@elastic/esql-parser`, and `@elastic/esql` does not export them: the
+// scans of tokens here and where the cursor is read are written by hand.
 /** The tokens up to the end of a command: a pipe, or the bracket that closes the query it is in. */
 const upToEnd = (tokens: SpecToken[], openBrackets: number): SpecToken[] => {
   const rest: SpecToken[] = [];

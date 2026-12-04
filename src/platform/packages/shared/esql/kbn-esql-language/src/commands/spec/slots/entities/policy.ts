@@ -65,6 +65,7 @@ export const policy: EntityKindDefinition<'policy'> = {
     // Where there is none, the editor offers to make one.
     return { entities, actions: entities.length ? [] : [buildCreatePolicy()] };
   },
+  names: { exists: (name, { context }) => find(name, context) !== undefined },
   // Where the enrich takes place across clusters: its mode.
   qualifiers: { names: ENRICH_MODES.map(({ name }) => `_${name}`), items: buildModes },
   fieldsOf: (name, context) => find(name, context)?.enrichFields,

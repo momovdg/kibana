@@ -17,12 +17,6 @@ export interface EntityEnv {
   callbacks?: ICommandCallbacks;
   /** What is typed of the name at the cursor, without what can be written before a name. */
   typed?: string;
-  /** Where one comes more than once: the ones written before the cursor. */
-  listed?: string[];
-  /** No other one is written in the command. */
-  isOnly?: boolean;
-  /** Where the command is written: the text up to the cursor, and where the command starts. */
-  written?: { textBeforeCursor: string; commandStart: number };
 }
 
 /** What the editor offers where an entity is expected. */
@@ -31,6 +25,12 @@ export interface EntityItems {
   entities: ISuggestionItem[];
   /** What the editor can do there, as making a new one: offered as it is. */
   actions?: ISuggestionItem[];
+  /**
+   * The ones among them that another command reads, by the name the editor shows, with the
+   * name of that command. Where one is all its command has, choosing it changes the command
+   * to that one.
+   */
+  readByOther?: { command: string; names: string[] };
 }
 
 /** What every kind of entity says: how the editor lists the ones there are. */
@@ -38,17 +38,17 @@ interface Listed {
   /** The entities there are, and what the editor can do where one is expected. */
   list: (env: EntityEnv) => EntityItems | Promise<EntityItems>;
   /**
-   * What can be written before a name, with a colon between the two, as `_any:` before a
-   * policy. The editor offers the ones that have an item.
+   * What can be written before a name, with a colon between the two. The editor offers the
+   * ones that have an item.
    */
   qualifiers?: { names: readonly string[]; items?: () => ISuggestionItem[] };
-  /**
-   * Whether a name is one of them. Where the kind can tell, a name typed in full comes with
-   * what follows it.
-   */
-  exists?: (name: string, env: EntityEnv) => boolean;
-  /** What a name stands for where it is a group of them: offered once the name is typed. */
-  inside?: (name: string, env: EntityEnv) => ISuggestionItem[] | undefined;
+  /** What the kind knows of a name that is typed in full. */
+  names?: {
+    /** Whether the name is one of them: it then comes with what follows it. */
+    exists: (name: string, env: EntityEnv) => boolean;
+    /** What the name stands for where it is a group of them: offered in its place. */
+    inside?: (name: string, env: EntityEnv) => ISuggestionItem[] | undefined;
+  };
   /** What the editor proposes to go on with once one is written, at the end of the command. */
   thenOffers?: (env: EntityEnv) => Promise<ISuggestionItem[]>;
 }

@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { depthOf } from './cursor';
+import { depthOf } from './tokens';
 import { expecting, invalid, nextToken, withValue, type Reading } from './reading';
 import type { SlotNode } from './types';
 
@@ -35,7 +35,10 @@ export const readBracketed = (slot: SlotNode, opens: '{' | '(', reading: Reading
   let depth = 0;
 
   for (let index = reading.index; index < reading.tokens.length; index++) {
-    depth += depthOf(reading.tokens[index]);
+    const current = reading.tokens[index];
+
+    // What stands for the cursor closes the brackets that are left open there.
+    depth = current.isHole ? 0 : depth + depthOf(current);
 
     if (depth === 0) {
       return withValue(reading, slot, index + 1);

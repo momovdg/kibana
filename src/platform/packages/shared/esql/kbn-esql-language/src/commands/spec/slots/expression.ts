@@ -37,13 +37,21 @@ const buildDateHistogram = (context: ICommandContext | undefined): ISuggestionIt
  */
 export const offerExpression = async (
   slot: ExpressionSlot,
-  { start, listed, isNamed, then, afterWord }: ExpectedSlot,
+  { start, isNamed, then, afterWord }: ExpectedSlot,
   context: OfferContext
 ): Promise<SlotOffer> => {
   const { type, subqueries, unique, columns, computed, aggregates, dateHistogram } = slot;
   const { prefers, control, textToFill, vectorToFill, single } = slot;
   const { query, command, cursorPosition, cursor } = context;
   const scope = await scopeOf(slot, context);
+  // A column that is written on its own is one of the expressions written, wherever it is in
+  // the command: where each is listed once, it is not offered again.
+  const listed = unique
+    ? context.references
+        .writtenFor(slot)
+        .filter(({ name }) => name === undefined)
+        .map(({ expression }) => unquoted(expression))
+    : undefined;
 
   if (!scope.callbacks?.getByType) {
     return { items: [] };
@@ -72,8 +80,7 @@ export const offerExpression = async (
     options: {
       preferredExpressionType: prefers ? [...prefers] : type,
       allowSubquery: subqueries,
-      // A column that is written on its own is one of the expressions written.
-      ignoredColumnsForEmptyExpression: unique ? listed.map(unquoted) : undefined,
+      ignoredColumnsForEmptyExpression: listed,
       getFunctionsToIgnore: getFunctionsToIgnore(slot, cursor.open),
       ...(control && { controlType: control }),
       ...(aggregates && { controlType: ESQLVariableType.FUNCTIONS }),
@@ -108,6 +115,7 @@ export const offerExpression = async (
         ? [buildVectorToFill(vectorToFill, cursor.position)]
         : []),
     ],
-    ...(isWhole && { then, afterWord }),
+    // Whether the word being typed is all of it is for the editor to tell: it knows the columns.
+    ...(isWhole && { then, afterWord, afterWordIfColumn: true }),
   };
 };

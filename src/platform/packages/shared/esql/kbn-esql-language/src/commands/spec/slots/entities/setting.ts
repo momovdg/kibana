@@ -19,4 +19,10 @@ export const setting: EntityKindDefinition<'setting'> = {
       text: item.label,
     })),
   }),
+  names: {
+    exists: (name, { callbacks }) =>
+      getSettingsCompletionItems(callbacks?.isServerless).some(
+        ({ label }) => label.toLowerCase() === name.toLowerCase()
+      ),
+  },
 };

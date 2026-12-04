@@ -15,12 +15,13 @@ import {
 import { buildMapValueCompleteItem } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import { BRACES, withSymbol } from '../format';
-import type { OfferContext } from '../offer';
+import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
-import type { MapParameter, NamedValue } from '../slot_types';
+import type { MapParameter, MapParameters as KeysOfMap, NamedValue } from '../slot_types';
 import type { MapSlot } from '../types';
-import { entityOf } from './entity';
-import { readMapText, readOpenList, valuesBy } from './map_list';
+import { entityOf, writtenKey } from './entity';
+import { envOf } from './entity_offer';
+import { readMapText, readOpenList, valuesByKey } from './map_list';
 
 /** Values that are proposed: each under its own name where it has one, with what is said of it. */
 const buildProposed = (
@@ -36,14 +37,14 @@ const buildProposed = (
 /** The values the editor proposes for a key, by what its value is. */
 const valuesOf = async (
   parameter: MapParameter,
-  { context, callbacks }: OfferContext
+  context: OfferContext
 ): Promise<ISuggestionItem[]> => {
   switch (parameter.type) {
     case 'string':
       return [
         // The entities of a kind, where it takes one.
         ...(parameter.valuesOf
-          ? (await entityOf(parameter.valuesOf).list({ context, callbacks })).entities
+          ? (await entityOf(parameter.valuesOf).list(envOf(context))).entities
           : []),
         ...(parameter.suggestedValues ?? []).map((value) => buildMapValueCompleteItem(value)),
       ];
@@ -68,10 +69,7 @@ const toParameter = async (
   suggestions: await valuesOf(parameter, context),
 });
 
-const toParameters = async (
-  parameters: MapSlot['parameters'],
-  context: OfferContext
-): Promise<MapParameters> =>
+const toParameters = async (parameters: KeysOfMap, context: OfferContext): Promise<MapParameters> =>
   Object.fromEntries(
     await Promise.all(
       Object.entries(parameters).map(async ([key, parameter]) => [
@@ -81,18 +79,19 @@ const toParameters = async (
     )
   );
 
-const lowercased = (text: string) => text.toLowerCase() as Lowercase<string>;
-
 /**
- * The keys a map has: its own, or those of the value written for the slot they depend on.
- * None for a value that has no keys of its own.
+ * The keys a map has: its own, or those of what is written for the slot they depend on. None
+ * for a name that has no keys of its own.
  */
-const parametersOf = ({ parameters, parametersBy }: MapSlot, context: OfferContext) => {
-  const written = parametersBy && context.references.valueOf(parametersBy.slot);
+const parametersOf = (slot: MapSlot, context: OfferContext): KeysOfMap => {
+  if (!slot.parametersBy) {
+    return slot.parameters;
+  }
 
-  return parametersBy && written !== undefined
-    ? (parametersBy.values[lowercased(written)] ?? {})
-    : parameters;
+  const { slot: dependsOn, values, whenNotWritten } = slot.parametersBy;
+  const name = writtenKey(dependsOn, context) ?? whenNotWritten;
+
+  return (name !== undefined && values[name]) || {};
 };
 
 /** The braces of a map, where it is not opened yet. */
@@ -106,7 +105,7 @@ const buildOpening = (): ISuggestionItem => ({
 
 /** The texts a list of the map can still take: those it can hold that are not written in it. */
 const offerListed = (
-  parameters: MapSlot['parameters'],
+  parameters: KeysOfMap,
   innerText: string,
   mapText: string
 ): ISuggestionItem[] | undefined => {
@@ -118,7 +117,7 @@ const offerListed = (
   }
 
   const { values } = parameter;
-  const all = 'key' in values ? valuesBy(values, mapText) : values;
+  const all = 'key' in values ? valuesByKey(values, mapText) : values;
 
   return all
     .filter((value) => !list.written.includes(value))
@@ -134,20 +133,21 @@ export const offerMap = async (
   slot: MapSlot,
   { start, followedBy }: ExpectedSlot,
   context: OfferContext
-): Promise<ISuggestionItem[]> => {
+): Promise<SlotOffer> => {
   const parameters = parametersOf(slot, context);
 
   if (start === undefined) {
-    // A map that depends on what is written, and has no key for it, is not one to open.
-    const hasKeys = !slot.parametersBy || Object.keys(parameters).length > 0;
+    // A map that has no key for what is written is not one to open.
+    const hasKeys = Object.keys(parameters).length > 0;
 
-    return hasKeys ? [withSymbol(buildOpening(), followedBy)] : [];
+    return { items: hasKeys ? [withSymbol(buildOpening(), followedBy)] : [] };
   }
 
   const innerText = context.query.substring(0, context.cursorPosition);
 
-  return (
-    offerListed(parameters, innerText, readMapText(context.query, start)) ??
-    getCommandMapExpressionSuggestions(innerText, await toParameters(parameters, context))
-  );
+  return {
+    items:
+      offerListed(parameters, innerText, readMapText(context.query, start)) ??
+      getCommandMapExpressionSuggestions(innerText, await toParameters(parameters, context)),
+  };
 };

@@ -390,3 +390,8 @@ export function getIndexSourcesFromQuery(query: string): string[] {
     return [];
   }
 }
+
+// esql-js: `esql.from(index)` builds the same query from a tree. It reads the name first, and
+// throws on one the grammar does not take as it is, adding no quotes: the text is built here.
+/** The query that reads all of an index: what the editor asks the columns of an index with. */
+export const getQueryThatReads = (index: string): string => `FROM ${index}`;

@@ -17,17 +17,13 @@ import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../reg
 import type { Cursor } from './cursor';
 import { beforeSymbol, format, kindOfSymbol } from './format';
 import { buildKeywordItem } from './keyword';
-import type { Expected, ExpectedSlot } from './reading';
+import type { Expected } from './reading';
 import type { References } from './references';
-import { isWrittenNext, symbolItem, symbolWrittenAfter } from './symbols';
-import type { EntityKind, SlotNode } from './types';
-import { offerColumns } from './slots/column';
-import { offerConstants } from './slots/constant';
-import { hasMoreEntities, offerAfterEntity, offerEntities } from './slots/entity_offer';
-import { offerExpression } from './slots/expression';
-import { offerMap } from './slots/map';
-import { offerNewName } from './slots/new_name';
-import { offerSubquery } from './slots/subquery';
+import { offerAtEnd, offerSlot, takesMore } from './slots/roles';
+import { isWrittenNext, symbolItem, symbolWrittenAfter } from './written_next';
+
+/** The cursor, as an offer reads it. */
+type OfferCursor = Omit<Cursor, 'hasUnreadText'>;
 
 /** What an offer can read: the query and its command, what the editor knows, the cursor. */
 export interface OfferContext {
@@ -36,11 +32,11 @@ export interface OfferContext {
   callbacks?: ICommandCallbacks;
   context?: ICommandContext;
   cursorPosition: number;
-  cursor: Omit<Cursor, 'hasUnreadText'>;
-  /** Where what follows the word being typed is offered: that word, taken as written. */
-  wordTakenAsWritten?: string;
-  /** What is written in the command for the slots other slots point at. */
+  cursor: OfferCursor;
+  /** What is written in the command for each slot, wherever it is written. */
   references: References;
+  /** The same, as it reads with the cursor somewhere else in what is written. */
+  readReferences: (cursor: OfferCursor) => References;
 }
 
 /**
@@ -51,31 +47,12 @@ export interface SlotOffer {
   items: ISuggestionItem[];
   then?: Expected[];
   afterWord?: Expected[];
+  /**
+   * The slot cannot tell whether the word is all of a value: the editor shows what follows
+   * it once the word is a column it knows.
+   */
+  afterWordIfColumn?: true;
 }
-
-const offerSlot = (
-  expected: ExpectedSlot,
-  context: OfferContext
-): Promise<SlotOffer> | SlotOffer => {
-  const { slot } = expected;
-
-  switch (slot.role) {
-    case 'column':
-      return offerColumns(slot, expected, context);
-    case 'constant':
-      return offerConstants(slot, expected, context);
-    case 'entity':
-      return offerEntities(slot, expected, context);
-    case 'map':
-      return offerMap(slot, expected, context).then((items) => ({ items }));
-    case 'newName':
-      return { items: offerNewName(slot, expected, context) };
-    case 'subquery':
-      return { items: offerSubquery(slot, expected, context) };
-    case 'expression':
-      return offerExpression(slot, expected, context);
-  }
-};
 
 export const offerAll = async (
   expected: Expected[],
@@ -85,36 +62,32 @@ export const offerAll = async (
 
 /**
  * What comes after the word being typed, offered with it: one choice ends the word and goes
- * on. Where the word is a name, the editor shows these once it is a column it knows; a
- * literal that is written whole is known to be one.
+ * on. It is offered as it would be with the word written, and the cursor right after it.
  */
 const offerAfterWord = async (
   expected: Expected[],
-  { role }: SlotNode,
-  context: OfferContext
+  context: OfferContext,
+  ifColumn = false
 ): Promise<ISuggestionItem[]> => {
-  const afterIt = { ...context.cursor, word: undefined, position: 'after_written' as const };
-  const items = await offerAll(expected, {
-    ...context,
-    cursor: afterIt,
-    wordTakenAsWritten: context.cursor.word?.text,
-  });
+  const { word, tokens } = context.cursor;
 
-  return items.map((item) => ({
-    ...item,
-    preserveTypedPrefix: true,
-    // What says itself that the word is whole needs no column of that name.
-    ...(role !== 'constant' && role !== 'entity' && { requiresExistingColumnMatch: true }),
-  }));
-};
-
-/** The kind of entity a command ends after: of the entity itself, or of what stands for one. */
-const kindEndedAfter = (after: SlotNode | undefined): EntityKind | undefined => {
-  if (after?.role === 'entity') {
-    return after.entity;
+  if (!word || !expected.length) {
+    return [];
   }
 
-  return after?.role === 'subquery' ? after.standsFor : undefined;
+  const cursor: OfferCursor = {
+    ...context.cursor,
+    tokens: [...tokens, word],
+    word: undefined,
+    position: 'after_written',
+  };
+  const afterIt = { ...context, cursor, references: context.readReferences(cursor) };
+
+  return (await offerAll(expected, afterIt)).map((item) => ({
+    ...item,
+    preserveTypedPrefix: true,
+    ...(ifColumn && { requiresExistingColumnMatch: true }),
+  }));
 };
 
 /** The suggestions for one thing the spec allows at the cursor, by what kind of thing it is. */
@@ -126,12 +99,17 @@ export async function offer(given: Expected, context: OfferContext): Promise<ISu
 
   switch (expected.kind) {
     case 'slot': {
-      const { items, then = [], afterWord = [] } = await offerSlot(expected, context);
+      const {
+        items,
+        then = [],
+        afterWord = [],
+        afterWordIfColumn,
+      } = await offerSlot(expected, context);
 
       return [
         ...(written ? items.map((item) => beforeSymbol(item, written)) : items),
         ...(await offerAll(then, context)),
-        ...(await offerAfterWord(afterWord, expected.slot, context)),
+        ...(await offerAfterWord(afterWord, context, afterWordIfColumn)),
       ];
     }
     case 'keyword':
@@ -141,20 +119,28 @@ export async function offer(given: Expected, context: OfferContext): Promise<ISu
       // A symbol that is written right after the cursor is not written again.
       return isWrittenNext(expected.text, context)
         ? []
-        : [format(symbolItem(expected.text), kindOfSymbol(expected.text), position)];
-    case 'separator':
-      // No comma where no entity is left to list.
-      return expected.after?.role !== 'entity' || (await hasMoreEntities(expected.after, context))
+        : [
+            format(
+              symbolItem(expected.text, expected.namesColumn),
+              kindOfSymbol(expected.text),
+              position
+            ),
+          ];
+    case 'separator': {
+      // No comma where the list can take nothing more, nor where one is written next.
+      const canGoOn = await Promise.all(expected.items.map((slot) => takesMore(slot, context)));
+
+      const isWritten = isWrittenNext(',', context);
+
+      return !isWritten && (canGoOn.includes(true) || !expected.items.length)
         ? [format(commaCompleteItem, 'separator', position)]
         : [];
-    case 'end': {
-      const endsAfter = kindEndedAfter(expected.after);
-
+    }
+    case 'end':
       return [
         newLineCompleteItem,
         format(pipeCompleteItem, 'pipe', position),
-        ...(endsAfter ? await offerAfterEntity(endsAfter, context) : []),
+        ...(await offerAtEnd(expected.after, context)),
       ];
-    }
   }
 }

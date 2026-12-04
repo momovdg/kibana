@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { readOpenList, valuesBy } from './map_list';
+import { readMapText, readOpenList, valuesByKey } from './map_list';
 
 describe('a list of a map', () => {
   it('is read where the text ends in one: its key and the texts in it', () => {
@@ -33,23 +33,46 @@ describe('the values of a list that depend on another key', () => {
   };
 
   it('are those of the pattern the value of that key matches, whatever its case', () => {
-    expect(valuesBy(values, '{ "database_file": "geolite2-asn.mmdb", "properties": [')).toEqual([
+    expect(valuesByKey(values, '{ "database_file": "geolite2-asn.mmdb", "properties": [')).toEqual([
       'asn',
     ]);
   });
 
   it('are those of the pattern that holds while the key is not written', () => {
-    expect(valuesBy(values, '{ "properties": [')).toEqual(['city_name', 'location']);
+    expect(valuesByKey(values, '{ "properties": [')).toEqual(['city_name', 'location']);
   });
 
   it('are every value there is where the key matches no pattern, or is no text', () => {
     const all = ['asn', 'city_name', 'location'];
 
-    expect(valuesBy(values, '{ "database_file": "other.mmdb", "properties": [')).toEqual(all);
-    expect(valuesBy(values, '{ "database_file": ?file, "properties": [')).toEqual(all);
+    expect(valuesByKey(values, '{ "database_file": "other.mmdb", "properties": [')).toEqual(all);
+    expect(valuesByKey(values, '{ "database_file": ?file, "properties": [')).toEqual(all);
   });
 
   it('follow the key wherever it is written in the map', () => {
-    expect(valuesBy(values, '{ "properties": [ ], "database_file": "x-ASN.mmdb"')).toEqual(['asn']);
+    expect(valuesByKey(values, '{ "properties": [ ], "database_file": "x-ASN.mmdb"')).toEqual([
+      'asn',
+    ]);
+  });
+});
+
+describe('the text of a map of a query', () => {
+  const from = (query: string) => readMapText(query, query.indexOf('{'));
+
+  it('goes from the brace that opens it to the one that closes it, maps inside it too', () => {
+    expect(from('X WITH { "a": { "b": 1 }, "c": 2 } | LIMIT 1')).toBe(
+      '{ "a": { "b": 1 }, "c": 2 }'
+    );
+  });
+
+  it('takes a brace, a pipe or a quote inside a text as a part of that text', () => {
+    expect(from('X WITH { "a": "}|", "b": 1 } | Y')).toBe('{ "a": "}|", "b": 1 }');
+    expect(from('X WITH { "a": "\\"}", "b": 1 } | Y')).toBe('{ "a": "\\"}", "b": 1 }');
+    expect(from('X WITH { "a": "\\\\", "b": 1 } | Y')).toBe('{ "a": "\\\\", "b": 1 }');
+  });
+
+  it('ends with its command where it is not closed, whether a text is left open or not', () => {
+    expect(from('X WITH { "a": 1, | LIMIT 1')).toBe('{ "a": 1, ');
+    expect(from('X WITH { "a": "b | LIMIT 1')).toBe('{ "a": "b ');
   });
 });

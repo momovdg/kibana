@@ -69,7 +69,6 @@ const value = slot('constant', {
 
 /** The value of a setting that takes parameters: a map of them. */
 const parameters = slot('map', {
-  parameters: {},
   parametersBy: {
     slot: setting,
     values: {

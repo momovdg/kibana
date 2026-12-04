@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { SpecToken } from './cursor';
+import type { SpecToken } from './tokens';
 import { readNodes } from './read_nodes';
 import { isAtCursor, type Expected, type Reading, type WrittenValue } from './reading';
 import type { CommandSpec, SlotNode, SpecNode } from './types';
@@ -78,12 +78,20 @@ export const readSpec = (spec: CommandSpec, tokens: SpecToken[]): Reading[] => {
 
 const withoutDuplicates = (expected: Expected[]): Expected[] => {
   const seen = new Set<string>();
+  // A symbol is offered once, whatever it does in each way to read the text: where it gives
+  // a column its name in one of them, it says so.
+  const namesColumn = (text: string) =>
+    expected.some((item) => item.kind === 'symbol' && item.text === text && item.namesColumn);
 
-  return expected.filter((item) => {
-    const key = JSON.stringify(item);
+  return expected
+    .map((item) =>
+      item.kind === 'symbol' && namesColumn(item.text) ? { ...item, namesColumn: true } : item
+    )
+    .filter((item) => {
+      const key = JSON.stringify(item);
 
-    return seen.has(key) ? false : Boolean(seen.add(key));
-  });
+      return seen.has(key) ? false : Boolean(seen.add(key));
+    });
 };
 
 const expectedBy = (readings: Reading[]): Expected[] =>

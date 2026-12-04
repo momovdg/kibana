@@ -107,6 +107,15 @@ describe('time series sources in subqueries', () => {
     }
   );
 
+  it('takes what is left of the word the cursor is in with it', async () => {
+    // The name is written up to the cursor: `index` is still after it when the command changes.
+    expect(getTextReplacement(await suggestTsdbIndex('FROM tsdb_/index'))).toEqual({
+      replacementText: 'TS tsdb_index',
+      replaceStart: '0',
+      replaceEnd: String('FROM tsdb_index'.length + 'index'.length),
+    });
+  });
+
   it('keeps FROM when the subquery has another source', async () => {
     const suggestion = await suggestTsdbIndex('FROM index, (FROM (ROW x = 1), tsdb_i/)');
 

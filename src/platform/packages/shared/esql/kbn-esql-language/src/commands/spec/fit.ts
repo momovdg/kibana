@@ -7,23 +7,11 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { columnExists } from '../definitions/utils/autocomplete/helpers';
 import type { OfferContext } from './offer';
 import type { WrittenValue } from './reading';
-import { unquoted } from './references';
-import { fieldsOfWritten } from './slots/entity';
-import type { SlotNode } from './types';
+import { isKnownColumn } from './slots/column';
 
 type Asked = Pick<OfferContext, 'references' | 'context'>;
-
-/**
- * Whether a name is one that a slot can read: a field of the entity the slot points at, or a
- * column of the query.
- */
-const exists = (slot: SlotNode | undefined, name: string, asked: Asked): boolean =>
-  slot?.role === 'column' && slot.of
-    ? (fieldsOfWritten(slot.of, asked)?.includes(unquoted(name)) ?? false)
-    : columnExists(name, asked.context);
 
 /**
  * Whether a written value can be what its slot takes: a column is one the slot can read, and
@@ -35,9 +23,9 @@ export const fitsSlot =
   ({ slot, text, naming }: WrittenValue): boolean => {
     switch (slot.role) {
       case 'column':
-        return exists(slot, text, asked);
+        return isKnownColumn(slot, text, asked);
       case 'newName':
-        return !exists(naming, text, asked);
+        return !isKnownColumn(naming, text, asked);
       case 'constant':
       case 'expression':
       case 'entity':

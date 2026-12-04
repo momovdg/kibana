@@ -69,10 +69,8 @@ describe('RENAME Autocomplete', () => {
   });
 
   it('suggests fields after =', async () => {
-    await renameExpectSuggestions(
-      'from a | rename field = ',
-      withSpace(getFieldNamesByType('any'))
-    );
+    // The column ends an item of the list: the comma that can follow sticks to it.
+    await renameExpectSuggestions('from a | rename field = ', getFieldNamesByType('any'));
   });
 
   it('suggests pipe and comma after complete expression', async () => {

@@ -125,6 +125,17 @@ describe('what is written for the slot another slot points at', () => {
     });
   });
 
+  it('says whether the command has nothing but what is at the cursor', () => {
+    const keep: CommandSpec = [repeat(slot('column'))];
+    const isEmpty = (marked: string) => referencesIn(keep, marked).isEmptyBesidesCursor();
+
+    expect(isEmpty('FROM a | KEEP ▮')).toBe(true);
+    expect(isEmpty('FROM a | KEEP by▮')).toBe(true);
+    expect(isEmpty('FROM a | KEEP by▮ | LIMIT 1')).toBe(true);
+    expect(isEmpty('FROM a | KEEP bytes, ▮')).toBe(false);
+    expect(isEmpty('FROM a | KEEP ▮, bytes')).toBe(false);
+  });
+
   it('has a name without the quotes it can be written in', () => {
     expect(unquoted('`my field`')).toBe('my field');
   });

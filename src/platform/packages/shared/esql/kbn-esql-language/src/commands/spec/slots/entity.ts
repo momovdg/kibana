@@ -9,7 +9,7 @@
 
 import type { OfferContext } from '../offer';
 import type { EntityThatGives } from '../slot_types';
-import type { EntityKind, EntitySlot } from '../types';
+import type { ConstantSlot, EntityKind, EntitySlot } from '../types';
 import { inferenceEndpoint } from './entities/inference_endpoint';
 import { lookupIndex } from './entities/lookup_index';
 import { policy } from './entities/policy';
@@ -36,7 +36,7 @@ const definitions = (): Definitions => ({
 export const entityOf = <Kind extends EntityKind>(kind: Kind): Definitions[Kind] =>
   definitions()[kind];
 
-// What is written before a name is followed by a colon, as in `_any:policy`.
+// What is written before a name is followed by a colon, as in `prefix:name`.
 export const QUALIFIER_END = ':';
 
 /**
@@ -54,10 +54,27 @@ export const nameOf = (kind: EntityKind, written: string): string => {
 type Asked = Pick<OfferContext, 'references' | 'context'>;
 
 /** The name written for the slot of an entity, wherever it is in the command. */
-export const writtenEntity = (slot: EntitySlot, { references }: Asked): string | undefined => {
+export const writtenEntity = (
+  slot: EntitySlot,
+  { references }: Pick<Asked, 'references'>
+): string | undefined => {
   const written = references.valueOf(slot);
 
   return written === undefined ? undefined : nameOf(slot.entity, written);
+};
+
+/**
+ * What is written for a slot that others depend on, as they look it up: the name of an
+ * entity, or a word that a constant is, in small letters.
+ */
+export const writtenKey = (
+  slot: EntitySlot | ConstantSlot,
+  asked: Pick<Asked, 'references'>
+): Lowercase<string> | undefined => {
+  const written =
+    slot.role === 'entity' ? writtenEntity(slot, asked) : asked.references.valueOf(slot);
+
+  return written?.toLowerCase() as Lowercase<string> | undefined;
 };
 
 /** The fields of the entity written for a slot. None while it is not written, or not known. */

@@ -28,7 +28,7 @@ const at = (written: string | undefined, typed = ''): OfferContext =>
       position: typed ? 'in_word' : 'at_start',
       word: typed ? { text: typed, start: 10, end: 10 + typed.length } : undefined,
     },
-    references: { valueOf: () => written, writtenFor: () => [] },
+    references: { valueOf: () => written, writtenFor: () => [], isEmptyBesidesCursor: () => true },
   }) as unknown as OfferContext;
 
 const offered = (context: OfferContext, followedBy?: ';') =>

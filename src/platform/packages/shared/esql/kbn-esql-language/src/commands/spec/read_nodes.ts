@@ -9,10 +9,10 @@
 
 import { followsOf } from './follows';
 import { countWritten, expectedFor, readFixed } from './read_fixed';
-import { isGivenName, slotNamedBy } from './named';
+import { isGivenName, namesColumn, slotNamedBy } from './named';
 import { isSeparator, readSlot } from './read_slot';
 import { expecting, isAtCursor, listedFor, nextToken, type Reading } from './reading';
-import type { ChoiceNode, OptionalNode, SpecNode, SymbolText } from './types';
+import type { ChoiceNode, OptionalNode, SlotNode, SpecNode, SymbolText } from './types';
 
 /** A part that may be left out is there when its keyword is written. */
 const readOptional = ({ nodes }: OptionalNode, reading: Reading): Reading[] => {
@@ -38,25 +38,36 @@ const isClosedList = (node: SpecNode, reading: Reading): boolean =>
   node.list?.wildcard === 'alone' &&
   listedFor(node, reading).includes('*');
 
+/** The slots an item of a list can start with: none where it starts with something else. */
+const startsOf = ([first]: readonly SpecNode[]): SlotNode[] => {
+  if (first?.kind === 'slot') {
+    return [first];
+  }
+
+  return first?.kind === 'choice' ? first.forms.flatMap(startsOf) : [];
+};
+
 /** Something once, then again after each comma: the items of a list, while it can go on. */
 const readRepeated = (
   readItem: (reading: Reading) => Reading[],
   reading: Reading,
+  items: SlotNode[],
   isClosed: (read: Reading) => boolean = () => false
 ): Reading[] =>
-  readItem(reading).flatMap((read) => {
+  readItem({ ...reading, endsItem: true }).flatMap((given) => {
+    // What comes after the list is no item of it.
+    const read = { ...given, endsItem: reading.endsItem };
+
     if (read.outcome !== 'written' || isClosed(read)) {
       return [read];
     }
     // It can go on after any of its items.
     if (isAtCursor(read)) {
-      const after = read.written[read.written.length - 1]?.slot;
-
-      return [expecting(read, { kind: 'separator', ...(after && { after }) }, 'written')];
+      return [expecting(read, { kind: 'separator', items }, 'written')];
     }
 
     return isSeparator(nextToken(read))
-      ? readRepeated(readItem, { ...read, index: read.index + 1 }, isClosed)
+      ? readRepeated(readItem, { ...read, index: read.index + 1 }, items, isClosed)
       : [read];
   });
 
@@ -90,6 +101,7 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
         ? readRepeated(
             (item) => readSlot(node, item),
             reading,
+            [node],
             (read) => isClosedList(node, read)
           )
         : readSlot(node, reading);
@@ -102,10 +114,7 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
     case 'choice':
       return readChoice(node, reading);
     case 'repeat':
-      return readRepeated(
-        (item) => readNodes(node.nodes, { ...item, isRepeated: true }),
-        reading
-      ).map((read) => ({ ...read, isRepeated: reading.isRepeated }));
+      return readRepeated((item) => readNodes(node.nodes, item), reading, startsOf(node.nodes));
     case 'anyOrder':
       return readAnyOrder(node.clauses, reading);
   }
@@ -120,6 +129,9 @@ export function readNodes(
   reading: Reading,
   symbolAfter?: SymbolText
 ): Reading[] {
+  // The parts end an item of a list where they are the item: the last of them does.
+  const { endsItem = false } = reading;
+
   return nodes.reduce<Reading[]>(
     (readings, node, position) =>
       readings.flatMap((read) =>
@@ -127,8 +139,10 @@ export function readNodes(
           ? readNode(node, {
               ...read,
               ...followsOf(nodes, position),
+              endsItem: endsItem && position === nodes.length - 1,
               ...(position === nodes.length - 1 && symbolAfter && { followedBy: symbolAfter }),
               isNamed: isGivenName(nodes, position),
+              namesColumn: namesColumn(nodes, position),
               naming: slotNamedBy(nodes, position),
             })
           : [read]

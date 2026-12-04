@@ -7,8 +7,9 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { depthOf, type SpecToken } from './cursor';
-import { readBracketed } from './read_map';
+import { depthOf, type SpecToken } from './tokens';
+import { readBracketed } from './read_bracketed';
+import { canBeValueOf } from './value_rules';
 import {
   expecting,
   invalid,
@@ -65,7 +66,7 @@ const readValue = (slot: SlotNode, reading: Reading): Reading => {
       slot,
       listed: listedFor(slot, reading),
       followedBy: reading.followedBy,
-      ...(reading.isRepeated && { isRepeated: true }),
+      ...(reading.endsItem && { endsItem: true }),
       ...(slot.role === 'newName' && { naming: reading.naming }),
     });
   }
@@ -76,24 +77,8 @@ const readValue = (slot: SlotNode, reading: Reading): Reading => {
 
   const end = endOfValue(reading);
   const valueTokens = reading.tokens.slice(reading.index, end);
-  // A new name is a name for the grammar too: not a word of the language, nor a bracket. And
-  // a constant is a literal: no name is one.
-  const isNoName = slot.role === 'newName' && valueTokens.some(({ isName }) => isName === false);
-  const text = valueTokens.map((part) => part.text).join('');
-  // One of the words a constant can be is its value, though the grammar reads it as a name.
-  const isItsWord =
-    slot.role === 'constant' && Object.keys(slot.words ?? {}).includes(text.toLowerCase());
-  const isNoLiteral =
-    slot.role === 'constant' &&
-    !isItsWord &&
-    // Nor is what a bracket opens: a map or a query.
-    (depthOf(token) !== 0 ||
-      slot.words !== undefined ||
-      valueTokens.some(({ isName, text: part }) => isName && part !== '.'));
-  // And a text in quotes is no column.
-  const isNoColumn = slot.role === 'column' && token.text.startsWith('"');
 
-  return isNoName || isNoLiteral || isNoColumn ? invalid(reading) : withValue(reading, slot, end);
+  return canBeValueOf(slot, valueTokens) ? withValue(reading, slot, end) : invalid(reading);
 };
 
 /** The index where an expression ends: the first thing that ends a value outside its brackets. */

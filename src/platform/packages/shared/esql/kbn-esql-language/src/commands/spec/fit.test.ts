@@ -28,6 +28,7 @@ const written = (node: WrittenValue['slot'], text: string, rest: Partial<Written
 /** A command in which a policy is written, or none. */
 const referencesWith = (policyWritten?: string): References => ({
   writtenFor: () => [],
+  isEmptyBesidesCursor: () => true,
   valueOf: (asked) => (asked === policy ? policyWritten : undefined),
 });
 

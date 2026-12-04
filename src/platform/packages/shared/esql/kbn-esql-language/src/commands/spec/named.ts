@@ -25,6 +25,16 @@ export const isGivenName = (nodes: readonly SpecNode[], position: number): boole
   );
 };
 
+/**
+ * Whether a part is the `=` that gives a column its name: a new name comes right before it,
+ * and what is named is a value. A query in brackets that is given a name is no column.
+ */
+export const namesColumn = (nodes: readonly SpecNode[], position: number): boolean => {
+  const named = nodes[position + 1];
+
+  return isGivenName(nodes, position + 1) && !(named?.kind === 'slot' && named.role === 'subquery');
+};
+
 /** For a new name: the slot it is the name of, which comes right after its `=`. */
 export const slotNamedBy = (nodes: readonly SpecNode[], position: number): SlotNode | undefined => {
   const named = nodes[position + 2];

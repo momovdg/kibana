@@ -13,7 +13,7 @@ import type { OfferContext } from '../offer';
 import { slot } from '../types';
 import type { EntitySlot } from '../types';
 import { entityOf, nameOf } from './entity';
-import { hasMoreEntities, offerAfterEntity, offerEntities as offerSlot } from './entity_offer';
+import { offerAfterEntity, offerEntities as offerSlot, takesMoreEntities } from './entity_offer';
 
 const policySlot = slot('entity', { entity: 'policy' });
 
@@ -23,7 +23,11 @@ const at = (typed: string, context: ICommandContext = mockContext): OfferContext
     query: typed,
     cursorPosition: typed.length,
     command: { location: { min: 0, max: typed.length } },
-    references: { valueOf: () => undefined, writtenFor: () => [] },
+    references: {
+      valueOf: () => undefined,
+      writtenFor: () => [],
+      isEmptyBesidesCursor: () => true,
+    },
     cursor: {
       tokens: [],
       position: typed ? 'in_word' : 'at_start',
@@ -61,6 +65,16 @@ describe('the entities a slot takes', () => {
   it('come back once what is before the name is written', async () => {
     expect(await labelsAt('_any:')).toEqual(names);
     expect(await labelsAt('_any:pol')).toEqual(names);
+  });
+
+  it('go on to the longer names once one is typed in full, whatever is written before it', async () => {
+    const [known] = [...(mockContext.policies?.values() ?? [])];
+    const policies = new Map(
+      ['policy', 'policy2', 'other'].map((name) => [name, { ...known, name }])
+    );
+
+    expect(await labelsAt('policy', { ...mockContext, policies })).toEqual(['policy2']);
+    expect(await labelsAt('_any:policy', { ...mockContext, policies })).toEqual(['policy2']);
   });
 
   it('are replaced by a way to make one where there is none', async () => {
@@ -150,21 +164,35 @@ describe('what a kind of entity can say of a name', () => {
   const sourceSlot = slot('entity', { entity: 'source' });
   const sources = [
     { name: 'logs', hidden: false },
+    { name: 'logs-prod', hidden: false },
     { name: 'metrics', hidden: false },
     { name: 'nginx', hidden: false, dataStreams: [{ name: 'nginx.access' }] },
   ];
   const context = { ...mockContext, sources };
   const afterWord = [{ kind: 'end' } as const];
-  const offer = (typed: string, isRepeated = true, listed: string[] = []) =>
+  const writing = (names: string[], typed = '') =>
+    ({
+      ...at(typed, context),
+      references: {
+        valueOf: () => undefined,
+        writtenFor: () => names.map((expression) => ({ expression })),
+        isEmptyBesidesCursor: () => names.length === 0,
+      },
+    }) as unknown as OfferContext;
+  const offer = (typed: string, endsItem = true, written: string[] = []) =>
     offerSlot(
       sourceSlot,
-      { kind: 'slot', slot: sourceSlot, listed, isRepeated, afterWord },
-      at(typed, context)
+      { kind: 'slot', slot: sourceSlot, listed: [], endsItem, afterWord },
+      writing(written, typed)
     );
+  const texts = async (typed: string, endsItem = true, written: string[] = []) =>
+    (await offer(typed, endsItem, written)).items.map(({ text }) => text);
 
-  it('is that it is one of them: a name typed in full comes with what follows it', async () => {
-    expect(await offer('logs')).toEqual({ items: [], afterWord });
+  it('is that it is one of them: it comes with what follows it, next to the longer names', async () => {
+    expect(await offer('logs')).toMatchObject({ afterWord });
+    expect(await texts('logs')).toEqual(['logs-prod']);
     expect((await offer('log')).afterWord).toBeUndefined();
+    expect(await texts('log')).toContain('logs');
   });
 
   it('is what it stands for where it is a group: that is offered in place of what follows', async () => {
@@ -174,15 +202,17 @@ describe('what a kind of entity can say of a name', () => {
     expect(following).toBeUndefined();
   });
 
-  it('leaves out the ones written before, and writes each as an item of a list where it is one', async () => {
-    const listed = (await offer('', true, ['logs'])).items.map(({ text }) => text);
+  it('leaves out the ones written anywhere in the command: each is listed once', async () => {
+    expect(await texts('', true, ['logs'])).toEqual(['logs-prod', 'metrics', 'nginx']);
+  });
 
-    expect(listed).toEqual(['metrics', 'nginx']);
-    expect((await offer('', false)).items.map(({ text }) => text)).toContain('logs ');
+  it('writes each as an item of a list where it ends one, and as a value where it does not', async () => {
+    expect(await texts('', true)).toContain('logs');
+    expect(await texts('', false)).toContain('logs ');
   });
 
   it('is what the editor proposes after one, at the end of the command', async () => {
-    const proposed = await offerAfterEntity('source', {
+    const proposed = await offerAfterEntity(sourceSlot, {
       ...at('', {
         ...context,
         editorExtensions: { recommendedQueries: [], recommendedFields: [] },
@@ -192,31 +222,52 @@ describe('what a kind of entity can say of a name', () => {
 
     // Without the columns of the query, the editor has no query of its own to recommend.
     expect(proposed).toEqual([]);
-    expect(await offerAfterEntity('policy', at(''))).toEqual([]);
+    expect(await offerAfterEntity(policySlot, at(''))).toEqual([]);
   });
 
-  it('is whether a list of them can go on: one is not written yet', async () => {
+  it('is whether a list of them can take another one: one is not written yet', async () => {
     const fieldSlot = slot('entity', { entity: 'metadataField' });
-    const written = (names: string[]) =>
-      ({
-        ...at(''),
-        references: {
-          valueOf: () => undefined,
-          writtenFor: () => names.map((expression) => ({ expression })),
-        },
-      }) as unknown as OfferContext;
     const all = (
       await offerSlot(fieldSlot, { kind: 'slot', slot: fieldSlot, listed: [] }, at(''))
     ).items.map(({ label }) => label);
 
-    expect(await hasMoreEntities(fieldSlot, written(['_id']))).toBe(true);
-    expect(await hasMoreEntities(fieldSlot, written(all))).toBe(false);
-    // The word being typed counts once it is taken as written.
-    expect(
-      await hasMoreEntities(fieldSlot, {
-        ...written(all.slice(1)),
-        wordTakenAsWritten: all[0],
-      })
-    ).toBe(false);
+    expect(await takesMoreEntities(fieldSlot, writing(['_id']))).toBe(true);
+    expect(await takesMoreEntities(fieldSlot, writing(all))).toBe(false);
+  });
+});
+
+describe('an entity that another command reads', () => {
+  const sourceSlot = slot('entity', { entity: 'source' });
+  const sources = [
+    { name: 'logs', hidden: false, type: 'Index' },
+    { name: 'tsdb', hidden: false, type: 'Timeseries' },
+  ];
+  const offered = async (isEmptyBesidesCursor: () => boolean) =>
+    (
+      await offerSlot(sourceSlot, { kind: 'slot', slot: sourceSlot, listed: [] }, {
+        ...at('', { ...mockContext, sources }),
+        references: { valueOf: () => undefined, writtenFor: () => [], isEmptyBesidesCursor },
+      } as unknown as OfferContext)
+    ).items;
+  const changesOf = (items: Awaited<ReturnType<typeof offered>>) =>
+    items.filter(({ command }) => JSON.stringify(command ?? '').includes('TS tsdb'));
+
+  it('changes the command to that one where it is all the command has', async () => {
+    expect(changesOf(await offered(() => true)).map(({ label }) => label)).toEqual(['tsdb']);
+  });
+
+  it('replaces the command from its start to the end of the name, once that is written', async () => {
+    const [{ command }] = changesOf(await offered(() => true));
+
+    // It is the first of the things that choosing the entity does.
+    const [{ commands }] = command?.arguments as Array<{ commands: string }>;
+
+    expect(JSON.parse(commands)[0].arguments).toEqual([
+      { replacementText: 'TS tsdb', replaceStart: '0', replaceEnd: String('tsdb'.length) },
+    ]);
+  });
+
+  it('is offered as any other where something else is written in the command', async () => {
+    expect(changesOf(await offered(() => false))).toEqual([]);
   });
 });

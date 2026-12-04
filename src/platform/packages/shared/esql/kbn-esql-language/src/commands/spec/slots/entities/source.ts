@@ -7,13 +7,16 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { ICommandContext, ISuggestionItem } from '../../../registry/types';
+import { SOURCES_TYPES } from '@kbn/esql-types';
+import { esqlCommandRegistry } from '../../../registry';
+import type { ICommandContext } from '../../../registry/types';
 import {
   buildDatasetsDefinitions,
   buildNamedSubqueriesDefinitions,
   buildSourcesDefinitions,
   buildViewsDefinitions,
   getSourceSuggestions,
+  removeSourceNameQuotes,
   sourceExists,
 } from '../../../definitions/utils/sources';
 import { getIndicesBrowserSuggestion } from '../../../definitions/utils/autocomplete/resource_browser_suggestions';
@@ -52,34 +55,51 @@ const namesOf = (context: ICommandContext | undefined): Set<string> => {
 const insideOf = (name: string, context: ICommandContext | undefined) =>
   visibleSources(context).sources.find((source) => source.name === name)?.dataStreams;
 
+/** The command that reads time series, as it is written. */
+const timeSeriesCommand = (): string | undefined =>
+  esqlCommandRegistry.getTimeseriesCommandNames()[0]?.toUpperCase();
+
 /**
  * What a query reads from: an index, a view, a dataset, or a query in brackets that was given
- * a name. Where it is the only one of its command, an index that is a time series comes with
- * the change of the command to the one that reads time series.
+ * a name. An index that holds time series is read by the command for time series.
  */
 export const source: EntityKindDefinition<'source'> = {
   list: async (env) => {
-    const { context, listed = [], isOnly, written } = env;
-    const { namedSubqueries, sources, views, datasets } = visibleSources(context);
+    const { namedSubqueries, sources, views, datasets } = visibleSources(env.context);
+    const indices = getSourceSuggestions(sources, []);
+    const timeSeries = new Set(
+      sources.filter(({ type }) => type === SOURCES_TYPES.TIMESERIES).map(({ name }) => name)
+    );
+    const command = timeSeriesCommand();
 
     return {
       entities: [
-        ...buildNamedSubqueriesDefinitions(namedSubqueries, listed),
-        ...getSourceSuggestions(sources, listed, isOnly ? written : undefined),
-        ...buildViewsDefinitions(views, listed),
-        ...buildDatasetsDefinitions(datasets, listed),
-      ].map((item): ISuggestionItem => ({ ...item, text: item.text.trim() })),
+        ...buildNamedSubqueriesDefinitions(namedSubqueries),
+        ...indices,
+        ...buildViewsDefinitions(views),
+        ...buildDatasetsDefinitions(datasets),
+      ],
       actions: await browseSources(env),
+      ...(command && {
+        readByOther: {
+          command,
+          names: indices
+            .filter(({ text }) => timeSeries.has(removeSourceNameQuotes(text)))
+            .map(({ label }) => label),
+        },
+      }),
     };
   },
-  exists: (name, { context }) => sourceExists(name, namesOf(context)),
-  inside: (name, { context }) => {
-    const dataStreams = insideOf(name, context);
+  names: {
+    exists: (name, { context }) => sourceExists(name, namesOf(context)),
+    inside: (name, { context }) => {
+      const dataStreams = insideOf(name, context);
 
-    return (
-      dataStreams &&
-      buildSourcesDefinitions(dataStreams.map((stream) => ({ ...stream, isIntegration: false })))
-    );
+      return (
+        dataStreams &&
+        buildSourcesDefinitions(dataStreams.map((stream) => ({ ...stream, isIntegration: false })))
+      );
+    },
   },
   // The queries the editor recommends to go on with, once the query has what it reads from.
   thenOffers: ({ context, callbacks }) =>

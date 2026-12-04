@@ -35,12 +35,13 @@ const textsAt = async (query: string) =>
       { kind: 'slot', slot: map, listed: [], start: query.indexOf('{') },
       at(query)
     )
-  ).map(({ text }) => text);
+  ).items.map(({ text }) => text);
 
 describe('what a map offers', () => {
   it('is its braces before it is opened, the cursor left between them', async () => {
     const expected = { kind: 'slot', slot: map, listed: [] } as const;
-    const [opening, ...others] = await offerMap(map, { ...expected, listed: [] }, at('WITH '));
+    const { items } = await offerMap(map, { ...expected, listed: [] }, at('WITH '));
+    const [opening, ...others] = items;
 
     expect(others).toEqual([]);
     expect(opening).toMatchObject({ label: '{ }', text: '{ $0 }', asSnippet: true });
@@ -73,7 +74,7 @@ describe('what a map offers', () => {
           { kind: 'slot', slot: typed, listed: [], start: query.indexOf('{') },
           at(query)
         )
-      ).map(({ text }) => text);
+      ).items.map(({ text }) => text);
 
     it('offers the values proposed for a number or a text, the text in quotes', async () => {
       expect(await typedAt('WITH { "lambda": ')).toEqual(['0.5']);
@@ -112,7 +113,7 @@ describe('what a map offers', () => {
             { kind: 'slot', slot: byFile, listed: [], start: query.lastIndexOf('WITH {') + 5 },
             at(query)
           )
-        ).map(({ text }) => text);
+        ).items.map(({ text }) => text);
 
       it('reads that key in its own map, not in one written before it', async () => {
         expect(await listedAt('X WITH { "file": "b1" } | X WITH { "properties": [ ')).toEqual([
@@ -136,19 +137,25 @@ describe('what a map offers', () => {
     const rrf = { rank_constant: { type: 'number', suggestedValues: ['60'] } } as const;
     const linear = { normalizer: { type: 'string' } } as const;
     const options = slot('map', {
-      parameters: rrf,
-      parametersBy: { slot: method, values: { rrf, linear } },
+      parametersBy: { slot: method, values: { rrf, linear }, whenNotWritten: 'rrf' },
     });
     const keysFor = async (written: string | undefined) =>
       (
         await offerMap(
           options,
           { kind: 'slot', slot: options, listed: [], start: 5 },
-          { ...at('WITH { '), references: { valueOf: () => written, writtenFor: () => [] } }
+          {
+            ...at('WITH { '),
+            references: {
+              valueOf: () => written,
+              writtenFor: () => [],
+              isEmptyBesidesCursor: () => true,
+            },
+          }
         )
-      ).map(({ text }) => text);
+      ).items.map(({ text }) => text);
 
-    it('has its own keys while no value is written', async () => {
+    it('has the keys of the name that holds while none is written', async () => {
       expect(await keysFor(undefined)).toEqual(['"rank_constant": ']);
     });
 

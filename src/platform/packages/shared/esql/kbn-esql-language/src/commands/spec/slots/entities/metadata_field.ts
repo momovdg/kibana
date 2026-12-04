@@ -13,11 +13,11 @@ import type { EntityKindDefinition } from './types';
 
 /** A field that says something of a document, not of its content, as `_id` or `_index`. */
 export const metadataField: EntityKindDefinition<'metadataField'> = {
-  list: ({ callbacks, listed = [] }) => ({
-    entities: buildFieldsDefinitions(
-      getAvailableMetadataFields(callbacks?.isServerless).filter((name) => !listed.includes(name))
-    ),
+  list: ({ callbacks }) => ({
+    entities: buildFieldsDefinitions(getAvailableMetadataFields(callbacks?.isServerless)),
   }),
-  exists: (name, { callbacks }) =>
-    getAvailableMetadataFields(callbacks?.isServerless).includes(name),
+  names: {
+    exists: (name, { callbacks }) =>
+      getAvailableMetadataFields(callbacks?.isServerless).includes(name),
+  },
 };

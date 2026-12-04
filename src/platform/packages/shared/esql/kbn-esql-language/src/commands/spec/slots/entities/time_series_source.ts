@@ -20,18 +20,16 @@ const namesOf = (context: ICommandContext | undefined): string[] =>
 
 /** An index that holds time series: by its name, or by one of its other names. */
 export const timeSeriesSource: EntityKindDefinition<'timeSeriesSource'> = {
-  list: async (env) => {
-    const { context, listed = [] } = env;
-
-    return {
-      entities: specialIndicesToSuggestions(context?.timeSeriesSources ?? [])
-        .filter(({ label }) => !listed.includes(label))
-        // Each is listed by its name: how it is spaced is not said here.
-        .map((item) => ({ ...item, text: item.label, asSnippet: false })),
-      actions: await browseSources(env),
-    };
-  },
-  exists: (name, { context }) => namesOf(context).includes(name),
+  list: async (env) => ({
+    // Each is listed by its name: what comes after a name is not said here.
+    entities: specialIndicesToSuggestions(env.context?.timeSeriesSources ?? []).map((item) => ({
+      ...item,
+      text: item.label,
+      asSnippet: false,
+    })),
+    actions: await browseSources(env),
+  }),
+  names: { exists: (name, { context }) => namesOf(context).includes(name) },
   thenOffers: ({ context }) =>
     getRecommendedQueriesSuggestions(context?.editorExtensions ?? NO_EXTENSIONS),
 };

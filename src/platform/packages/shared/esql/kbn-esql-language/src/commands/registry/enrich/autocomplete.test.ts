@@ -121,32 +121,32 @@ describe('ENRICH Autocomplete', () => {
     it('suggests fields for new WITH clauses', async () => {
       await enrichExpectSuggestions(`from a | enrich policy on field with /`, [
         ' = ',
-        ...withSpace(getPolicyFields('policy')),
+        ...getPolicyFields('policy'),
       ]);
       for (const mode of ['any', 'coordinator', 'remote']) {
         await enrichExpectSuggestions(`from a | enrich _${mode}:policy on field with /`, [
           ' = ',
-          ...withSpace(getPolicyFields('policy')),
+          ...getPolicyFields('policy'),
         ]);
       }
       await enrichExpectSuggestions(`from a | enrich policy on field with fi/`, [
         ' = ',
-        ...withSpace(getPolicyFields('policy')),
+        ...getPolicyFields('policy'),
       ]);
       await enrichExpectSuggestions(`from a | enrich policy on b with col0 = otherField, /`, [
         ' = ',
-        ...withSpace(getPolicyFields('policy')),
+        ...getPolicyFields('policy'),
       ]);
       await enrichExpectSuggestions(`from a | enrich policy on b with col0 = otherField, fi/`, [
         ' = ',
-        ...withSpace(getPolicyFields('policy')),
+        ...getPolicyFields('policy'),
       ]);
     });
 
     test('suggests fields right after a comma, with a space before them', async () => {
       await enrichExpectSuggestions(
         `from a | enrich policy on b with col0 = otherField,`,
-        withSpaceBefore([' = ', ...withSpace(getPolicyFields('policy'))])
+        withSpaceBefore([' = ', ...getPolicyFields('policy')])
       );
     });
 
@@ -167,14 +167,14 @@ describe('ENRICH Autocomplete', () => {
 
     test('suggests enrich fields after open assignment', async () => {
       await enrichExpectSuggestions(`from a | enrich policy on b with col0 = /`, [
-        ...withSpace(getPolicyFields('policy')),
+        ...getPolicyFields('policy'),
       ]);
       await enrichExpectSuggestions(`from a | enrich policy on b with col0 = fi/`, [
-        ...withSpace(getPolicyFields('policy')),
+        ...getPolicyFields('policy'),
       ]);
       await enrichExpectSuggestions(
         `from a | enrich policy on b with col0 = otherField, col1 =  /`,
-        [...withSpace(getPolicyFields('policy'))]
+        [...getPolicyFields('policy')]
       );
     });
 

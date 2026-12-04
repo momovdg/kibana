@@ -23,7 +23,7 @@ const textsOf = (
   followedBy: ',' | '=' | undefined,
   at: OfferContext
 ) =>
-  offerNewName(slotNode, { kind: 'slot', slot: slotNode, listed: [], followedBy }, at).map(
+  offerNewName(slotNode, { kind: 'slot', slot: slotNode, listed: [], followedBy }, at).items.map(
     ({ text }) => text
   );
 
@@ -50,7 +50,7 @@ describe('a name for something new', () => {
       named,
       { kind: 'slot', slot: named, listed: [], followedBy: '=' },
       context
-    );
+    ).items;
 
     expect(item).toMatchObject({ text: '${1:user_agent} = ', asSnippet: true });
   });
@@ -77,13 +77,13 @@ describe('a name for something new', () => {
     const [known] = [...(mockContext.policies?.values() ?? [])];
 
     it('is made up so as to differ from the fields of that entity', () => {
-      expect(offerNewName(name, expected, at(known.name))).toHaveLength(1);
+      expect(offerNewName(name, expected, at(known.name)).items).toHaveLength(1);
       expect(getSuggestedUserDefinedColumnName).toHaveBeenCalledWith(known.enrichFields);
     });
 
     it('is not proposed while the entity is not a known one', () => {
-      expect(offerNewName(name, expected, at('unknown'))).toEqual([]);
-      expect(offerNewName(name, expected, at())).toEqual([]);
+      expect(offerNewName(name, expected, at('unknown')).items).toEqual([]);
+      expect(offerNewName(name, expected, at()).items).toEqual([]);
     });
   });
 });

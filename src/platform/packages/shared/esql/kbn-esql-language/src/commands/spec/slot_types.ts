@@ -107,7 +107,7 @@ export interface ConstantSlot {
    * written: for a name listed, its values; for any other, none.
    */
   valuesBy?: {
-    slot: EntitySlot | ConstantSlot;
+    slot: EntitySlot;
     values: Readonly<Record<Lowercase<string>, NamedValues>>;
   };
   /** Values the editor proposes, where any value of the kind is valid. */
@@ -276,36 +276,42 @@ export type MapParameters = Readonly<Record<string, MapParameter>>;
  * A slot that takes a map: keys with their values between braces, as `{ "key": "value" }`.
  * Each key is written once, in any order.
  */
-export interface MapSlot {
+export type MapSlot = {
   kind: 'slot';
   role: 'map';
-  /** The keys the map can have. */
-  parameters: MapParameters;
-  /**
-   * The keys differ by the value written for a slot, wherever it is written: for a value
-   * listed, its keys take the place of `parameters`, which are those the map has while no
-   * value is written. For a value that is not listed the map has no key the editor knows.
-   */
-  parametersBy?: {
-    slot: ConstantSlot | EntitySlot;
-    values: Readonly<Record<Lowercase<string>, MapParameters>>;
-  };
-}
+} & (
+  | {
+      /** The keys the map can have. */
+      parameters: MapParameters;
+      parametersBy?: undefined;
+    }
+  | {
+      parameters?: undefined;
+      /**
+       * The keys depend on what is written for a slot, wherever it is written: for a name
+       * listed, its keys; for any other, none the editor knows. While nothing is written for
+       * that slot, the keys of the name that holds then, where one does.
+       */
+      parametersBy: {
+        slot: ConstantSlot | EntitySlot;
+        values: Readonly<Record<Lowercase<string>, MapParameters>>;
+        whenNotWritten?: Lowercase<string>;
+      };
+    }
+);
 
 /**
- * A place in a command where the user writes something. What a slot takes is its role, and
- * each role has its own options: what the language says about it, and the closed list of what
- * the editor adds there. A new option is a change here, not a condition in the code that
- * reads specs.
- */
-/**
- * A slot that takes a query between brackets, as `(FROM index | WHERE …)`. What is written
- * inside it is a query of its own.
+ * A slot that takes a query between brackets. What is written inside it is a query of its
+ * own.
  */
 export interface SubquerySlot {
   kind: 'slot';
   role: 'subquery';
-  /** The commands such a query can start with that are still in technical preview. */
+  /**
+   * The commands such a query can start with that are still in technical preview.
+   * esql-js: `SOURCE_COMMANDS` lists the commands a query can start with, not which are in
+   * preview. To take up with what a command says of itself, once every command is on a spec.
+   */
   preview?: readonly string[];
   /**
    * The query stands where an entity of a kind does, as a source: what the editor proposes
@@ -314,6 +320,12 @@ export interface SubquerySlot {
   standsFor?: EntityKind;
 }
 
+/**
+ * A place in a command where the user writes something. What a slot takes is its role, and
+ * each role has its own options: what the language says about it, and the closed list of what
+ * the editor adds there. A new option is a change here, not a condition in the code that
+ * reads specs.
+ */
 export type SlotNode =
   | ColumnSlot
   | SubquerySlot

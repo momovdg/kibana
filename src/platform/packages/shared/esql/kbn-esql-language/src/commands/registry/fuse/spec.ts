@@ -68,8 +68,11 @@ const configuration = anyOrder(
   optional(
     keyword('WITH'),
     slot('map', {
-      parameters: rrfOptions,
-      parametersBy: { slot: method, values: { rrf: rrfOptions, linear: linearOptions } },
+      parametersBy: {
+        slot: method,
+        values: { rrf: rrfOptions, linear: linearOptions },
+        whenNotWritten: 'rrf',
+      },
     })
   )
 );

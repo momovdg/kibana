@@ -9,7 +9,7 @@
 
 import type { ICommandMethods } from '../registry/registry';
 import type { ICommandContext } from '../registry/types';
-import { readCursor } from './cursor';
+import { readCursor, type Cursor } from './cursor';
 import { fitsSlot } from './fit';
 import { matchSpec } from './match';
 import { offerAll } from './offer';
@@ -20,15 +20,27 @@ import type { CommandSpec } from './types';
  * The autocomplete of a command, from the spec of its syntax: read what is written up to the
  * cursor, find what the spec allows there, and offer it.
  */
-export const createSpecAutocomplete =
-  (spec: CommandSpec): ICommandMethods<ICommandContext>['autocomplete'] =>
-  async (query, command, callbacks, context, cursorPosition = query.length) => {
+export function createSpecAutocomplete(
+  spec: CommandSpec
+): ICommandMethods<ICommandContext>['autocomplete'] {
+  return async (query, command, callbacks, context, cursorPosition = query.length) => {
     const cursor = readCursor(query.substring(0, cursorPosition), command);
     const { tokens, word, hasUnreadText } = cursor;
-    const references = createReferences({ spec, query, command, cursorPosition, cursor });
+    const readReferences = (at: Pick<Cursor, 'tokens' | 'open'>) =>
+      createReferences({ spec, query, command, cursorPosition, cursor: at });
+    const references = readReferences(cursor);
     const fits = fitsSlot({ context, references });
     const expected = matchSpec(spec, tokens, { word, hasUnreadText, fits });
-    const offerContext = { query, command, callbacks, context, cursorPosition, cursor, references };
 
-    return offerAll(expected, offerContext);
+    return offerAll(expected, {
+      query,
+      command,
+      callbacks,
+      context,
+      cursorPosition,
+      cursor,
+      references,
+      readReferences,
+    });
   };
+}

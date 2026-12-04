@@ -8,7 +8,7 @@
  */
 
 import { Location } from '../registry/types';
-import type { ColumnSlot, EntitySlot, ExpressionSlot } from './slot_types';
+import type { ColumnSlot, EntitySlot, ExpressionSlot, MapParameters } from './slot_types';
 import type { named } from './types';
 import {
   slot,
@@ -96,7 +96,7 @@ describe('the vocabulary of a spec', () => {
   });
 
   it('takes for a key of a map only what a value of its type can have', () => {
-    type Parameters = OptionsArgument<'map'>[0]['parameters'][string];
+    type Parameters = MapParameters[string];
     const aListWithItsValues: Accepts<Parameters, { type: 'list'; values: ['a'] }> = true;
     const aListWithoutValues: Accepts<Parameters, { type: 'list' }> = false;
     const valuesOfTheWrongKind: Accepts<Parameters, { type: 'list'; values: number[] }> = false;
@@ -115,6 +115,21 @@ describe('the vocabulary of a spec', () => {
     const isOne: Accepts<SlotNode, typeof known> = true;
 
     expect([isASlot, isOne]).toEqual([false, true]);
+  });
+
+  it('gives a map its keys one way: listed, or by what is written for a slot', () => {
+    const method = slot('constant', { words: { rrf: '' } });
+    const byMethod = { slot: method, values: { rrf: {} } };
+    const listed = slot('map', { parameters: {} });
+    const bySlot = slot('map', { parametersBy: byMethod });
+    type Options = OptionsArgument<'map'>[0];
+    const none: Accepts<OptionsArgument<'map'>, []> = false;
+    const neither: Accepts<Options, {}> = false;
+    const both: Accepts<Options, { parameters: {}; parametersBy: typeof byMethod }> = false;
+    const isOne: Accepts<SlotNode, typeof listed> = true;
+    const isOneToo: Accepts<SlotNode, typeof bySlot> = true;
+
+    expect([none, neither, both, isOne, isOneToo]).toEqual([false, false, false, true, true]);
   });
 
   it('starts a part that may be left out with a keyword', () => {

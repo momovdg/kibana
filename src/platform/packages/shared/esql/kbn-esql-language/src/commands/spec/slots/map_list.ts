@@ -29,6 +29,10 @@ export const readOpenList = (textBefore: string): OpenList | undefined => {
     : { key, written: [...inside.matchAll(QUOTED)].map(([, text]) => text) };
 };
 
+// esql-js: `Parser.parseMap` and `isMap` read a map that is whole. They are no use here while
+// the parser throws on a map that is not finished, and leaves it out of the tree: the cursor
+// is in one. To take up again if the parser comes to recover such a map.
+
 /**
  * The text of a map of the query, from the brace that opens it to the one that closes it, or
  * to the end of its command where it is not closed. A brace or a pipe inside a text is none.
@@ -36,11 +40,16 @@ export const readOpenList = (textBefore: string): OpenList | undefined => {
 export const readMapText = (query: string, start: number): string => {
   let depth = 0;
   let isInText = false;
+  // Where the command ends, where the map is not closed: at a pipe that is in no text.
+  let endOfCommand = query.length;
 
   for (let offset = start; offset < query.length; offset++) {
     const character = query[offset];
 
-    if (character === '"' && query[offset - 1] !== '\\') {
+    if (character === '\\') {
+      // What follows a backslash is written as it is: a quote there closes no text.
+      offset++;
+    } else if (character === '"') {
       isInText = !isInText;
     } else if (!isInText && character === '|') {
       return query.slice(start, offset);
@@ -48,10 +57,13 @@ export const readMapText = (query: string, start: number): string => {
       depth++;
     } else if (!isInText && character === '}' && --depth === 0) {
       return query.slice(start, offset + 1);
+    } else if (character === '|' && endOfCommand === query.length) {
+      // A text that is never closed does not hold the commands after it.
+      endOfCommand = offset;
     }
   }
 
-  return query.slice(start);
+  return query.slice(start, isInText ? endOfCommand : query.length);
 };
 
 /** The text written for a key of a map, where one is. */
@@ -66,7 +78,7 @@ const everyValue = ({ matching }: ValuesByKey): string[] =>
  * value matches; of the pattern that holds while it is not written; and every value there is
  * where its value matches none.
  */
-export const valuesBy = (values: ValuesByKey, mapText: string): readonly string[] => {
+export const valuesByKey = (values: ValuesByKey, mapText: string): readonly string[] => {
   const hasKey = new RegExp(`"${values.key}"\\s*:`).test(mapText);
   const written = hasKey ? textOf(values.key, mapText)?.toLowerCase() : undefined;
   const pattern = hasKey

@@ -7,23 +7,8 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { Parser } from '@elastic/esql';
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import { isVisibleToken, readEsqlLexer } from '../../language/shared/lexer_scope';
-
-/** A token of a command, as the matcher needs it. */
-export interface SpecToken {
-  text: string;
-  start: number;
-  end: number;
-  /** False where the grammar reads it as something that is no part of a name. */
-  isName?: boolean;
-  /**
-   * It stands for what is at the cursor, where what comes after the cursor is read too: what
-   * is being written there ends at it, and it closes the brackets that are left open there.
-   */
-  isHole?: boolean;
-}
+import { depthOf, lex, ofCommand, wordsOfName, type SpecToken } from './tokens';
 
 /**
  * Where the cursor is, by what is right before it. At the start of something: after a space,
@@ -50,58 +35,28 @@ export interface Cursor {
 }
 
 // Everything from the last space, comma, `=`, bracket or cast (`::`) to the cursor. A colon
-// right after a letter is a part of a word, as in `_any:policy`; one after a quote is not, as
+// right after a letter is a part of a word, as in `prefix:name`; one after a quote is not, as
 // in `"key":`.
 const WORD = /(?:[^\s,=:()[\]{}]|(?<=\w):(?!:))+$/;
-
-// The tokens the grammar reads as a name or a part of one, in any of its modes.
-const NAME_TOKENS = new Set([
-  'UNQUOTED_IDENTIFIER',
-  'QUOTED_IDENTIFIER',
-  'ID_PATTERN',
-  'UNQUOTED_SOURCE',
-  'DOT',
-]);
 
 // What can still go on: a word, and what takes the next thing right against it, as an opening
 // bracket or brace, the `::` of a cast and the dot of a name.
 const GOES_ON = /[\w`(\[{.:?]$/;
 
-const { symbolicNames } = Parser.create('').lexer;
-
-const DEPTH: Record<string, number> = { '(': 1, '[': 1, '{': 1, ')': -1, ']': -1, '}': -1 };
-
-/** How a token changes the number of open brackets. */
-export const depthOf = ({ text }: SpecToken): number => DEPTH[text] ?? 0;
-
 /** Whether a token that ends at the cursor is written whole. None ends there after a space. */
 export const isWrittenWhole = (touching: string | undefined): boolean =>
   touching !== undefined && !GOES_ON.test(touching);
 
-/** The tokens of a text, with where the lexer could not read it. */
-export const lex = (text: string) => {
-  const { tokens, unreadOffsets } = readEsqlLexer(text);
+/** Where the name that some tokens end with starts: its parts are written against each other. */
+const startOfName = (tokens: SpecToken[]): number => {
+  let first = tokens.length - 1;
 
-  return {
-    unreadOffsets,
-    tokens: tokens
-      .filter(isVisibleToken)
-      .map(({ text: tokenText, start, stop, type }): SpecToken => ({
-        text: tokenText,
-        start,
-        end: stop + 1,
-        isName: NAME_TOKENS.has(symbolicNames[type] ?? ''),
-      })),
-  };
+  while (first > 0 && tokens[first - 1].isName && tokens[first - 1].end === tokens[first].start) {
+    first--;
+  }
+
+  return tokens[first].start;
 };
-
-/** How many words the name of a command is written in: its type where it has one, and its name. */
-const wordsOfName = (command: ESQLAstAllCommands): number =>
-  command.name.split(' ').length + ('commandType' in command && command.commandType ? 1 : 0);
-
-/** Of the tokens of a text, those of a command after its name. */
-export const ofCommand = (tokens: SpecToken[], command: ESQLAstAllCommands) =>
-  tokens.filter(({ start }) => start >= command.location.min).slice(wordsOfName(command));
 
 /** Where the name of a command ends in a text. */
 const endOfName = (tokens: SpecToken[], command: ESQLAstAllCommands): number => {
@@ -137,10 +92,10 @@ export const readCursor = (innerText: string, command: ESQLAstAllCommands): Curs
   const isAfterWritten = isAfterName || (!touching?.isName && isWrittenWhole(touching?.text));
   // The word is read from the text: the lexer gives no token for a character it does not know.
   const [typed = ''] = isAfterWritten ? [] : (innerText.match(WORD) ?? []);
-  // A name in quotes is one word, whatever is written in it.
+  // A name is one word, whatever is written in it: its parts in quotes and its dots too.
   const wordStart = Math.min(
     innerText.length - typed.length,
-    !isAfterWritten && touching?.isName ? touching.start : innerText.length
+    !isAfterWritten && touching?.isName ? startOfName(all) : innerText.length
   );
   const word = innerText.slice(wordStart);
   const position = isAfterWritten ? 'after_written' : word ? 'in_word' : 'at_start';

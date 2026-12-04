@@ -51,6 +51,8 @@ const at = (marked: string): OfferContext => {
     cursorPosition,
     cursor,
     references: createReferences({ spec, query, command, cursorPosition, cursor }),
+    readReferences: (moved: Pick<typeof cursor, 'tokens' | 'open'>) =>
+      createReferences({ spec, query, command, cursorPosition, cursor: moved }),
   };
 };
 

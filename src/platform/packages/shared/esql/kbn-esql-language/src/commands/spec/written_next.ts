@@ -17,11 +17,14 @@ import type { OfferContext } from './offer';
 import type { Expected } from './reading';
 import type { SymbolText } from './types';
 
-/** A symbol of a spec, as the editor offers it: each one has its item. */
-export const symbolItem = (text: SymbolText): ISuggestionItem => {
+/**
+ * A symbol of a spec, as the editor offers it: each one has its item. An `=` says that it
+ * defines a column only where it does.
+ */
+export const symbolItem = (text: SymbolText, namesColumn = false): ISuggestionItem => {
   switch (text) {
     case '=':
-      return assignCompletionItem;
+      return namesColumn ? assignCompletionItem : { ...assignCompletionItem, detail: '' };
     case ',':
       return commaCompleteItem;
     // The next statement starts on the line below.
@@ -30,11 +33,29 @@ export const symbolItem = (text: SymbolText): ISuggestionItem => {
   }
 };
 
-/** Whether a symbol is the next thing written after the cursor. */
+// What is left of a word that the cursor is in.
+const REST_OF_WORD = /^[^\s,=:;()[\]{}|]*/;
+
+/** What is left, after the cursor, of the word the cursor is in. */
+export const restOfWord = ({
+  query,
+  cursorPosition,
+}: Pick<OfferContext, 'query' | 'cursorPosition'>): string =>
+  REST_OF_WORD.exec(query.slice(cursorPosition))?.[0] ?? '';
+
+/**
+ * Whether something is the next thing written after the cursor: after what is left of the
+ * word the cursor is in, and any space.
+ */
 export const isWrittenNext = (
-  symbol: SymbolText | undefined,
-  { query, cursorPosition }: OfferContext
-) => symbol !== undefined && query.slice(cursorPosition).trimStart().startsWith(symbol);
+  text: string | undefined,
+  { query, cursorPosition }: Pick<OfferContext, 'query' | 'cursorPosition'>
+) =>
+  text !== undefined &&
+  query
+    .slice(cursorPosition + restOfWord({ query, cursorPosition }).length)
+    .trimStart()
+    .startsWith(text);
 
 /** The symbol after what is expected, where it is written right after the cursor already. */
 export const symbolWrittenAfter = (

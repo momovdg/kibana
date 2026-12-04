@@ -15,7 +15,7 @@ import {
 } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import { format, withSymbol } from '../format';
-import type { OfferContext } from '../offer';
+import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { NewNameSlot } from '../types';
 import { fieldsOfWritten } from './entity';
@@ -58,14 +58,14 @@ export const offerNewName = (
   { suggestedName }: NewNameSlot,
   expected: ExpectedSlot,
   context: OfferContext
-): ISuggestionItem[] => {
+): SlotOffer => {
   const { followedBy } = expected;
 
   // There is nothing to name while the entity whose fields would be named is not known.
   const namesNothing = entityNamed(expected) !== undefined && !fieldsNamed(expected, context);
 
   if ((!suggestedName && followedBy !== '=') || namesNothing) {
-    return [];
+    return { items: [] };
   }
 
   const [item] = suggestedName
@@ -77,5 +77,5 @@ export const offerNewName = (
       ? { ...item, text: `\${1:${suggestedName}}`, asSnippet: true }
       : item;
 
-  return [withSymbol(format(proposed, 'value', context.cursor.position), followedBy)];
+  return { items: [withSymbol(format(proposed, 'value', context.cursor.position), followedBy)] };
 };

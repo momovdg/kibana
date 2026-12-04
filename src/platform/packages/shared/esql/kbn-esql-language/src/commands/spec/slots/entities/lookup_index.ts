@@ -13,6 +13,7 @@ import type { ESQLFieldWithMetadata, IndexAutocompleteItem } from '@kbn/esql-typ
 import { SuggestionCategory } from '../../../../language/autocomplete/utils/sorting/types';
 import { COORDINATOR_LOOKUP_JOIN_PREFIX } from '../../../definitions/constants';
 import { getLookupIndexCreateSuggestion } from '../../../definitions/utils/autocomplete/helpers';
+import { getQueryThatReads } from '../../../definitions/utils/sources';
 import type { ISuggestionItem } from '../../../registry/types';
 import type { EntityEnv, EntityKindDefinition } from './types';
 
@@ -45,21 +46,22 @@ const buildCreateIndex = async ({ context, callbacks, typed = '' }: EntityEnv) =
 
 /** An index to look rows up in: its columns are read next to those of the query. */
 export const lookupIndex: EntityKindDefinition<'lookupIndex'> = {
-  list: async (env) => {
-    const { context, typed = '' } = env;
-    const indices = buildIndices(context?.joinSources ?? []);
-    // Once the name of one is typed in full, the others are no longer offered in its place.
-    const isOneOfThem = indices.some(
-      ({ label }) => typed !== '' && label.toLocaleLowerCase() === typed.toLocaleLowerCase()
-    );
-
-    return { entities: isOneOfThem ? [] : indices, actions: await buildCreateIndex(env) };
+  list: async (env) => ({
+    entities: buildIndices(env.context?.joinSources ?? []),
+    actions: await buildCreateIndex(env),
+  }),
+  names: {
+    exists: (name, { context }) =>
+      buildIndices(context?.joinSources ?? []).some(
+        ({ label }) => label.toLocaleLowerCase() === name.toLocaleLowerCase()
+      ),
   },
   // The index of the coordinating cluster is asked for with a prefix that is no part of its name.
   qualifiers: { names: [COORDINATOR_LOOKUP_JOIN_PREFIX] },
   // What the editor gives for a query on an index is its fields.
   columnsOf: async (name, { callbacks }) =>
-    ((await callbacks?.getColumnsForQuery?.(`FROM ${name}`)) ?? []) as ESQLFieldWithMetadata[],
+    ((await callbacks?.getColumnsForQuery?.(getQueryThatReads(name))) ??
+      []) as ESQLFieldWithMetadata[],
   shared: () => ({
     note: i18n.translate('esqlLanguage.esql.autocomplete.join.commonFieldNote', {
       defaultMessage: '(common field)',

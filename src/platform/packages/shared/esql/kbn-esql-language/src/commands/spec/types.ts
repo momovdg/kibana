@@ -131,7 +131,11 @@ export type SpecNode =
 /** The syntax of a command after its name. */
 export type CommandSpec = readonly SpecNode[];
 
-type OptionsOf<Role extends SlotRole> = Omit<SlotOf<Role>, 'kind' | 'role' | 'list'>;
+// The options of each form of a slot, where a role has more than one: a form keeps what it
+// asks for.
+type OptionsOfEach<Slot> = Slot extends unknown ? Omit<Slot, 'kind' | 'role' | 'list'> : never;
+
+type OptionsOf<Role extends SlotRole> = OptionsOfEach<SlotOf<Role>>;
 
 // A role that has no options takes none: anything passed for it is a mistake. A role with an
 // option that has to be given takes its options always.
