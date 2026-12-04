@@ -234,6 +234,16 @@ describe('what a kind of entity can say of a name', () => {
     expect(await takesMoreEntities(fieldSlot, writing(['_id']))).toBe(true);
     expect(await takesMoreEntities(fieldSlot, writing(all))).toBe(false);
   });
+
+  it('takes no other after a list written as one text: its commas are in the quotes', async () => {
+    const inText = slot('entity', { entity: 'metadataField', inOneText: true });
+
+    expect(await takesMoreEntities(inText, writing(['_id']))).toBe(true);
+    expect(await takesMoreEntities(inText, writing(['"_id"']))).toBe(false);
+    expect(
+      await takesMoreEntities(slot('entity', { entity: 'metadataField' }), writing(['"_id"']))
+    ).toBe(true);
+  });
 });
 
 describe('an entity that another command reads', () => {
@@ -269,5 +279,50 @@ describe('an entity that another command reads', () => {
 
   it('is offered as any other where something else is written in the command', async () => {
     expect(changesOf(await offered(() => false))).toEqual([]);
+  });
+});
+
+describe('a list of entities written as one text in quotes', () => {
+  const inText = slot('entity', { entity: 'policy', inOneText: true });
+  const names = [...(mockContext.policies?.keys() ?? [])];
+  const written = (text: string, entity = inText) => {
+    const query = `index = ${text}`;
+    const context = {
+      ...at(''),
+      query,
+      cursorPosition: query.length,
+      cursor: { tokens: [{ text: '=', start: 6, end: 7 }], position: 'at_start' },
+    } as unknown as OfferContext;
+
+    return offerSlot(entity, { kind: 'slot', slot: entity, listed: [] }, context);
+  };
+
+  it('are offered inside the quote while it is open, each as its name alone', async () => {
+    const { items, afterWord } = await written('"');
+
+    expect(items.map(({ text }) => text)).toEqual(names);
+    expect(afterWord).toBeUndefined();
+  });
+
+  it('take the place of what is typed of the item the cursor is in', async () => {
+    const [first] = (await written('"po')).items;
+
+    expect(first.replacementRangeStrategy).toMatchObject({
+      scopeText: 'po',
+      startOffset: 'index = "'.length,
+    });
+  });
+
+  it('leave out the ones the text lists already', async () => {
+    const [listed, ...others] = names;
+
+    expect((await written(`"${listed}, `)).items.map(({ text }) => text)).toEqual(others);
+  });
+
+  it('are offered as anywhere else where no quote is open, or the slot does not say so', async () => {
+    expect((await written('')).items.every(({ text }) => text.endsWith(' '))).toBe(true);
+    expect((await written('"', policySlot)).items.every(({ text }) => text.endsWith(' '))).toBe(
+      true
+    );
   });
 });

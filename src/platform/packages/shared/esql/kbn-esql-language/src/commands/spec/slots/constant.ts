@@ -11,10 +11,11 @@ import { ControlTriggerSource, type ESQLVariableType } from '@kbn/esql-types';
 import { ReplacementRangeStrategyKind } from '../../../language/autocomplete/utils/prefix_range';
 import { getControlSuggestionIfSupported } from '../../definitions/utils/autocomplete/helpers';
 import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
-import { buildConstantsDefinitions } from '../../definitions/utils/literals';
+import { buildConstantsDefinitions, getDateLiterals } from '../../definitions/utils/literals';
 import { buildAddValuePlaceholder } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
-import { format, withSymbol } from '../format';
+import type { CursorPosition } from '../cursor';
+import { afterWritten, format, withSymbol } from '../format';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { NamedValues } from '../slot_types';
@@ -32,8 +33,9 @@ const offerControls = (type: ESQLVariableType, { context }: OfferContext): ISugg
     context?.variables
   );
 
-// A number, or one of the words that are values: written whole, it can be all of a value.
-const WHOLE_LITERAL = /^(-?\d+(\.\d+)?|true|false|null)$/i;
+// A number, with its unit where it has one, or one of the words that are values: written
+// whole, it can be all of a value.
+const WHOLE_LITERAL = /^(-?\d+(\.\d+)?[a-z]*|true|false|null)$/i;
 
 const QUOTE = '"';
 
@@ -45,6 +47,25 @@ const buildValue = (value: string, detail: string, isText: boolean): ISuggestion
   detail,
   category: isText ? SuggestionCategory.CONSTANT_VALUE : SuggestionCategory.VALUE,
 });
+
+/** A value to type over, shown as one of its kind: in quotes where it is a text. */
+const buildValueToFill = (
+  { value, label, detail, quoted }: NonNullable<ConstantSlot['valueToFill']>,
+  position: CursorPosition
+): ISuggestionItem => {
+  const snippet = `$\{0:${value}}`;
+
+  return {
+    ...buildAddValuePlaceholder('value'),
+    label,
+    detail,
+    text: afterWritten(quoted ? `${QUOTE}${snippet}${QUOTE}` : snippet, 'filled', position),
+  };
+};
+
+/** The ways the editor has to give a point in time: one that inserts nothing opens a picker. */
+const offerPointsInTime = (position: CursorPosition): ISuggestionItem[] =>
+  getDateLiterals().map((item) => (item.text ? format(item, 'value', position) : item));
 
 /** The values that depend on what is written for another slot: those of the name written. */
 const namedValuesOf = (
@@ -106,7 +127,7 @@ export const offerConstants = (
   context: OfferContext
 ): SlotOffer => {
   const { suggestedValues = [], detail = '', placeholders = [], control, textToFill } = slot;
-  const { list, words = {} } = slot;
+  const { list, words = {}, valueToFill, pointInTime } = slot;
   const { word, position } = context.cursor;
   const values = (listed.length && list?.suggestedNextValues) || suggestedValues;
   const named = namedValuesOf(slot, context);
@@ -125,6 +146,7 @@ export const offerConstants = (
     ...buildConstantsDefinitions([...values], detail).map((item) =>
       format(item, endsItem ? 'listed' : 'value', position)
     ),
+    ...(pointInTime ? offerPointsInTime(position) : []),
   ];
   const isWhole = word !== undefined && isWholeValue(word.text, proposed);
   const { items, afterWord: following } = offerAround(
@@ -140,6 +162,7 @@ export const offerConstants = (
       ...placeholders.map((placeholder) => buildAddValuePlaceholder(placeholder)),
       ...(control ? offerControls(control, context) : []),
       ...(textToFill ? [buildTextToFill(textToFill, position)] : []),
+      ...(valueToFill ? [buildValueToFill(valueToFill, position)] : []),
     ],
     afterWord: following,
   };

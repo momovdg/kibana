@@ -33,6 +33,9 @@ const SHARED_FOLDERS = ['options'];
 // The keywords of the language a spec can have: some are also the name of a command.
 const KEYWORD_LIST = /export type Keyword =[^;]*;/;
 
+// The languages a query can be written in inside a command: one is also the name of a command.
+const LANGUAGE_LIST = /export type QueryLanguage =[^;]*;/;
+
 /**
  * The code that reads specs serves every command and knows none: what is particular to a
  * command is in that command's spec.
@@ -78,9 +81,15 @@ describe('the spec engine', () => {
     );
   });
 
+  it('lists the languages of a query in one place, where one can be spelt as a command is', () => {
+    expect(
+      files.filter(({ source }) => LANGUAGE_LIST.test(source)).map(({ name }) => name)
+    ).toEqual(['slot_types.ts']);
+  });
+
   it('names no command', () => {
     const violations = files.flatMap(({ name, source }) =>
-      [...source.replace(KEYWORD_LIST, '').matchAll(STRING_LITERAL)]
+      [...source.replace(KEYWORD_LIST, '').replace(LANGUAGE_LIST, '').matchAll(STRING_LITERAL)]
         .map(([, , text]) => text)
         .filter((text) => commandNames.includes(text.toLowerCase()))
         .map((text) => `${name}: '${text}'`)

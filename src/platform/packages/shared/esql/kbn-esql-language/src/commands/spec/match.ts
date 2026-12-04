@@ -19,7 +19,12 @@ interface MatchOptions {
   hasUnreadText?: boolean;
   /** Whether a written value can be what its slot takes. It tells two readings apart. */
   fits?: (value: WrittenValue) => boolean;
+  /** What is written of the command after the cursor, read when a part asks for it. */
+  after?: () => SpecToken[];
 }
+
+// A bracket in a word that is not in quotes.
+const MORE_THAN_NAME = /^[^`"].*[(){}[\]]/;
 
 /** The keywords, words and symbols of a spec, by kind. */
 const fixedOf = (
@@ -45,7 +50,8 @@ const fixedOf = (
   });
 
 /**
- * An expression or a map: the code that offers it reads the text itself. So does a query in
+ * An expression, a map or a query in another language: the code that offers it reads the
+ * text itself. So does a query in
  * brackets whose inside is offered: the command the cursor is in reads it. And a constant
  * whose values are texts: one can be chosen while its quote is open.
  */
@@ -53,22 +59,30 @@ const readsTheText = (expected: Expected): boolean =>
   expected.kind === 'slot' &&
   (expected.slot.role === 'expression' ||
     expected.slot.role === 'map' ||
+    expected.slot.role === 'embedded' ||
     // Once it is opened: before that, nothing of it is written to read.
     (expected.slot.role === 'subquery' &&
       expected.slot.continues !== undefined &&
       expected.start !== undefined) ||
-    (expected.slot.role === 'constant' && expected.slot.valuesBy !== undefined));
+    (expected.slot.role === 'constant' && expected.slot.valuesBy !== undefined) ||
+    // And entities that are listed in one text: one can be chosen while its quote is open.
+    (expected.slot.role === 'entity' && expected.slot.inOneText === true));
 
 // Tokens that are left over once everything is written do not belong to the spec.
 const followsSpec = (reading: Reading): boolean =>
   reading.outcome === 'cursor' || (reading.outcome === 'written' && isAtCursor(reading));
 
 /** Each way the tokens can be read by the spec, as far as they follow it. */
-export const readSpec = (spec: CommandSpec, tokens: SpecToken[]): Reading[] => {
+export const readSpec = (
+  spec: CommandSpec,
+  tokens: SpecToken[],
+  after?: () => SpecToken[]
+): Reading[] => {
   const fixed = fixedOf(spec);
 
   return readNodes(spec, {
     tokens,
+    after,
     // A word is written in either case: it is compared in one.
     fixed: new Set(fixed.map(({ text }) => text.toUpperCase())),
     nameWords: new Set(
@@ -130,13 +144,13 @@ const expectedAfter = (slot: SlotNode, readings: Reading[]): Expected[] =>
  * the spec has after it, for the code that knows whether it is whole. `afterWord`: what the
  * spec has after the word being typed, read as a value of the slot.
  *
- * Where something is written that the lexer made no token of, only an expression or a map can
- * go on: it reads the text itself.
+ * Where something is written that the lexer made no token of, or the word being typed is more
+ * than a name, only what reads the text itself can go on: an expression, a map.
  */
 export const matchSpec = (
   spec: CommandSpec,
   tokens: SpecToken[],
-  { word, hasUnreadText = false, fits = () => true }: MatchOptions = {}
+  { word, hasUnreadText = false, fits = () => true, after }: MatchOptions = {}
 ): Expected[] => {
   // Only a value the text ends with can be read in several ways: what is written after a
   // value tells what it is.
@@ -149,7 +163,7 @@ export const matchSpec = (
 
     return kept.length ? kept : readings;
   };
-  const readings = readSpec(spec, tokens);
+  const readings = readSpec(spec, tokens, after);
   const pending = readings.filter((reading) => reading.pending);
   const sure = readings.filter((reading) => !reading.pending);
   const withWord = word ? fitting(readSpec(spec, [...tokens, word])) : [];
@@ -168,5 +182,9 @@ export const matchSpec = (
     };
   });
 
-  return hasUnreadText ? expected.filter(readsTheText) : expected;
+  // A word that holds a bracket is more than a name: as with what the lexer could not read,
+  // only what reads the text itself can take it.
+  const isMoreThanName = word !== undefined && MORE_THAN_NAME.test(word.text);
+
+  return hasUnreadText || isMoreThanName ? expected.filter(readsTheText) : expected;
 };

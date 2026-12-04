@@ -17,12 +17,14 @@ import {
   listOf,
   named,
   optional,
+  notTogether,
   optionalOneOf,
   repeat,
   slot,
   symbol,
   word,
   type CommandSpec,
+  type SlotNode,
   several,
 } from './types';
 
@@ -803,6 +805,122 @@ describe('matchSpec', () => {
       const tokens = [...tokensOf('bytes WITH { "a" :'), hole, ...tokensOf('ON extension')];
 
       expect(matchSpec(withOptions, tokens)).toEqual([END]);
+    });
+  });
+
+  describe('parts in any order that each start with a word and its symbol', () => {
+    const value = slot('constant');
+    const step = optional(word('step'), symbol('='), value);
+    const buckets = optional(word('buckets'), symbol('='), value);
+    const index = optional(word('index'), symbol('='), value);
+    const query = slot('embedded', { language: 'promql' });
+    const options: CommandSpec = [
+      notTogether(anyOrder(step, buckets, index), [step, buckets]),
+      named(query),
+    ];
+    const texts = (text: string, after = '') =>
+      matchSpec(options, tokensOf(text), { after: () => tokensOf(after) })
+        .map((item) => ('text' in item ? item.text : item.kind === 'slot' ? item.slot.role : ''))
+        .sort();
+
+    it('can each start where none is written, and so can what comes after them all', () => {
+      expect(texts('')).toEqual(['buckets', 'embedded', 'index', 'newName', 'step']);
+    });
+
+    it('leave out the one that is not written together with one that is', () => {
+      expect(texts('step = 5m')).toEqual(['embedded', 'index', 'newName']);
+      expect(texts('index = a')).toEqual(['buckets', 'embedded', 'newName', 'step']);
+    });
+
+    it('leave out the one written after the cursor, and what is not written with it', () => {
+      expect(texts('index = a', 'rate ( b ) step = 5m')).toEqual(['embedded', 'newName']);
+    });
+
+    it('are all that can come before one that is written right after the cursor', () => {
+      expect(texts('', 'index = a')).toEqual(['buckets', 'step']);
+      expect(texts('', 'step = 5m')).toEqual(['index']);
+    });
+
+    it('start with their word only where its symbol follows it, or nothing does', () => {
+      expect(texts('step')).toEqual(['=']);
+      // With anything else after it, the word is a part of what comes after them all.
+      expect(texts('step ( a')).toEqual(['embedded']);
+    });
+
+    it('take as a value what starts with a digit or a quote, though it reads as a name', () => {
+      const name = (text: string, start: number): SpecToken => ({
+        text,
+        start,
+        end: start + text.length,
+        isName: true,
+      });
+      const written = (last: string) => [...tokensOf('step ='), name(last, 7)];
+      const roles = (tokens: SpecToken[]) =>
+        matchSpec(options, tokens).map((item) => ('text' in item ? item.text : item.kind));
+
+      expect(roles(written('5m'))).toContain('index');
+      expect(roles(written("'2024-01-01'"))).toContain('index');
+      expect(roles(written('later'))).toEqual([]);
+    });
+  });
+
+  describe('a query in another language', () => {
+    const query = slot('embedded', { language: 'promql' });
+    const named_: CommandSpec = [named(query)];
+    const at = (text: string) => matchSpec(named_, tokensOf(text));
+
+    it('is where the cursor is from its start on, whatever is written of it', () => {
+      expect(at('rate ( a [ 5m ] ) + b')).toEqual([
+        { kind: 'slot', slot: query, listed: [], start: 0 },
+      ]);
+    });
+
+    it('does not start with a name and its symbol: that is the name it is given', () => {
+      expect(at('col =')).toEqual([
+        { kind: 'slot', slot: query, listed: [], isNamed: true, start: undefined },
+      ]);
+      expect(at('col = rate ( a')).toEqual([
+        { kind: 'slot', slot: query, listed: [], isNamed: true, start: 6 },
+      ]);
+    });
+
+    it('leaves a quote that is open to a list of entities that can be written in one text', () => {
+      const entity = (inOneText?: true) =>
+        slot('entity', { entity: 'timeSeriesSource', ...(inOneText && { inOneText }) });
+      const expectedIn = (item: SlotNode) =>
+        matchSpec([word('index'), symbol('='), item], tokensOf('index ='), { hasUnreadText: true });
+
+      expect(expectedIn(entity(true))).toHaveLength(1);
+      expect(expectedIn(entity())).toEqual([]);
+    });
+
+    it('does not start with what stands between the parts of a command', () => {
+      expect(at(', rate')).toEqual([]);
+    });
+
+    it('is all that takes a word that holds a bracket: such a word is no name', () => {
+      const word_ = (text: string): SpecToken => ({ text, start: 0, end: text.length });
+      const roles = (text: string) =>
+        matchSpec(named_, [], { word: word_(text) }).map((item) =>
+          item.kind === 'slot' ? item.slot.role : item.kind
+        );
+
+      expect(roles('metric')).toEqual(['newName', 'embedded']);
+      expect(roles('metric{job')).toEqual(['embedded']);
+      expect(roles('`metric{job`')).toEqual(['newName', 'embedded']);
+    });
+
+    it('is no new name where it holds a bracket, though the grammar reads one', () => {
+      const naming: CommandSpec = [slot('newName'), symbol('=')];
+      const name = (text: string): SpecToken => ({
+        text,
+        start: 0,
+        end: text.length,
+        isName: true,
+      });
+
+      expect(matchSpec(naming, [name('plain')])).toHaveLength(1);
+      expect(matchSpec(naming, [name('metric{job')])).toEqual([]);
     });
   });
 

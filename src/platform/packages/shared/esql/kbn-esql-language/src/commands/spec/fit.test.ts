@@ -29,6 +29,7 @@ const written = (node: WrittenValue['slot'], text: string, rest: Partial<Written
 const referencesWith = (policyWritten?: string): References => ({
   writtenFor: () => [],
   isEmptyBesidesCursor: () => true,
+  after: () => [],
   valueOf: (asked) => (asked === policy ? policyWritten : undefined),
 });
 

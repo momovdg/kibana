@@ -12,18 +12,44 @@ import { countWritten, expectedFor, readFixed } from './read_fixed';
 import { isGivenName, namesColumn, slotNamedBy } from './named';
 import { isSeparator, readSlot } from './read_slot';
 import { expecting, isAtCursor, listedFor, nextToken, type Reading } from './reading';
-import type { ChoiceNode, OptionalNode, SlotNode, SpecNode, SymbolText } from './types';
+import { depthOf, type SpecToken } from './tokens';
+import type {
+  AnyOrderNode,
+  ChoiceNode,
+  OptionalNode,
+  SlotNode,
+  SpecNode,
+  SymbolText,
+} from './types';
+
+type Place = Pick<Reading, 'tokens' | 'index'>;
+
+/**
+ * Whether a part that may be left out is written at a place: its keyword is. A word that
+ * acts as one is a name for the grammar, so it is that word only where its symbol comes
+ * after it, or nothing does yet: anywhere else it is a name like any other.
+ */
+const isWrittenAt = ({ nodes: [first, second] }: OptionalNode, place: Place): boolean => {
+  const written = countWritten(first, place);
+  const next = place.tokens[place.index + written];
+
+  return (
+    written > 0 &&
+    (first.kind !== 'word' || second?.kind !== 'symbol' || !next || next.text === second.text)
+  );
+};
+
+/** A part that may be left out, as it can start at the cursor: what comes after it can too. */
+const startingAtCursor = ({ nodes }: OptionalNode, reading: Reading): Reading =>
+  expecting(reading, expectedFor(nodes[0], followsOf(nodes, 0)), 'written');
 
 /** A part that may be left out is there when its keyword is written. */
-const readOptional = ({ nodes }: OptionalNode, reading: Reading): Reading[] => {
-  const [first] = nodes;
-
-  // It can start at the cursor, and so can what comes after it.
+const readOptional = (node: OptionalNode, reading: Reading): Reading[] => {
   if (isAtCursor(reading)) {
-    return [expecting(reading, expectedFor(first, followsOf(nodes, 0)), 'written')];
+    return [startingAtCursor(node, reading)];
   }
 
-  return countWritten(first, reading) > 0 ? readNodes(nodes, reading) : [reading];
+  return isWrittenAt(node, reading) ? readNodes(node.nodes, reading) : [reading];
 };
 
 /** Each form the text follows is a way to read it. */
@@ -95,25 +121,54 @@ const readSeveral = (nodes: readonly SpecNode[], reading: Reading): Reading[] =>
     return next.some(({ outcome }) => outcome !== 'invalid') ? next : [read];
   });
 
+/** Whether a part is written somewhere in some tokens, outside any brackets. */
+const isWrittenIn = (clause: OptionalNode, tokens: SpecToken[]): boolean => {
+  let depth = 0;
+
+  return tokens.some((token, index) => {
+    const isThere = depth === 0 && isWrittenAt(clause, { tokens, index });
+
+    depth += depthOf(token);
+
+    return isThere;
+  });
+};
+
 /**
  * Parts in any order, each once: the one whose keyword is written next is read, then the
- * others in turn. At the cursor, each one that is not written yet can start.
+ * ones that are left in turn. At the cursor, each one that is not written can start: not
+ * one written after the cursor, nor one that is not written together with one that is.
  */
-const readAnyOrder = (clauses: readonly OptionalNode[], reading: Reading): Reading[] => {
-  // Once each is written, nothing of them is left to come.
-  if (!clauses.length) {
-    return [reading];
-  }
+const readAnyOrder = (
+  node: AnyOrderNode,
+  left: readonly OptionalNode[],
+  reading: Reading
+): Reading[] => {
   if (isAtCursor(reading)) {
-    return clauses.flatMap((clause) => readOptional(clause, reading));
+    const after = reading.after?.() ?? [];
+    const writtenAfter = left.filter((clause) => isWrittenIn(clause, after));
+    const written = [...node.clauses.filter((clause) => !left.includes(clause)), ...writtenAfter];
+    const isApart = (clause: OptionalNode) =>
+      (node.apart ?? []).some(
+        (pair) => pair.includes(clause) && pair.some((other) => written.includes(other))
+      );
+    const read = left
+      .filter((clause) => !written.includes(clause) && !isApart(clause))
+      .reduce((given, clause) => startingAtCursor(clause, given), reading);
+
+    // Before one that is written right after the cursor, nothing that comes after them all
+    // can come.
+    return writtenAfter.some((clause) => isWrittenAt(clause, { tokens: after, index: 0 }))
+      ? [{ ...read, outcome: 'cursor' }]
+      : [read];
   }
 
-  const next = clauses.find(({ nodes: [first] }) => countWritten(first, reading) > 0);
-  const others = clauses.filter((clause) => clause !== next);
+  const next = left.find((clause) => isWrittenAt(clause, reading));
+  const others = left.filter((clause) => clause !== next);
 
   return next
     ? readNodes(next.nodes, reading).flatMap((read) =>
-        read.outcome === 'written' ? readAnyOrder(others, read) : [read]
+        read.outcome === 'written' ? readAnyOrder(node, others, read) : [read]
       )
     : [reading];
 };
@@ -142,7 +197,7 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
         ? readSeveral(node.nodes, reading)
         : readListed((item) => readNodes(node.nodes, item), reading, startsOf(node.nodes));
     case 'anyOrder':
-      return readAnyOrder(node.clauses, reading);
+      return readAnyOrder(node, node.clauses, reading);
   }
 };
 

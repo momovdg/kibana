@@ -49,6 +49,11 @@ export interface EntitySlot<Kind extends EntityKind = EntityKind> {
   kind: 'slot';
   role: 'entity';
   entity: Kind;
+  /**
+   * A list of them can also be written as one text in quotes, with the commas in it, as
+   * `"a, b"`: they are offered inside a quote that is open too.
+   */
+  inOneText?: true;
 }
 
 /** The slot of an entity of a kind that can give something: another kind is a compile error. */
@@ -123,6 +128,13 @@ export interface ConstantSlot {
    * `"Your search query"`: the value is a text the user writes.
    */
   textToFill?: string;
+  /**
+   * A value the editor proposes to type over, with how it names it and what it says about
+   * it, as a duration: any value of the kind is valid, and the one proposed shows the kind.
+   */
+  valueToFill?: { value: string; label: string; detail: string; quoted?: true };
+  /** The value is a point in time: the editor proposes the ways it has to give one. */
+  pointInTime?: true;
   /** One or more of them, separated by commas, and what holds for the list. Set with `listOf`. */
   list?: {
     /** The values the editor proposes after the first one, where they differ. */
@@ -341,6 +353,19 @@ export type SubquerySlot = {
     }
 );
 
+/** The languages a query can be written in inside a command, besides the command's own. */
+export type QueryLanguage = 'promql';
+
+/**
+ * A slot that takes a query in another language, in brackets or not: it goes on to the end
+ * of the command, and the code of that language reads it and offers what it takes.
+ */
+export interface EmbeddedSlot {
+  kind: 'slot';
+  role: 'embedded';
+  language: QueryLanguage;
+}
+
 /**
  * A place in a command where the user writes something. What a slot takes is its role, and
  * each role has its own options: what the language says about it, and the closed list of what
@@ -354,7 +379,8 @@ export type SlotNode =
   | ConstantSlot
   | ExpressionSlot
   | EntitySlot
-  | MapSlot;
+  | MapSlot
+  | EmbeddedSlot;
 
 export type SlotRole = SlotNode['role'];
 

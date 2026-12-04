@@ -16,7 +16,10 @@ export type FixedNode = KeywordNode | WordNode | SymbolNode;
 const wordsOf = ({ text }: FixedNode): string[] => text.toUpperCase().split(' ');
 
 /** How many of the words of a keyword are written next, one after the other. */
-export const countWritten = (node: FixedNode, { tokens, index }: Reading): number => {
+export const countWritten = (
+  node: FixedNode,
+  { tokens, index }: Pick<Reading, 'tokens' | 'index'>
+): number => {
   const count = wordsOf(node).findIndex(
     (word, position) => tokens[index + position]?.text.toUpperCase() !== word
   );

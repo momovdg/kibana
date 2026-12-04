@@ -10,6 +10,7 @@
 import { Location } from '../registry/types';
 import type { ColumnSlot, EntitySlot, ExpressionSlot, MapParameters } from './slot_types';
 import type { named, several } from './types';
+import { anyOrder, notTogether, optional, word } from './types';
 import {
   slot,
   type ChoiceNode,
@@ -151,6 +152,27 @@ describe('the vocabulary of a spec', () => {
     const leftOut: Accepts<First, OptionalNode> = false;
 
     expect([aSlot, leftOut]).toEqual([true, false]);
+  });
+
+  it('writes a query in another language only in one the engine knows, with a name or not', () => {
+    const query = slot('embedded', { language: 'promql' });
+    type Options = OptionsArgument<'embedded'>[0];
+    const unknown: Accepts<Options, { language: 'sql' }> = false;
+    const unsaid: Accepts<OptionsArgument<'embedded'>, []> = false;
+    const isNamed: Accepts<Parameters<typeof named>[0], typeof query> = true;
+
+    expect([unknown, unsaid, isNamed]).toEqual([false, false, true]);
+  });
+
+  it('keeps apart only parts that may be left out, two at a time', () => {
+    const step = optional(word('step'));
+    const buckets = optional(word('buckets'));
+    type Pair = Parameters<typeof notTogether>[1];
+    const three: Accepts<Pair, [OptionalNode, OptionalNode, OptionalNode]> = false;
+    const aSlot: Accepts<Pair, [SlotNode, OptionalNode]> = false;
+
+    expect(notTogether(anyOrder(step, buckets), [step, buckets]).apart).toEqual([[step, buckets]]);
+    expect([three, aSlot]).toEqual([false, false]);
   });
 
   it('starts a part that may be left out with a keyword', () => {

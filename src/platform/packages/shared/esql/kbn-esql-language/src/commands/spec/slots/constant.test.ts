@@ -89,3 +89,50 @@ describe('a literal typed in full', () => {
     expect(withWord('L').items).toHaveLength(1);
   });
 });
+
+describe('a constant the editor has a value to type over for', () => {
+  const offeredFor = (constant: Parameters<typeof offerConstants>[0], typed = '') =>
+    offerConstants(constant, { kind: 'slot', slot: constant, listed: [] }, at(undefined, typed));
+
+  it('offers it as a snippet, in quotes where it is a text, with what the editor says of it', () => {
+    const text = { value: '5m', label: 'Insert duration', detail: 'Units', quoted: true } as const;
+    const number = { value: '100', label: 'Insert number', detail: 'Positive' };
+
+    expect(offeredFor(slot('constant', { valueToFill: text })).items).toEqual([
+      expect.objectContaining({ label: 'Insert duration', detail: 'Units', text: '"${0:5m}"' }),
+    ]);
+    expect(offeredFor(slot('constant', { valueToFill: number })).items).toEqual([
+      expect.objectContaining({ label: 'Insert number', text: '${0:100}' }),
+    ]);
+  });
+
+  it('takes a number with its unit as a literal typed in full', () => {
+    const afterWord = [{ kind: 'end' } as const];
+    const duration = slot('constant');
+    const { afterWord: following } = offerConstants(
+      duration,
+      { kind: 'slot', slot: duration, listed: [], afterWord },
+      at(undefined, '5m')
+    );
+
+    expect(following).toEqual(afterWord);
+  });
+});
+
+describe('a constant that is a point in time', () => {
+  const moment = slot('constant', { pointInTime: true });
+  const { items } = offerConstants(
+    moment,
+    { kind: 'slot', slot: moment, listed: [] },
+    at(undefined)
+  );
+
+  it('is offered the ways the editor has to give one, each written as a value', () => {
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.filter(({ text }) => text).every(({ text }) => text.endsWith(' '))).toBe(true);
+  });
+
+  it('leaves the one that inserts nothing as it is: it opens a picker', () => {
+    expect(items.filter(({ text }) => !text).every(({ command }) => command)).toBe(true);
+  });
+});

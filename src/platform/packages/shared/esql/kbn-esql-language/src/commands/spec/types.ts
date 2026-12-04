@@ -118,6 +118,8 @@ export interface RepeatNode {
 export interface AnyOrderNode {
   kind: 'anyOrder';
   clauses: readonly [OptionalNode, ...OptionalNode[]];
+  /** Pairs of them that are not written together: once one is, the other is not offered. */
+  apart?: ReadonlyArray<readonly [OptionalNode, OptionalNode]>;
 }
 
 export type SpecNode =
@@ -233,9 +235,16 @@ export const several = (
   unseparated: true,
 });
 
+/** Parts in any order, of which some pairs are not written together. */
+export const notTogether = (
+  node: AnyOrderNode,
+  ...apart: NonNullable<AnyOrderNode['apart']>
+): AnyOrderNode => ({ ...node, apart });
+
 /** A part that can be given a name, as `name = expression`: with the name, or without it. */
-export const named = (node: SlotOf<'expression' | 'column' | 'constant'>): ChoiceNode =>
-  choice([slot('newName'), symbol('='), node], [node]);
+export const named = (
+  node: SlotOf<'expression' | 'column' | 'constant' | 'embedded'>
+): ChoiceNode => choice([slot('newName'), symbol('='), node], [node]);
 
 /** At most one of several keywords: any of them may be written, or none. */
 export const optionalOneOf = (first: KeywordNode, ...others: KeywordNode[]): ChoiceNode =>

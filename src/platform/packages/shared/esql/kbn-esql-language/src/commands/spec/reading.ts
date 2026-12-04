@@ -95,6 +95,8 @@ export type Outcome = 'written' | 'cursor' | 'invalid';
  */
 export interface Reading {
   tokens: SpecToken[];
+  /** What is written of the command after the cursor, read when a part asks for it. */
+  after?: () => SpecToken[];
   /** The keywords, words and symbols of the spec: what ends a value. */
   fixed: ReadonlySet<string>;
   /** Of those, the words that are names for the grammar: one can be the value of a name. */

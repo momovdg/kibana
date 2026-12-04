@@ -124,6 +124,33 @@ const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
     : [atCursor, { ...withValue(reading, slot, end), pending: true }];
 };
 
+// A name as the grammar reads one where nothing else can be: letters, digits and `_`.
+const PLAIN_NAME = /^[A-Za-z_]\w*$/;
+
+// What stands between the parts of a command: no query starts with one.
+const BETWEEN_PARTS = /^[,=;]$/;
+
+/**
+ * A query in another language goes on to the end of the command: the cursor is in it, and
+ * the code of that language reads it. It does not start with a name and an `=`: that is the
+ * name it is given. Nor with what stands between the parts of a command.
+ */
+const readEmbedded = (slot: SlotNode, reading: Reading): Reading => {
+  const [first, second] = reading.tokens.slice(reading.index);
+
+  const isNameGiven = first && PLAIN_NAME.test(first.text) && second?.text === '=';
+
+  return isNameGiven || (first && BETWEEN_PARTS.test(first.text))
+    ? invalid(reading)
+    : expecting(reading, {
+        kind: 'slot',
+        slot,
+        listed: [],
+        ...(reading.isNamed && { isNamed: true }),
+        start: first?.start,
+      });
+};
+
 /** A slot, each way it can be read. */
 export const readSlot = (slot: SlotNode, reading: Reading): Reading[] => {
   switch (slot.role) {
@@ -133,6 +160,8 @@ export const readSlot = (slot: SlotNode, reading: Reading): Reading[] => {
       return [readBracketed(slot, '{', reading)];
     case 'subquery':
       return [readBracketed(slot, '(', reading)];
+    case 'embedded':
+      return [readEmbedded(slot, reading)];
     case 'column':
     case 'constant':
     case 'entity':

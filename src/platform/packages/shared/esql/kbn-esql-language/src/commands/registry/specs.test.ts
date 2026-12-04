@@ -362,6 +362,21 @@ describe('the specs of the commands', () => {
     expect(misplaced).toEqual([]);
   });
 
+  it('have parts that are not written together only among the parts of the same order', () => {
+    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      sequencesOf(spec)
+        .flat()
+        .filter(
+          (node) =>
+            node.kind === 'anyOrder' &&
+            (node.apart ?? []).flat().some((clause) => !node.clauses.includes(clause))
+        )
+        .map(() => name)
+    );
+
+    expect(misplaced).toEqual([]);
+  });
+
   it('would catch a word that is no keyword of the grammar', () => {
     expect(lexAfter('limit', 'BY')).toEqual(['BY']);
     expect(lexAfter('limit', 'BYE')).not.toEqual(['BYE']);

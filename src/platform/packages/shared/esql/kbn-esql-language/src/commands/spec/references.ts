@@ -46,6 +46,8 @@ export interface References {
   valueOf: (slot: SlotNode) => string | undefined;
   /** Whether nothing is written in the command but what is at the cursor. */
   isEmptyBesidesCursor: () => boolean;
+  /** What is written of the command after the cursor. */
+  after: () => SpecToken[];
 }
 
 interface Where {
@@ -108,6 +110,7 @@ export const createReferences = ({
   return {
     writtenFor,
     isEmptyBesidesCursor: () => withRest().every(({ isHole }) => isHole),
+    after: () => withRest().slice(withRest().findIndex(({ isHole }) => isHole) + 1),
     valueOf: (slot) => {
       const values = writtenFor(slot);
       const before = values.filter(({ location }) => location.max < cursorPosition);

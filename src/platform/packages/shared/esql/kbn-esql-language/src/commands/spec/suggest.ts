@@ -30,7 +30,8 @@ export function createSpecAutocomplete(
       createReferences({ spec, query, command, cursorPosition, cursor: at });
     const references = readReferences(cursor);
     const fits = fitsSlot({ context, references });
-    const expected = matchSpec(spec, tokens, { word, hasUnreadText, fits });
+    const { after } = references;
+    const expected = matchSpec(spec, tokens, { word, hasUnreadText, fits, after });
 
     return offerAll(expected, {
       query,

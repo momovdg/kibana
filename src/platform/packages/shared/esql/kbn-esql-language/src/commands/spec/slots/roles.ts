@@ -13,6 +13,7 @@ import type { ExpectedSlot } from '../reading';
 import type { SlotNode, SlotOf, SlotRole } from '../slot_types';
 import { offerColumns, takesMoreColumns } from './column';
 import { offerConstants } from './constant';
+import { offerEmbedded } from './embedded';
 import { offerAfterEntity, offerEntities, takesMoreEntities } from './entity_offer';
 import { offerExpression } from './expression';
 import { offerMap } from './map';
@@ -39,6 +40,7 @@ type Roles = { [Role in SlotRole]: RoleOffers<SlotOf<Role>> };
 const roles = (): Roles => ({
   column: { offer: offerColumns, takesMore: takesMoreColumns },
   constant: { offer: offerConstants },
+  embedded: { offer: offerEmbedded },
   entity: { offer: offerEntities, takesMore: takesMoreEntities, atEnd: offerAfterEntity },
   expression: { offer: offerExpression },
   map: { offer: offerMap },

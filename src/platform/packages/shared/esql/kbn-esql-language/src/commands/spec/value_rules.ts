@@ -10,6 +10,8 @@
 import { depthOf, type SpecToken } from './tokens';
 import type { SlotNode } from './types';
 
+const BRACKET = /[(){}[\]]/;
+
 const text = (tokens: SpecToken[]): string => tokens.map((token) => token.text).join('');
 
 /**
@@ -23,7 +25,11 @@ export const canBeValueOf = (slot: SlotNode, tokens: SpecToken[]): boolean => {
   switch (slot.role) {
     // A new name is a name for the grammar too: not a word of the language, nor a bracket.
     case 'newName':
-      return tokens.every(({ isName }) => isName !== false);
+      return tokens.every(
+        // Nor what holds a bracket, which the grammar reads as a part of a name in places.
+        ({ isName, text: part }) =>
+          isName !== false && (part.startsWith('`') || !BRACKET.test(part))
+      );
     // A text in quotes is no column.
     case 'column':
       return !first.text.startsWith('"');
@@ -34,15 +40,19 @@ export const canBeValueOf = (slot: SlotNode, tokens: SpecToken[]): boolean => {
         return Object.keys(slot.words).includes(text(tokens).toLowerCase());
       }
 
-      // Otherwise it is a literal: no name is one, nor what a bracket opens.
+      // Otherwise it is a literal: no name is one, nor what a bracket opens. What starts
+      // with a digit is a number, with its unit where it has one, and what starts with a
+      // quote is a text, whatever the grammar reads them as where they are written.
       return (
-        depthOf(first) === 0 && !tokens.some(({ isName, text: part }) => isName && part !== '.')
+        depthOf(first) === 0 &&
+        !tokens.some(({ isName, text: part }) => isName && part !== '.' && !/^[\d']/.test(part))
       );
     }
     case 'entity':
     case 'expression':
     case 'map':
     case 'subquery':
+    case 'embedded':
       return true;
   }
 };

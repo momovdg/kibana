@@ -904,7 +904,11 @@ describe('param value suggestions', () => {
   test('suggests date literals for start=', async () => {
     await expectPromqlSuggestions(
       'PROMQL start=',
-      { textsContain: TIME_SYSTEM_PARAMS, labelsNotContain: promqlFunctionLabels },
+      {
+        // Right against the `=`, with the space that comes before a value and the one after.
+        textsContain: TIME_SYSTEM_PARAMS.map((param) => ` ${param} `),
+        labelsNotContain: promqlFunctionLabels,
+      },
       mockCallbacks
     );
   });
@@ -912,7 +916,11 @@ describe('param value suggestions', () => {
   test('suggests date literals for time=', async () => {
     await expectPromqlSuggestions(
       'PROMQL time=',
-      { textsContain: TIME_SYSTEM_PARAMS, labelsNotContain: promqlFunctionLabels },
+      {
+        // Right against the `=`, with the space that comes before a value and the one after.
+        textsContain: TIME_SYSTEM_PARAMS.map((param) => ` ${param} `),
+        labelsNotContain: promqlFunctionLabels,
+      },
       mockCallbacks
     );
   });
@@ -924,7 +932,7 @@ describe('param value suggestions', () => {
 
     await expectPromqlSuggestions(
       query,
-      { textsContain: TIME_SYSTEM_PARAMS },
+      { textsContain: TIME_SYSTEM_PARAMS.map((param) => `${param} `) },
       mockCallbacks,
       undefined,
       cursorPosition
@@ -958,6 +966,15 @@ describe('index= suggestions', () => {
     await expectPromqlSuggestions(
       'PROMQL index=metrics ',
       { labelsContain: [',', 'step', 'start', 'end'] },
+      mockCallbacks,
+      contextWithSources
+    );
+  });
+
+  test('suggests no comma after an index list written as one text in quotes', async () => {
+    await expectPromqlSuggestions(
+      'PROMQL index="metrics" ',
+      { labelsContain: ['step', 'start', 'end'], labelsNotContain: [','] },
       mockCallbacks,
       contextWithSources
     );

@@ -150,6 +150,7 @@ describe('what a map offers', () => {
               valueOf: () => written,
               writtenFor: () => [],
               isEmptyBesidesCursor: () => true,
+              after: () => [],
             },
           }
         )
