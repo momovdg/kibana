@@ -143,7 +143,7 @@ type OptionsOf<Role extends SlotRole> = OptionsOfEach<SlotOf<Role>>;
 // option that has to be given takes its options always.
 export type OptionsArgument<Role extends SlotRole> = keyof OptionsOf<Role> extends never
   ? []
-  : Partial<OptionsOf<Role>> extends OptionsOf<Role>
+  : {} extends OptionsOf<Role>
     ? [options?: OptionsOf<Role>]
     : [options: OptionsOf<Role>];
 
@@ -220,10 +220,16 @@ export const choice = (...forms: ChoiceNode['forms']): ChoiceNode => ({ kind: 'c
 /** One or more of the same parts, separated by commas. */
 export const repeat = (...nodes: RepeatNode['nodes']): RepeatNode => ({ kind: 'repeat', nodes });
 
-/** One or more of the same parts, one after the other with nothing between them. */
-export const several = (...nodes: RepeatNode['nodes']): RepeatNode => ({
+/**
+ * One or more of the same parts, one after the other with nothing between them. Each starts
+ * with something that is written: what may be left out would start none.
+ */
+export const several = (
+  first: SlotNode | KeywordNode | WordNode,
+  ...others: SpecNode[]
+): RepeatNode => ({
   kind: 'repeat',
-  nodes,
+  nodes: [first, ...others],
   unseparated: true,
 });
 

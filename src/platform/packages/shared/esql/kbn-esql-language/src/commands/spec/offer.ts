@@ -23,7 +23,7 @@ import { offerAtEnd, offerSlot, takesMore } from './slots/roles';
 import { isWrittenNext, symbolItem, symbolWrittenAfter } from './written_next';
 
 /** The cursor, as an offer reads it. */
-type OfferCursor = Omit<Cursor, 'hasUnreadText'>;
+type OfferCursor = Omit<Cursor, 'hasUnreadText'> & Partial<Pick<Cursor, 'hasUnreadText'>>;
 
 /** What an offer can read: the query and its command, what the editor knows, the cursor. */
 export interface OfferContext {
@@ -137,10 +137,14 @@ export async function offer(given: Expected, context: OfferContext): Promise<ISu
         : [];
     }
     case 'end':
-      return [
-        newLineCompleteItem,
-        format(pipeCompleteItem, 'pipe', position),
-        ...(await offerAtEnd(expected.after, context)),
-      ];
+      // A command does not end right before a bracket that opens: what is in it is a part
+      // of the command.
+      return isWrittenNext('(', context)
+        ? []
+        : [
+            newLineCompleteItem,
+            format(pipeCompleteItem, 'pipe', position),
+            ...(await offerAtEnd(expected.after, context)),
+          ];
   }
 }

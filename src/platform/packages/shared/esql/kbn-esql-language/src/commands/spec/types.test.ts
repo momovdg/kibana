@@ -9,7 +9,7 @@
 
 import { Location } from '../registry/types';
 import type { ColumnSlot, EntitySlot, ExpressionSlot, MapParameters } from './slot_types';
-import type { named } from './types';
+import type { named, several } from './types';
 import {
   slot,
   type ChoiceNode,
@@ -130,6 +130,27 @@ describe('the vocabulary of a spec', () => {
     const isOneToo: Accepts<SlotNode, typeof bySlot> = true;
 
     expect([none, neither, both, isOne, isOneToo]).toEqual([false, false, false, true, true]);
+  });
+
+  it('gives a query in brackets one form: from a source, or going on from the query', () => {
+    const opening = { label: '', detail: '' };
+    const sourced = slot('subquery', { preview: ['row'] });
+    const plain = slot('subquery');
+    const continuing = slot('subquery', { continues: { opening, notInItself: true } });
+    type Options = OptionsArgument<'subquery'>[0];
+    const both: Accepts<Options, { continues: { opening: typeof opening }; preview: [] }> = false;
+    const unnamed: Accepts<Options, { continues: {} }> = false;
+    const areSlots: Accepts<SlotNode, typeof sourced | typeof plain | typeof continuing> = true;
+
+    expect([both, unnamed, areSlots]).toEqual([false, false, true]);
+  });
+
+  it('starts each of several parts in a row with something that is written', () => {
+    type First = Parameters<typeof several>[0];
+    const aSlot: Accepts<First, SlotNode> = true;
+    const leftOut: Accepts<First, OptionalNode> = false;
+
+    expect([aSlot, leftOut]).toEqual([true, false]);
   });
 
   it('starts a part that may be left out with a keyword', () => {

@@ -12,12 +12,15 @@ import { several, slot, type CommandSpec } from '../../spec/types';
 
 const branch = slot('subquery', {
   continues: {
-    label: i18n.translate('esqlLanguage.esql.suggestions.newBranchLabel', {
-      defaultMessage: 'New branch',
-    }),
-    detail: i18n.translate('esqlLanguage.esql.suggestions.newBranchDetail', {
-      defaultMessage: 'Add a new branch to the fork',
-    }),
+    opening: {
+      label: i18n.translate('esqlLanguage.esql.suggestions.newBranchLabel', {
+        defaultMessage: 'New branch',
+      }),
+      detail: i18n.translate('esqlLanguage.esql.suggestions.newBranchDetail', {
+        defaultMessage: 'Add a new branch to the fork',
+      }),
+    },
+    notInItself: true,
   },
 });
 

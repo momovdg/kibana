@@ -96,6 +96,23 @@ describe('what every command read from a spec offers', () => {
       expect(await textsAt(`FROM a | FORK (LIMIT 1) ${CURSOR} (LIMIT 2)`)).toContain('($0)');
     });
 
+    it('does not end the command right before one that is written', async () => {
+      expect(await textsAt(`FROM a | FORK (LIMIT 1) ${CURSOR} (LIMIT 2)`)).toEqual(['($0)']);
+    });
+
+    it('offers no command after a pipe that is in a text still open', async () => {
+      const texts = await textsAt(`FROM a | FORK (WHERE keywordField == "x | ${CURSOR}`);
+
+      expect(texts).not.toContain('WHERE ');
+    });
+
+    it('gives the command the cursor is in what is written after it, closed or not', async () => {
+      const aggregation = `STATS x = AVG(doubleField) WHERE ABS(${CURSOR}) > 1 BY b = doubleField`;
+
+      expect(await textsAt(`FROM a | FORK (${aggregation}`)).toContain('b');
+      expect(await textsAt(`FROM a | FORK (${aggregation})`)).toContain('b');
+    });
+
     it('offers inside it the commands that work on rows, but not its own', async () => {
       const texts = await textsAt(`FROM a | FORK (${CURSOR}`);
 

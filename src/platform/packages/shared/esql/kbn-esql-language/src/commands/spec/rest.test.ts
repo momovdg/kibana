@@ -58,6 +58,12 @@ describe('what is written of a command, with what comes after the cursor in it',
       );
     });
 
+    it('reads on where the query the command is in is not closed either', () => {
+      expect(around('FROM a | FORK (STATS x = AVG(y) WHERE ABS(▮) > 1 BY abc = bytes')).toBe(
+        'x = AVG ( y ) WHERE ABS ( ◌ ) > 1 BY abc = bytes'
+      );
+    });
+
     it('leaves to the query the command is in the bracket that closes that query', () => {
       expect(around('FROM a | WHERE x IN (FROM b | STATS AVG(▮ BY bk = BUCKET(y, 5))')).toBe(
         'AVG ( ◌ BY bk = BUCKET ( y , 5 )'

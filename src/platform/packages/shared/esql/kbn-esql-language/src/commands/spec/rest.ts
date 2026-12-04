@@ -16,6 +16,13 @@ const PIPE = '|';
 const depthAfter = (tokens: SpecToken[]): number =>
   tokens.reduce((depth, token) => depth + depthOf(token), 0);
 
+/** How many brackets are closed right after the cursor, before anything else is written. */
+const closedAtOnce = (after: SpecToken[]): number => {
+  const first = after.findIndex((token) => depthOf(token) >= 0);
+
+  return first < 0 ? after.length : first;
+};
+
 // esql-js: `findTokens`, `findVisibleToken` and `findPunctuationToken` search the tokens of a
 // range. They are in `@elastic/esql-parser`, and `@elastic/esql` does not export them: the
 // scans of tokens here and where the cursor is read are written by hand.
@@ -41,8 +48,11 @@ const upToEnd = (tokens: SpecToken[], openBrackets: number): SpecToken[] => {
  * What is written of a command with what comes after the cursor in it, for a part of the
  * command that reads another one written further on. A hole stands for what is at the cursor.
  *
- * The brackets the whole text leaves open are taken to be the ones left open at the cursor:
- * the hole closes them, and the rest is read with the others still open.
+ * Of the brackets open at the cursor, what is written after it closes some, and the hole
+ * closes the others. The ones the whole text leaves open are taken to be among them: the
+ * hole closes those. But a bracket that closes right after the cursor closes one that is
+ * open there, whatever the text leaves open: the editor writes the two together, and the
+ * one left open is then of the query the command is in.
  */
 export const readWithRest = (
   query: string,
@@ -53,10 +63,11 @@ export const readWithRest = (
   const { tokens } = lex(query);
   const after = ofCommand(tokens, command).filter(({ start }) => start >= cursorPosition);
   const leftOpen = Math.min(open.length, Math.max(0, depthAfter(tokens)));
+  const closedAfter = Math.max(open.length - leftOpen, Math.min(open.length, closedAtOnce(after)));
 
   return [
     ...before,
     { text: '', start: cursorPosition, end: cursorPosition, isHole: true },
-    ...upToEnd(after, open.length - leftOpen),
+    ...upToEnd(after, closedAfter),
   ];
 };

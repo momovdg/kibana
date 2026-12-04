@@ -302,30 +302,44 @@ export type MapSlot = {
 
 /**
  * A slot that takes a query between brackets. What is written inside it is a query of its
- * own.
+ * own: either one that starts from a source, or one that goes on from the query it is in.
  */
-export interface SubquerySlot {
+export type SubquerySlot = {
   kind: 'slot';
   role: 'subquery';
-  /**
-   * The commands such a query can start with that are still in technical preview.
-   * esql-js: `SOURCE_COMMANDS` lists the commands a query can start with, not which are in
-   * preview. To take up with what a command says of itself, once every command is on a spec.
-   */
-  preview?: readonly string[];
-  /**
-   * The query stands where an entity of a kind does, as a source: what the editor proposes
-   * to go on with after one of that kind, it proposes after the query too.
-   */
-  standsFor?: EntityKind;
-  /**
-   * The query goes on from the one it is in: it reads from no source of its own, and is made
-   * of the commands that work on rows. What is written inside it is offered here: at its
-   * start and after a pipe those commands, anywhere else what the command the cursor is in
-   * offers. It comes with how the editor names the item that opens one.
-   */
-  continues?: { label: string; detail: string };
-}
+} & (
+  | {
+      /**
+       * The commands such a query can start with that are still in technical preview.
+       * esql-js: `SOURCE_COMMANDS` lists the commands a query can start with, not which are
+       * in preview. To take up with what a command says of itself, once every command is on
+       * a spec.
+       */
+      preview?: readonly string[];
+      /**
+       * The query stands where an entity of a kind does, as a source: what the editor
+       * proposes to go on with after one of that kind, it proposes after the query too.
+       */
+      standsFor?: EntityKind;
+      continues?: undefined;
+    }
+  | {
+      preview?: undefined;
+      standsFor?: undefined;
+      /**
+       * The query goes on from the one it is in: it reads from no source of its own, and is
+       * made of the commands that work on rows. What is written inside it is offered here:
+       * where a command starts, those commands; anywhere else, what the command the cursor
+       * is in offers.
+       */
+      continues: {
+        /** How the editor names the brackets that open one. */
+        opening: { label: string; detail: string };
+        /** The command that takes the query is not written inside it. */
+        notInItself?: true;
+      };
+    }
+);
 
 /**
  * A place in a command where the user writes something. What a slot takes is its role, and

@@ -695,7 +695,7 @@ describe('matchSpec', () => {
   });
 
   describe('parts that come one after the other, with nothing between them', () => {
-    const branch = slot('subquery', { continues: { label: 'New', detail: '' } });
+    const branch = slot('subquery', { continues: { opening: { label: 'New', detail: '' } } });
     const branches: CommandSpec = [several(branch)];
     const kindsAt = (text: string, options = {}) =>
       matchSpec(branches, tokensOf(text), options).map(({ kind }) => kind);
@@ -719,6 +719,15 @@ describe('matchSpec', () => {
     it('take nothing else between them', () => {
       expect(kindsAt('( LIMIT 1 ) ,')).toEqual([]);
       expect(kindsAt('( LIMIT 1 ) x')).toEqual([]);
+    });
+
+    it('end where one would take nothing of the text: another would take nothing either', () => {
+      // No spec is built so: what may be left out starts none of them.
+      const empty: CommandSpec = [
+        { kind: 'repeat', unseparated: true, nodes: [optional(keyword('BY'), slot('column'))] },
+      ];
+
+      expect(matchSpec(empty, tokensOf('')).map(({ kind }) => kind)).toEqual(['keyword', 'end']);
     });
 
     it('go on where the lexer could not read the text only inside one: its command reads it', () => {

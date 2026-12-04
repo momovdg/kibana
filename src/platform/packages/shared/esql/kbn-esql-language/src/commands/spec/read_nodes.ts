@@ -48,31 +48,19 @@ const startsOf = ([first]: readonly SpecNode[]): SlotNode[] => {
 };
 
 /** Something once, then again after each comma: the items of a list, while it can go on. */
-const readRepeated = (
+const readListed = (
   readItem: (reading: Reading) => Reading[],
   reading: Reading,
   items: SlotNode[],
-  isClosed: (read: Reading) => boolean = () => false,
-  isSeparated = true
+  isClosed: (read: Reading) => boolean = () => false
 ): Reading[] =>
-  // Only what a comma can follow is written as an item of a list.
-  readItem({ ...reading, endsItem: isSeparated }).flatMap((given) => {
+  // What a comma can follow is written as an item of a list.
+  readItem({ ...reading, endsItem: true }).flatMap((given) => {
     // What comes after the list is no item of it.
     const read = { ...given, endsItem: reading.endsItem };
 
     if (read.outcome !== 'written' || isClosed(read)) {
       return [read];
-    }
-    if (!isSeparated) {
-      const next = readRepeated(readItem, read, items, isClosed, isSeparated);
-
-      // With nothing between them, the next one starts where this one ends: at the cursor it
-      // can come, and so can what is after them all; elsewhere it is there or it is not.
-      if (isAtCursor(read)) {
-        return [read, ...next];
-      }
-
-      return next.some(({ outcome }) => outcome !== 'invalid') ? next : [read];
     }
     // It can go on after any of its items.
     if (isAtCursor(read)) {
@@ -80,8 +68,31 @@ const readRepeated = (
     }
 
     return isSeparator(nextToken(read))
-      ? readRepeated(readItem, { ...read, index: read.index + 1 }, items, isClosed)
+      ? readListed(readItem, { ...read, index: read.index + 1 }, items, isClosed)
       : [read];
+  });
+
+/**
+ * Something once, then again right after it, with nothing between the two: the next one
+ * starts where this one ends.
+ */
+const readSeveral = (nodes: readonly SpecNode[], reading: Reading): Reading[] =>
+  readNodes(nodes, reading).flatMap((read) => {
+    // One that is not all written is where the text ends. So is one that took nothing of
+    // the text: another would take nothing either.
+    if (read.outcome !== 'written' || read.index === reading.index) {
+      return [read];
+    }
+
+    const next = readSeveral(nodes, read);
+
+    // At the cursor another can come, and so can what is after them all.
+    if (isAtCursor(read)) {
+      return [read, ...next];
+    }
+
+    // Elsewhere the next one is there or it is not.
+    return next.some(({ outcome }) => outcome !== 'invalid') ? next : [read];
   });
 
 /**
@@ -111,7 +122,7 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
   switch (node.kind) {
     case 'slot':
       return 'list' in node && node.list
-        ? readRepeated(
+        ? readListed(
             (item) => readSlot(node, item),
             reading,
             [node],
@@ -127,13 +138,9 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
     case 'choice':
       return readChoice(node, reading);
     case 'repeat':
-      return readRepeated(
-        (item) => readNodes(node.nodes, item),
-        reading,
-        startsOf(node.nodes),
-        undefined,
-        !node.unseparated
-      );
+      return node.unseparated
+        ? readSeveral(node.nodes, reading)
+        : readListed((item) => readNodes(node.nodes, item), reading, startsOf(node.nodes));
     case 'anyOrder':
       return readAnyOrder(node.clauses, reading);
   }

@@ -66,6 +66,12 @@ describe('the spec engine', () => {
     expect(violations).toEqual([]);
   });
 
+  it('runs the code of a command in one place: where a query in brackets is made of commands', () => {
+    expect(
+      files.filter(({ source }) => source.includes('getCommandMethods')).map(({ name }) => name)
+    ).toEqual([join('slots', 'subquery_continuing.ts')]);
+  });
+
   it('lists the keywords in one place, where a keyword can be spelt as a command is', () => {
     expect(files.filter(({ source }) => KEYWORD_LIST.test(source)).map(({ name }) => name)).toEqual(
       ['types.ts']

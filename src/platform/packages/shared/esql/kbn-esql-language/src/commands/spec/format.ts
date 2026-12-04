@@ -55,6 +55,9 @@ export const write = (text: string, kind: Inserted): string =>
 /** The braces of a map as the editor writes them: the cursor is left between them. */
 export const BRACES = '{ $0 }';
 
+/** The brackets of a query as the editor writes them: the cursor is left between them. */
+export const BRACKETS = '($0)';
+
 /**
  * A text as it starts right against something written: with a space, where a thing of its
  * kind has one before it.
