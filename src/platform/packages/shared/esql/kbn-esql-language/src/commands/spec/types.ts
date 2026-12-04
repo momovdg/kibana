@@ -110,6 +110,8 @@ export interface ChoiceNode {
 export interface RepeatNode {
   kind: 'repeat';
   nodes: readonly [SpecNode, ...SpecNode[]];
+  /** Nothing is written between one and the next: they come one after the other. */
+  unseparated?: true;
 }
 
 /** Parts that may each be left out, and come in any order: each is written once at most. */
@@ -217,6 +219,13 @@ export const choice = (...forms: ChoiceNode['forms']): ChoiceNode => ({ kind: 'c
 
 /** One or more of the same parts, separated by commas. */
 export const repeat = (...nodes: RepeatNode['nodes']): RepeatNode => ({ kind: 'repeat', nodes });
+
+/** One or more of the same parts, one after the other with nothing between them. */
+export const several = (...nodes: RepeatNode['nodes']): RepeatNode => ({
+  kind: 'repeat',
+  nodes,
+  unseparated: true,
+});
 
 /** A part that can be given a name, as `name = expression`: with the name, or without it. */
 export const named = (node: SlotOf<'expression' | 'column' | 'constant'>): ChoiceNode =>

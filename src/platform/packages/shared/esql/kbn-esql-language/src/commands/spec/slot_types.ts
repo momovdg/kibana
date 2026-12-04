@@ -318,6 +318,13 @@ export interface SubquerySlot {
    * to go on with after one of that kind, it proposes after the query too.
    */
   standsFor?: EntityKind;
+  /**
+   * The query goes on from the one it is in: it reads from no source of its own, and is made
+   * of the commands that work on rows. What is written inside it is offered here: at its
+   * start and after a pipe those commands, anywhere else what the command the cursor is in
+   * offers. It comes with how the editor names the item that opens one.
+   */
+  continues?: { label: string; detail: string };
 }
 
 /**

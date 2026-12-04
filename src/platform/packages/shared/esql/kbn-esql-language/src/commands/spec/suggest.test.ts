@@ -88,6 +88,31 @@ describe('what every command read from a spec offers', () => {
     });
   });
 
+  describe('a query in brackets that goes on from the query it is in', () => {
+    it('is opened where one can come: at the start, after another, and right before one', async () => {
+      expect(await textsAt(`FROM a | FORK ${CURSOR}`)).toEqual(['($0)']);
+      expect(await textsAt(`FROM a | FORK (LIMIT 1) ${CURSOR}`)).toContain('($0)');
+      expect(await textsAt(`FROM a | FORK (LIMIT 1)${CURSOR}`)).toContain(' ($0)');
+      expect(await textsAt(`FROM a | FORK (LIMIT 1) ${CURSOR} (LIMIT 2)`)).toContain('($0)');
+    });
+
+    it('offers inside it the commands that work on rows, but not its own', async () => {
+      const texts = await textsAt(`FROM a | FORK (${CURSOR}`);
+
+      expect(texts).toEqual(expect.arrayContaining(['WHERE ', 'LIMIT ']));
+      expect(texts).not.toContain('FORK ');
+      expect(texts).not.toContain('FROM ');
+      expect(await textsAt(`FROM a | FORK (LIMIT 1 | ${CURSOR}`)).toContain('WHERE ');
+    });
+
+    it('offers inside it what the command the cursor is in offers, with what is after the cursor', async () => {
+      const texts = await textsAt(`FROM a | FORK (KEEP ${CURSOR}, keywordField)`);
+
+      expect(texts).toContain('doubleField');
+      expect(texts).not.toContain('keywordField');
+    });
+  });
+
   describe('the `=` after a name', () => {
     const detailAt = async (query: string) => {
       const { suggest } = await setup(CURSOR);

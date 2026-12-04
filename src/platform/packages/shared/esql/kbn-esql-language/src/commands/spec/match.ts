@@ -45,13 +45,18 @@ const fixedOf = (
   });
 
 /**
- * An expression or a map: the code that offers it reads the text itself. And a constant whose
- * values are texts: one can be chosen while its quote is open.
+ * An expression or a map: the code that offers it reads the text itself. So does a query in
+ * brackets whose inside is offered: the command the cursor is in reads it. And a constant
+ * whose values are texts: one can be chosen while its quote is open.
  */
 const readsTheText = (expected: Expected): boolean =>
   expected.kind === 'slot' &&
   (expected.slot.role === 'expression' ||
     expected.slot.role === 'map' ||
+    // Once it is opened: before that, nothing of it is written to read.
+    (expected.slot.role === 'subquery' &&
+      expected.slot.continues !== undefined &&
+      expected.start !== undefined) ||
     (expected.slot.role === 'constant' && expected.slot.valuesBy !== undefined));
 
 // Tokens that are left over once everything is written do not belong to the spec.

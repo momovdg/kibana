@@ -52,14 +52,27 @@ const readRepeated = (
   readItem: (reading: Reading) => Reading[],
   reading: Reading,
   items: SlotNode[],
-  isClosed: (read: Reading) => boolean = () => false
+  isClosed: (read: Reading) => boolean = () => false,
+  isSeparated = true
 ): Reading[] =>
-  readItem({ ...reading, endsItem: true }).flatMap((given) => {
+  // Only what a comma can follow is written as an item of a list.
+  readItem({ ...reading, endsItem: isSeparated }).flatMap((given) => {
     // What comes after the list is no item of it.
     const read = { ...given, endsItem: reading.endsItem };
 
     if (read.outcome !== 'written' || isClosed(read)) {
       return [read];
+    }
+    if (!isSeparated) {
+      const next = readRepeated(readItem, read, items, isClosed, isSeparated);
+
+      // With nothing between them, the next one starts where this one ends: at the cursor it
+      // can come, and so can what is after them all; elsewhere it is there or it is not.
+      if (isAtCursor(read)) {
+        return [read, ...next];
+      }
+
+      return next.some(({ outcome }) => outcome !== 'invalid') ? next : [read];
     }
     // It can go on after any of its items.
     if (isAtCursor(read)) {
@@ -114,7 +127,13 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
     case 'choice':
       return readChoice(node, reading);
     case 'repeat':
-      return readRepeated((item) => readNodes(node.nodes, item), reading, startsOf(node.nodes));
+      return readRepeated(
+        (item) => readNodes(node.nodes, item),
+        reading,
+        startsOf(node.nodes),
+        undefined,
+        !node.unseparated
+      );
     case 'anyOrder':
       return readAnyOrder(node.clauses, reading);
   }

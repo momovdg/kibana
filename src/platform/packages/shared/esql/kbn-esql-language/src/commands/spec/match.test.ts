@@ -23,6 +23,7 @@ import {
   symbol,
   word,
   type CommandSpec,
+  several,
 } from './types';
 
 /** The tokens of a text, split at spaces: enough to say where each one starts and ends. */
@@ -690,6 +691,39 @@ describe('matchSpec', () => {
     it('does not read what a bracket opens as a constant', () => {
       expect(at('timezone = {').map(({ kind }) => kind)).toEqual(['slot']);
       expect(at('timezone = {')[0]).toMatchObject({ slot: options });
+    });
+  });
+
+  describe('parts that come one after the other, with nothing between them', () => {
+    const branch = slot('subquery', { continues: { label: 'New', detail: '' } });
+    const branches: CommandSpec = [several(branch)];
+    const kindsAt = (text: string, options = {}) =>
+      matchSpec(branches, tokensOf(text), options).map(({ kind }) => kind);
+
+    it('start with the first one', () => {
+      expect(kindsAt('')).toEqual(['slot']);
+    });
+
+    it('can go on with another one after each, or end there: no comma comes between', () => {
+      expect(kindsAt('( LIMIT 1 )')).toEqual(['end', 'slot']);
+      expect(kindsAt('( LIMIT 1 ) ( LIMIT 2 )')).toEqual(['end', 'slot']);
+    });
+
+    it('are where the cursor is while one is not closed', () => {
+      const [inside, ...others] = matchSpec(branches, tokensOf('( LIMIT 1 ) ( LIMIT'));
+
+      expect(others).toEqual([]);
+      expect(inside).toMatchObject({ kind: 'slot', slot: branch, start: expect.any(Number) });
+    });
+
+    it('take nothing else between them', () => {
+      expect(kindsAt('( LIMIT 1 ) ,')).toEqual([]);
+      expect(kindsAt('( LIMIT 1 ) x')).toEqual([]);
+    });
+
+    it('go on where the lexer could not read the text only inside one: its command reads it', () => {
+      expect(kindsAt('( LIMIT 1 )', { hasUnreadText: true })).toEqual([]);
+      expect(kindsAt('( WHERE a ==', { hasUnreadText: true })).toEqual(['slot']);
     });
   });
 
