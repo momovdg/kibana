@@ -8,6 +8,7 @@
  */
 import { ReplacementRangeStrategyKind } from '../../../language/autocomplete/utils/prefix_range';
 import type { ISuggestionItem } from '../../registry/types';
+import { isText, QUOTE } from '../format';
 import type { OfferContext } from '../offer';
 import type { EntitySlot } from '../types';
 
@@ -15,8 +16,6 @@ import type { EntitySlot } from '../types';
  * A list of entities written as one text in quotes, with the commas in it, as `"a, b"`:
  * what a slot that says so offers inside the quotes, and what it no longer does outside them.
  */
-
-const QUOTE = '"';
 
 /** A list written in one text whose quote is still open: its items, and the one being typed. */
 interface OpenText {
@@ -33,7 +32,7 @@ export const openTextAt = ({
   const last = cursor.tokens[cursor.tokens.length - 1];
   const unread = last ? query.slice(last.end, cursorPosition).trimStart() : '';
 
-  if (!unread.startsWith(QUOTE)) {
+  if (!isText(unread)) {
     return undefined;
   }
 
@@ -69,4 +68,4 @@ export const offerInText = (
 /** Whether the list of a slot is written as one text already: its commas are in the quotes. */
 export const isWrittenInOneText = (slot: EntitySlot, { references }: OfferContext): boolean =>
   slot.inOneText === true &&
-  references.writtenFor(slot).some(({ expression }) => expression.startsWith(QUOTE));
+  references.writtenFor(slot).some(({ expression }) => isText(expression));

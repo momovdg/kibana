@@ -5061,8 +5061,6 @@
     "esqlLanguage.esql.autocomplete.indicesBrowser.suggestionDescription": "データソースブラウザを開く",
     "esqlLanguage.esql.autocomplete.indicesBrowser.suggestionLabel": "データソースを参照",
     "esqlLanguage.esql.autocomplete.inlineCastingTypeDescription": "値を{castingType}にキャスト",
-    "esqlLanguage.esql.autocomplete.inlineStats.commandSuggestion": "インライン統計コマンド",
-    "esqlLanguage.esql.autocomplete.inlineStats.statsKeyword": "STATS キーワード",
     "esqlLanguage.esql.autocomplete.join.commonFieldNote": "（共通フィールド）",
     "esqlLanguage.esql.autocomplete.join.onKeyword": "JOINフィールド条件を指定",
     "esqlLanguage.esql.autocomplete.join.sharedField": "ソースとルックアップインデックスで共有されるフィールド",

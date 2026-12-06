@@ -18,6 +18,7 @@ const map = slot('map', {
       type: 'string',
       description: 'Inference endpoint',
       valuesOf: 'inferenceEndpoint',
+      valuesFor: 'task',
     },
     lambda: { type: 'number' },
   },

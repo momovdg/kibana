@@ -25,6 +25,7 @@ export const rerankSpec: CommandSpec = [
           type: 'string',
           description: 'Inference endpoint',
           valuesOf: 'inferenceEndpoint',
+          valuesFor: 'rerank',
         },
       },
     })

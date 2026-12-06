@@ -7,8 +7,9 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { SpecToken } from './tokens';
+import { holdsBracket, type SpecToken } from './tokens';
 import { readNodes } from './read_nodes';
+import { readsText } from './slots/roles';
 import { isAtCursor, type Expected, type Reading, type WrittenValue } from './reading';
 import type { CommandSpec, SlotNode, SpecNode } from './types';
 
@@ -23,8 +24,9 @@ interface MatchOptions {
   after?: () => SpecToken[];
 }
 
-// A bracket in a word that is not in quotes.
-const MORE_THAN_NAME = /^[^`"].*[(){}[\]]/;
+// A word that holds a bracket after its start, and is not written in quotes.
+const isMoreThanName = (word: string): boolean =>
+  !/^[`"]/.test(word) && holdsBracket(word.slice(1));
 
 /** The keywords, words and symbols of a spec, by kind. */
 const fixedOf = (
@@ -48,25 +50,6 @@ const fixedOf = (
         return node.clauses.flatMap(({ nodes: parts }) => fixedOf(parts));
     }
   });
-
-/**
- * An expression, a map or a query in another language: the code that offers it reads the
- * text itself. So does a query in
- * brackets whose inside is offered: the command the cursor is in reads it. And a constant
- * whose values are texts: one can be chosen while its quote is open.
- */
-const readsTheText = (expected: Expected): boolean =>
-  expected.kind === 'slot' &&
-  (expected.slot.role === 'expression' ||
-    expected.slot.role === 'map' ||
-    expected.slot.role === 'embedded' ||
-    // Once it is opened: before that, nothing of it is written to read.
-    (expected.slot.role === 'subquery' &&
-      expected.slot.continues !== undefined &&
-      expected.start !== undefined) ||
-    (expected.slot.role === 'constant' && expected.slot.valuesBy !== undefined) ||
-    // And entities that are listed in one text: one can be chosen while its quote is open.
-    (expected.slot.role === 'entity' && expected.slot.inOneText === true));
 
 // Tokens that are left over once everything is written do not belong to the spec.
 const followsSpec = (reading: Reading): boolean =>
@@ -95,6 +78,32 @@ export const readSpec = (
   }).filter(followsSpec);
 };
 
+// A slot of a spec is written out once, however often it is compared: it does not change.
+const slotKeys = new WeakMap<object, string>();
+
+const keyOfSlot = (slot: object): string => {
+  const kept = slotKeys.get(slot);
+
+  if (kept !== undefined) {
+    return kept;
+  }
+
+  const key = JSON.stringify(slot);
+
+  slotKeys.set(slot, key);
+
+  return key;
+};
+
+const isSlot = (value: unknown): value is object =>
+  typeof value === 'object' && value !== null && 'kind' in value && value.kind === 'slot';
+
+/** What tells two expected things apart: two slots written the same way are the same. */
+const keyOf = (expected: Expected): string =>
+  JSON.stringify(expected, (name, value) =>
+    name !== '' && isSlot(value) && 'role' in value ? keyOfSlot(value) : value
+  );
+
 const withoutDuplicates = (expected: Expected[]): Expected[] => {
   const seen = new Set<string>();
   // A symbol is offered once, whatever it does in each way to read the text: where it gives
@@ -107,7 +116,7 @@ const withoutDuplicates = (expected: Expected[]): Expected[] => {
       item.kind === 'symbol' && namesColumn(item.text) ? { ...item, namesColumn: true } : item
     )
     .filter((item) => {
-      const key = JSON.stringify(item);
+      const key = keyOf(item);
 
       return seen.has(key) ? false : Boolean(seen.add(key));
     });
@@ -185,7 +194,7 @@ export const matchSpec = (
 
   // A word that holds a bracket is more than a name: as with what the lexer could not read,
   // only what reads the text itself can take it.
-  const isMoreThanName = word !== undefined && MORE_THAN_NAME.test(word.text);
+  const holdsMore = word !== undefined && isMoreThanName(word.text);
 
-  return hasUnreadText || isMoreThanName ? expected.filter(readsTheText) : expected;
+  return hasUnreadText || holdsMore ? expected.filter(readsText) : expected;
 };

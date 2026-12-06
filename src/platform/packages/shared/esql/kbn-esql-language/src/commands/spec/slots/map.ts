@@ -14,14 +14,29 @@ import {
 } from '../../definitions/utils/autocomplete/map_expression';
 import { buildMapValueCompleteItem } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
-import { BRACES, withSymbol } from '../format';
+import { BRACES, withSymbol, quoted } from '../format';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
-import type { MapParameter, MapParameters as KeysOfMap, NamedValue } from '../slot_types';
+import type {
+  KindAsked,
+  MapParameter,
+  MapParameters as KeysOfMap,
+  NamedValue,
+} from '../slot_types';
 import type { MapSlot } from '../types';
 import { entityOf, writtenKey } from './entity';
 import { envOf } from './entity_offer';
 import { readMapText, readOpenList, valuesByKey } from './map_list';
+
+/** The kinds of entity the values of a map can be, whichever keys it has. */
+export const kindsOfMap = ({ parameters, parametersBy }: MapSlot): KindAsked[] =>
+  [parameters ?? {}, ...Object.values(parametersBy?.values ?? {})]
+    .flatMap((keys) => Object.values(keys))
+    .flatMap((parameter) =>
+      parameter.type === 'string' && parameter.valuesOf
+        ? [{ kind: parameter.valuesOf, purpose: parameter.valuesFor }]
+        : []
+    );
 
 /** Values that are proposed: each under its own name where it has one, with what is said of it. */
 const buildProposed = (
@@ -121,7 +136,7 @@ const offerListed = (
 
   return all
     .filter((value) => !list.written.includes(value))
-    .map((value) => buildMapValueCompleteItem(`"${value}"`));
+    .map((value) => buildMapValueCompleteItem(quoted(value)));
 };
 
 /**

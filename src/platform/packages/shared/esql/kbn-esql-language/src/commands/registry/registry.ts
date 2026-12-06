@@ -108,6 +108,8 @@ export interface ICommandMetadata {
   requiresTimeseriesSource?: boolean; // Optional property to indicate the command is only available when the source command is TS
   hiddenAfterCommands?: string[]; // Optional list of command names; this command is not suggested when any of them appear before the cursor, in the pipeline or in the query header
   subquerySource?: boolean; // Optional property to indicate if the command can start a subquery expression.
+  previewAsSubquerySource?: boolean; // Optional property to indicate that the command is still in technical preview as what a subquery starts with, though it may not be otherwise.
+  readsSources?: boolean; // Optional property to indicate that the command reads from sources that exist where the query runs: its arguments are their names.
   hiddenWhenQueryContainsSubqueries?: boolean; // Optional property to hide the command when the query contains subqueries.
   docPreserving?: boolean; // Optional property to indicate each output row still maps to one input document, so a full-text WHERE before it can be reused by HIGHLIGHT.
 }
@@ -163,6 +165,12 @@ export interface ICommandRegistry {
   getTimeseriesCommandNames(): string[];
 
   /**
+   * Retrieves the names of the commands that read from sources that exist where the query runs.
+   * @returns An array of command names.
+   */
+  getSourceReadingCommandNames(): string[];
+
+  /**
    * Retrieves a command by its name, including its methods and optional metadata.
    * @param commandName The name of the command to retrieve.
    * @returns The ICommand object if found, otherwise undefined.
@@ -170,11 +178,23 @@ export interface ICommandRegistry {
   getCommandByName(commandName: string): ICommand | undefined;
 }
 
+/**
+ * What a command can ask for to say the columns after it. The columns of what a query reads
+ * are asked for by the kind of thing it is, with its name: a command says what it reads, and
+ * what gives the columns knows no command.
+ */
 export interface IAdditionalFields {
-  fromJoin: (cmd: ESQLCommand) => Promise<ESQLFieldWithMetadata[]>;
-  fromEnrich: (cmd: ESQLCommand) => Promise<ESQLFieldWithMetadata[]>;
-  fromFrom: (cmd: ESQLCommand) => Promise<ESQLFieldWithMetadata[]>;
-  fromPromql?: (cmd: ESQLCommand) => Promise<ESQLFieldWithMetadata[]>;
+  /** The columns of the sources a command reads from, as it writes them. */
+  sourceColumns: (command: ESQLCommand) => Promise<ESQLFieldWithMetadata[]>;
+  /** The columns of a lookup index, by its name. */
+  lookupIndexColumns: (name: string) => Promise<ESQLFieldWithMetadata[]>;
+  /** The fields an enrich policy adds, by its name. None where no policy has that name. */
+  policyColumns: (name: string) => Promise<ESQLFieldWithMetadata[]>;
+  /**
+   * The columns of the indices that hold time series, by their names: of every one there is
+   * where none is named.
+   */
+  timeSeriesColumns?: (names?: string) => Promise<ESQLFieldWithMetadata[]>;
   /** True when the pipeline source command is TS, so STATS output typing can apply implicit aggregates. */
   isTimeseriesSource?: boolean;
   /** LET bindings that FROM sources of the current pipeline can reference. */
@@ -199,6 +219,7 @@ export class CommandRegistry implements ICommandRegistry {
   private sourceCommandNames: string[] = [];
   private processingCommandNames: string[] = [];
   private timeseriesCommandNames: string[] = [];
+  private sourceReadingCommandNames: string[] = [];
 
   constructor() {
     this.commands = new Map<
@@ -229,6 +250,10 @@ export class CommandRegistry implements ICommandRegistry {
 
       if (command.metadata.isTimeseries) {
         this.timeseriesCommandNames.push(command.name);
+      }
+
+      if (command.metadata.readsSources) {
+        this.sourceReadingCommandNames.push(command.name);
       }
     }
   }
@@ -272,6 +297,14 @@ export class CommandRegistry implements ICommandRegistry {
    */
   public getTimeseriesCommandNames(): string[] {
     return this.timeseriesCommandNames;
+  }
+
+  /**
+   * Retrieves the names of the commands that read from sources that exist where the query runs.
+   * @returns An array of command names.
+   */
+  public getSourceReadingCommandNames(): string[] {
+    return this.sourceReadingCommandNames;
   }
 
   /**

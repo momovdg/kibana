@@ -8,19 +8,15 @@
  */
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import {
-  commaCompleteItem,
-  newLineCompleteItem,
-  pipeCompleteItem,
-} from '../registry/complete_items';
 import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../registry/types';
 import type { Cursor } from './cursor';
-import { beforeSymbol, format, kindOfSymbol } from './format';
+import { beforeSymbol } from './format';
 import { buildKeywordItem } from './keyword';
 import type { Expected } from './reading';
 import type { References } from './references';
-import { offerAtEnd, offerSlot, takesMore } from './slots/roles';
-import { isWrittenNext, symbolItem, symbolWrittenAfter } from './written_next';
+import { offerEnd, offerSeparator, offerSymbol } from './punctuation';
+import { offerSlot } from './slots/roles';
+import { symbolWrittenAfter } from './written_next';
 
 /** The cursor, as an offer reads it. */
 type OfferCursor = Omit<Cursor, 'hasUnreadText'> & Partial<Pick<Cursor, 'hasUnreadText'>>;
@@ -116,35 +112,10 @@ export async function offer(given: Expected, context: OfferContext): Promise<ISu
     case 'word':
       return [buildKeywordItem(expected, position)];
     case 'symbol':
-      // A symbol that is written right after the cursor is not written again.
-      return isWrittenNext(expected.text, context)
-        ? []
-        : [
-            format(
-              symbolItem(expected.text, expected.namesColumn),
-              kindOfSymbol(expected.text),
-              position
-            ),
-          ];
-    case 'separator': {
-      // No comma where the list can take nothing more, nor where one is written next.
-      const canGoOn = await Promise.all(expected.items.map((slot) => takesMore(slot, context)));
-
-      const isWritten = isWrittenNext(',', context);
-
-      return !isWritten && (canGoOn.includes(true) || !expected.items.length)
-        ? [format(commaCompleteItem, 'separator', position)]
-        : [];
-    }
+      return offerSymbol(expected, context);
+    case 'separator':
+      return offerSeparator(expected, context);
     case 'end':
-      // A command does not end right before a bracket that opens: what is in it is a part
-      // of the command.
-      return isWrittenNext('(', context)
-        ? []
-        : [
-            newLineCompleteItem,
-            format(pipeCompleteItem, 'pipe', position),
-            ...(await offerAtEnd(expected.after, context)),
-          ];
+      return offerEnd(expected, context);
   }
 }

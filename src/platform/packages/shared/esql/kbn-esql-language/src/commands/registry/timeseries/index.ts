@@ -27,6 +27,8 @@ export const timeseriesCommand = {
   metadata: {
     type: 'source' as const,
     subquerySource: true,
+    previewAsSubquerySource: true,
+    readsSources: true,
     hidden: false,
     preview: true,
     isTimeseries: true,

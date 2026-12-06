@@ -38,6 +38,7 @@ const options = optional(
           }
         ),
         valuesOf: 'inferenceEndpoint',
+        valuesFor: 'text_embedding',
       },
       type: {
         type: 'string',

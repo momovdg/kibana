@@ -376,7 +376,7 @@ export function createCustomCallbackMocks(
 
   return {
     getColumnsFor: jest.fn(async (params) => {
-      if (params?.query === 'FROM join_index') {
+      if (params?.query === 'FROM "join_index"') {
         return lookupIndexFields;
       }
 

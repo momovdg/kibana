@@ -5045,8 +5045,6 @@
     "esqlLanguage.esql.autocomplete.indicesBrowser.suggestionDescription": "Ouvrir le navigateur de sources de données",
     "esqlLanguage.esql.autocomplete.indicesBrowser.suggestionLabel": "Parcourir les sources de données",
     "esqlLanguage.esql.autocomplete.inlineCastingTypeDescription": "Convertir la valeur en {castingType}",
-    "esqlLanguage.esql.autocomplete.inlineStats.commandSuggestion": "Commande INLINE STATS",
-    "esqlLanguage.esql.autocomplete.inlineStats.statsKeyword": "Mot-clé STATS",
     "esqlLanguage.esql.autocomplete.join.commonFieldNote": "(champ commun)",
     "esqlLanguage.esql.autocomplete.join.onKeyword": "Spécifier des conditions de champ JOIN",
     "esqlLanguage.esql.autocomplete.join.sharedField": "Champ partagé entre la source et l'index lookup",

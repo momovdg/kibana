@@ -22,9 +22,9 @@ describe('FORK', () => {
       previousCommandFields,
       '',
       {
-        fromEnrich: () => Promise.resolve([]),
-        fromJoin: () => Promise.resolve([]),
-        fromFrom: () => Promise.resolve([]),
+        policyColumns: () => Promise.resolve([]),
+        lookupIndexColumns: () => Promise.resolve([]),
+        sourceColumns: () => Promise.resolve([]),
       }
     );
 
@@ -50,9 +50,9 @@ describe('FORK', () => {
       previousCommandFields,
       '',
       {
-        fromEnrich: () => Promise.resolve([]),
-        fromJoin: () => Promise.resolve([]),
-        fromFrom: () => Promise.resolve([]),
+        policyColumns: () => Promise.resolve([]),
+        lookupIndexColumns: () => Promise.resolve([]),
+        sourceColumns: () => Promise.resolve([]),
       }
     );
 
@@ -80,7 +80,7 @@ describe('FORK', () => {
       previousCommandFields,
       '',
       {
-        fromEnrich: () =>
+        policyColumns: () =>
           Promise.resolve([
             {
               name: 'from-enrich',
@@ -88,7 +88,7 @@ describe('FORK', () => {
               userDefined: false,
             },
           ]),
-        fromJoin: () =>
+        lookupIndexColumns: () =>
           Promise.resolve([
             {
               name: 'from-join',
@@ -96,7 +96,7 @@ describe('FORK', () => {
               userDefined: false,
             },
           ]),
-        fromFrom: () =>
+        sourceColumns: () =>
           Promise.resolve([
             {
               name: 'from-from',
@@ -133,9 +133,9 @@ describe('FORK', () => {
       previousCommandFields,
       '',
       {
-        fromEnrich: () => Promise.resolve([]),
-        fromJoin: () => Promise.resolve([]),
-        fromFrom: () => Promise.resolve([]),
+        policyColumns: () => Promise.resolve([]),
+        lookupIndexColumns: () => Promise.resolve([]),
+        sourceColumns: () => Promise.resolve([]),
       }
     );
 
@@ -163,9 +163,9 @@ describe('FORK', () => {
         previousCommandFields,
         '',
         {
-          fromEnrich: () => Promise.resolve([]),
-          fromJoin: () => Promise.resolve([]),
-          fromFrom: () => Promise.resolve([]),
+          policyColumns: () => Promise.resolve([]),
+          lookupIndexColumns: () => Promise.resolve([]),
+          sourceColumns: () => Promise.resolve([]),
         }
       );
 
@@ -191,9 +191,9 @@ describe('FORK', () => {
         previousCommandFields,
         '',
         {
-          fromEnrich: () => Promise.resolve([]),
-          fromJoin: () => Promise.resolve([]),
-          fromFrom: () => Promise.resolve([]),
+          policyColumns: () => Promise.resolve([]),
+          lookupIndexColumns: () => Promise.resolve([]),
+          sourceColumns: () => Promise.resolve([]),
         }
       );
 
@@ -218,9 +218,9 @@ describe('FORK', () => {
         previousCommandFields,
         '',
         {
-          fromEnrich: () => Promise.resolve([]),
-          fromJoin: () => Promise.resolve([]),
-          fromFrom: () => Promise.resolve([]),
+          policyColumns: () => Promise.resolve([]),
+          lookupIndexColumns: () => Promise.resolve([]),
+          sourceColumns: () => Promise.resolve([]),
         }
       );
 

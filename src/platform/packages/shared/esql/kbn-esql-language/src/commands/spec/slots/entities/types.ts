@@ -8,7 +8,12 @@
  */
 
 import type { ESQLFieldWithMetadata } from '@kbn/esql-types';
-import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../../../registry/types';
+import type {
+  EditorResources,
+  ICommandCallbacks,
+  ICommandContext,
+  ISuggestionItem,
+} from '../../../registry/types';
 import type { EntityCapabilities, EntityKind } from '../../slot_types';
 
 /** What a kind of entity is asked with: what the editor knows, and what is typed of a name. */
@@ -17,7 +22,12 @@ export interface EntityEnv {
   callbacks?: ICommandCallbacks;
   /** What is typed of the name at the cursor, without what can be written before a name. */
   typed?: string;
+  /** The query up to the cursor: what the editor is asked about, where it is asked of a query. */
+  written?: string;
 }
+
+/** What a kind of entity knows of the ones there are, as the editor keeps it for a command. */
+export type Known = Partial<Omit<ICommandContext, 'columns'>>;
 
 /** What the editor offers where an entity is expected. */
 export interface EntityItems {
@@ -35,6 +45,16 @@ export interface EntityItems {
 
 /** What every kind of entity says: how the editor lists the ones there are. */
 interface Listed {
+  /**
+   * What the kind asks the editor for before a command is read: the ones there are, where
+   * the query runs, and the ones for a purpose where it is asked for one. A kind that knows
+   * its entities without asking has none.
+   */
+  load?: (
+    resources: EditorResources,
+    known: ICommandContext | undefined,
+    purpose?: string
+  ) => Promise<Known>;
   /** The entities there are, and what the editor can do where one is expected. */
   list: (env: EntityEnv) => EntityItems | Promise<EntityItems>;
   /**

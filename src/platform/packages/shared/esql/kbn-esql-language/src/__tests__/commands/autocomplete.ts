@@ -45,7 +45,7 @@ import { mockContext, getMockCallbacks } from './context_fixtures';
 import { getSafeInsertText } from '../../commands/definitions/utils';
 import { timeUnitsToSuggest } from '../../commands/definitions/constants';
 import { findAutocompleteAstPosition } from '../../language/shared/parse_for_autocomplete_query';
-import { FUNCTIONS_TO_IGNORE } from '../../commands/registry/eval/autocomplete';
+import { FUNCTIONS_TO_IGNORE } from '../../commands/registry/eval/spec';
 import { attachReplacementRanges } from '../../language/autocomplete/utils/prefix_range';
 
 export const IGNORED_FUNCTIONS_BY_LOCATION: { [K in Location]?: string[] } = {

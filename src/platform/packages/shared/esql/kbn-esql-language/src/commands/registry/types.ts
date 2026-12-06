@@ -210,7 +210,27 @@ export interface ESQLPolicy {
   enrichFields: string[];
 }
 
+/**
+ * What the editor can be asked about where the query runs: the sources, policies and
+ * endpoints there are, and what it recommends. Each is asked by what needs it.
+ */
+export type EditorResources = Pick<
+  ESQLCallbacks,
+  | 'getSources'
+  | 'getViews'
+  | 'getDatasets'
+  | 'getTimeseriesIndices'
+  | 'getJoinIndices'
+  | 'getPolicies'
+  | 'getInferenceEndpoints'
+  | 'getEditorExtensions'
+  | 'getPreferences'
+  | 'canSuggestVariables'
+  | 'getVariables'
+>;
+
 export interface ICommandCallbacks {
+  resources?: EditorResources;
   getByType?: GetColumnsByTypeFn;
   getSuggestedUserDefinedColumnName?: (extraFieldNames?: string[] | undefined) => string;
   getColumnsForQuery?: (query: string) => Promise<ESQLColumnData[]>;

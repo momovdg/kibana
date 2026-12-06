@@ -14,6 +14,7 @@ const grouping = slot('expression', {
   functions: Location.STATS_BY,
   unique: true,
   dateHistogram: true,
+  control: true,
 });
 
 // The groupings are worked out first: an aggregation and its filter read the names they
@@ -22,6 +23,7 @@ const aggregation = slot('expression', {
   functions: Location.STATS,
   aggregates: { overTimeSeries: Location.STATS_TIMESERIES },
   reads: grouping,
+  control: true,
 });
 
 const filter = slot('expression', {
@@ -29,6 +31,7 @@ const filter = slot('expression', {
   type: 'boolean',
   subqueries: true,
   reads: grouping,
+  control: true,
 });
 
 /** `[column =] expression [WHERE boolean_expression]`, one or more. */

@@ -12,7 +12,7 @@ import { buildConstantsDefinitions } from '../../definitions/utils/literals';
 import { buildAddValuePlaceholder } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import type { CursorPosition } from '../cursor';
-import { afterWritten, write } from '../format';
+import { afterWritten, quoted, write } from '../format';
 import type { ConstantSlot } from '../slot_types';
 
 /*
@@ -20,15 +20,13 @@ import type { ConstantSlot } from '../slot_types';
  * typed takes its place.
  */
 
-const QUOTE = '"';
-
 /**
  * A text in quotes for the user to fill in, named by what it stands for: the cursor is left
  * on it, so what is typed takes its place.
  */
 export const buildTextToFill = (label: string, position: CursorPosition): ISuggestionItem => {
   const [item] = buildConstantsDefinitions(
-    [`"$\{0:${label}}"`],
+    [quoted(`$\{0:${label}}`)],
     '',
     undefined,
     undefined,
@@ -57,7 +55,7 @@ export const buildVectorToFill = (label: string, position: CursorPosition): ISug
 
 /** A value to type over, shown as one of its kind: in quotes where it is a text. */
 export const buildValueToFill = (
-  { value, label, detail, quoted }: NonNullable<ConstantSlot['valueToFill']>,
+  { value, label, detail, quoted: isQuoted }: NonNullable<ConstantSlot['valueToFill']>,
   position: CursorPosition
 ): ISuggestionItem => {
   const snippet = `$\{0:${value}}`;
@@ -66,6 +64,6 @@ export const buildValueToFill = (
     ...buildAddValuePlaceholder('value'),
     label,
     detail,
-    text: afterWritten(quoted ? `${QUOTE}${snippet}${QUOTE}` : snippet, 'filled', position),
+    text: afterWritten(isQuoted ? quoted(snippet) : snippet, 'filled', position),
   };
 };

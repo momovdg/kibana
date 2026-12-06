@@ -13,11 +13,10 @@ import { afterWritten, withSymbol } from '../format';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { SubquerySlot } from '../slot_types';
+import { OPENS_QUERY } from '../tokens';
 import { isWrittenNext } from '../written_next';
 import { offerAfterKind } from './entity_offer';
 import { offerContinuing } from './subquery_continuing';
-
-const OPENS = '(';
 
 /**
  * What a query in brackets offers. One that goes on from the query it is in has its own
@@ -40,11 +39,11 @@ export const offerSubquery = async (
     expected.start === undefined &&
     !context.context?.isCursorInSubquery &&
     !cursor.word &&
-    !isWrittenNext(OPENS, context);
+    !isWrittenNext(OPENS_QUERY, context);
 
   return {
     items: canStart
-      ? buildSubqueryCompleteItems({ previewCommands: slot.preview }).map((item) =>
+      ? buildSubqueryCompleteItems().map((item) =>
           withSymbol(
             { ...item, text: afterWritten(item.text, 'value', cursor.position) },
             expected.followedBy

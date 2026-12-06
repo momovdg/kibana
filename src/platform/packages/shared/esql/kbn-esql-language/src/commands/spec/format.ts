@@ -52,6 +52,15 @@ export type Inserted = keyof typeof SPACING;
 export const write = (text: string, kind: Inserted): string =>
   SPACING[kind].after ? `${text} ` : text;
 
+/** What a text is written in. */
+export const QUOTE = '"';
+
+/** A text as it is written: in quotes. */
+export const quoted = (text: string): string => `${QUOTE}${text}${QUOTE}`;
+
+/** Whether something written is a text, or the start of one: it opens with a quote. */
+export const isText = (written: string | undefined): boolean => written?.startsWith(QUOTE) === true;
+
 /** The braces of a map as the editor writes them: the cursor is left between them. */
 export const BRACES = '{ $0 }';
 

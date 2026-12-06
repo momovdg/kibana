@@ -25,6 +25,15 @@ import type { EntityEnv, EntityKindDefinition } from './types';
 
 const NO_EXTENSIONS = { recommendedFields: [], recommendedQueries: [] };
 
+/**
+ * What the editor recommends for the query as it is written: asked for once the query has
+ * what it reads from, and not before.
+ */
+export const recommendedFor = async ({ callbacks, context, written = '' }: EntityEnv) =>
+  (await callbacks?.resources?.getEditorExtensions?.(written)) ??
+  context?.editorExtensions ??
+  NO_EXTENSIONS;
+
 /** What a query can read from, by kind. A query in brackets with a name hides what has it. */
 const visibleSources = (context: ICommandContext | undefined) => {
   const namedSubqueries = context?.namedSubqueries?.map(({ name }) => name) ?? [];
@@ -64,6 +73,19 @@ const timeSeriesCommand = (): string | undefined =>
  * a name. An index that holds time series is read by the command for time series.
  */
 export const source: EntityKindDefinition<'source'> = {
+  load: async ({ getSources, getViews, getDatasets }) => {
+    const [sources, views, datasets] = await Promise.all([
+      getSources?.(),
+      getViews?.(),
+      getDatasets?.(),
+    ]);
+
+    return {
+      ...(getSources && { sources: sources ?? [] }),
+      ...(getViews && { views: views?.views ?? [] }),
+      ...(getDatasets && { datasets: datasets?.datasets ?? [] }),
+    };
+  },
   list: async (env) => {
     const { namedSubqueries, sources, views, datasets } = visibleSources(env.context);
     const indices = getSourceSuggestions(sources, []);
@@ -102,9 +124,6 @@ export const source: EntityKindDefinition<'source'> = {
     },
   },
   // The queries the editor recommends to go on with, once the query has what it reads from.
-  thenOffers: ({ context, callbacks }) =>
-    getRecommendedQueriesSuggestions(
-      context?.editorExtensions ?? NO_EXTENSIONS,
-      callbacks?.getByType
-    ),
+  thenOffers: async (env) =>
+    getRecommendedQueriesSuggestions(await recommendedFor(env), env.callbacks?.getByType),
 };

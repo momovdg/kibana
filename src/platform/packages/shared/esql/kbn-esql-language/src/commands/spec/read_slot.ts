@@ -8,8 +8,8 @@
  */
 
 import { depthOf, type SpecToken } from './tokens';
-import { readBracketed } from './read_bracketed';
-import { canBeName, canBeValueOf } from './value_rules';
+import { canBeValue, readsWordsAsValues } from './slots/roles';
+import { canBeName } from './value_rules';
 import {
   expecting,
   invalid,
@@ -54,10 +54,10 @@ const endOfValue = (reading: Reading): number => {
  */
 const canStartValue = (token: SpecToken, slot: SlotNode, reading: Reading): boolean =>
   !endsValue(token, reading) ||
-  (slot.role !== 'constant' && reading.nameWords.has(token.text.toUpperCase()));
+  (readsWordsAsValues(slot) && reading.nameWords.has(token.text.toUpperCase()));
 
-/** The value of a slot. */
-const readValue = (slot: SlotNode, reading: Reading): Reading => {
+/** The value of a slot that is one thing written whole: a name, a literal. */
+export const readValue = (slot: SlotNode, reading: Reading): Reading => {
   const token = nextToken(reading);
 
   if (!token) {
@@ -78,7 +78,7 @@ const readValue = (slot: SlotNode, reading: Reading): Reading => {
   const end = endOfValue(reading);
   const valueTokens = reading.tokens.slice(reading.index, end);
 
-  return canBeValueOf(slot, valueTokens) ? withValue(reading, slot, end) : invalid(reading);
+  return canBeValue(slot, valueTokens) ? withValue(reading, slot, end) : invalid(reading);
 };
 
 /** The index where an expression ends: the first thing that ends a value outside its brackets. */
@@ -103,7 +103,7 @@ const endOfExpression = (reading: Reading): number => {
  * reaches the cursor it can go on there, and what follows it can come too once it is whole,
  * which only that code can tell: so there is a second reading, of what follows it.
  */
-const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
+export const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
   const end = endOfExpression(reading);
 
   if (end < reading.tokens.length) {
@@ -132,7 +132,7 @@ const BETWEEN_PARTS = /^[,=;]$/;
  * the code of that language reads it. It does not start with a name and an `=`: that is the
  * name it is given. Nor with what stands between the parts of a command.
  */
-const readEmbedded = (slot: SlotNode, reading: Reading): Reading => {
+export const readEmbedded = (slot: SlotNode, reading: Reading): Reading => {
   const [first, second] = reading.tokens.slice(reading.index);
 
   const isNameGiven = first && second?.text === '=' && canBeName([first]);
@@ -146,23 +146,4 @@ const readEmbedded = (slot: SlotNode, reading: Reading): Reading => {
         ...(reading.isNamed && { isNamed: true }),
         start: first?.start,
       });
-};
-
-/** A slot, each way it can be read. */
-export const readSlot = (slot: SlotNode, reading: Reading): Reading[] => {
-  switch (slot.role) {
-    case 'expression':
-      return readExpression(slot, reading);
-    case 'map':
-      return [readBracketed(slot, '{', reading)];
-    case 'subquery':
-      return [readBracketed(slot, '(', reading)];
-    case 'embedded':
-      return [readEmbedded(slot, reading)];
-    case 'column':
-    case 'constant':
-    case 'entity':
-    case 'newName':
-      return [readValue(slot, reading)];
-  }
 };

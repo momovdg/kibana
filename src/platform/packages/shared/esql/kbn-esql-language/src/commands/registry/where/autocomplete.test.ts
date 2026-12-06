@@ -165,13 +165,11 @@ describe('WHERE Autocomplete', () => {
         ]);
       });
 
-      test('suggests creating a control when controls are supported', async () => {
-        await whereExpectSuggestions(
-          'from a | where textField : ',
-          ['"${0:value}"', ''],
-          undefined,
-          { ...mockContext, supportsControls: true }
-        );
+      test('proposes no control, whatever the editor supports: the editor never did here', async () => {
+        await whereExpectSuggestions('from a | where textField : ', ['"${0:value}"'], undefined, {
+          ...mockContext,
+          supportsControls: true,
+        });
       });
 
       test('suggests logical continuations after a complete match expression', async () => {

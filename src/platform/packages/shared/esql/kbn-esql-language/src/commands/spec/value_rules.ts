@@ -7,12 +7,16 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { depthOf, type SpecToken } from './tokens';
-import type { SlotNode } from './types';
-
-const BRACKET = /[(){}[\]]/;
+import { isText } from './format';
+import { depthOf, holdsBracket, type SpecToken } from './tokens';
+import type { ConstantSlot } from './types';
 
 const text = (tokens: SpecToken[]): string => tokens.map((token) => token.text).join('');
+
+/*
+ * What the value of a slot can be made of, by what the slot takes. It tells apart two parts of
+ * a spec that can stand in the same place, as a name and a text.
+ */
 
 /**
  * Whether some tokens can be a name: one is a name for the grammar too, not a word of the
@@ -23,43 +27,21 @@ export const canBeName = (tokens: SpecToken[]): boolean =>
   !/^\d/.test(tokens[0]?.text ?? '') &&
   tokens.every(
     // Nor does one hold a bracket, which the grammar reads as a part of a name in places.
-    ({ isName, text: part }) => isName !== false && (part.startsWith('`') || !BRACKET.test(part))
+    ({ isName, text: part }) => isName !== false && (part.startsWith('`') || !holdsBracket(part))
   );
 
+/** Whether some tokens can be a column: a text in quotes is none. */
+export const canBeColumn = ([first]: SpecToken[]): boolean => !isText(first.text);
+
 /**
- * Whether some tokens written against each other can be the value of a slot, by what the slot
- * takes. It tells apart two parts of a spec that can stand in the same place, as a name and a
- * text.
+ * Whether some tokens can be a constant. One of the words a constant can be is its value,
+ * though the grammar reads it as a name; and where it is one of a few words, no other value
+ * is one. Otherwise it is a literal: no name is one, nor what a bracket opens. What starts
+ * with a digit is a number, with its unit where it has one, and what starts with a quote is a
+ * text, whatever the grammar reads them as where they are written.
  */
-export const canBeValueOf = (slot: SlotNode, tokens: SpecToken[]): boolean => {
-  const [first] = tokens;
-
-  switch (slot.role) {
-    case 'newName':
-      return canBeName(tokens);
-    // A text in quotes is no column.
-    case 'column':
-      return !first.text.startsWith('"');
-    case 'constant': {
-      // One of the words a constant can be is its value, though the grammar reads it as a
-      // name; and where it is one of a few words, no other value is one.
-      if (slot.words) {
-        return Object.keys(slot.words).includes(text(tokens).toLowerCase());
-      }
-
-      // Otherwise it is a literal: no name is one, nor what a bracket opens. What starts
-      // with a digit is a number, with its unit where it has one, and what starts with a
-      // quote is a text, whatever the grammar reads them as where they are written.
-      return (
-        depthOf(first) === 0 &&
-        !tokens.some(({ isName, text: part }) => isName && part !== '.' && !/^[\d']/.test(part))
-      );
-    }
-    case 'entity':
-    case 'expression':
-    case 'map':
-    case 'subquery':
-    case 'embedded':
-      return true;
-  }
-};
+export const canBeConstant = ({ words }: ConstantSlot, tokens: SpecToken[]): boolean =>
+  words
+    ? Object.keys(words).includes(text(tokens).toLowerCase())
+    : depthOf(tokens[0]) === 0 &&
+      !tokens.some(({ isName, text: part }) => isName && part !== '.' && !/^[\d']/.test(part));

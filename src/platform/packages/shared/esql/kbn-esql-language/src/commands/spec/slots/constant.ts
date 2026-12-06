@@ -15,23 +15,27 @@ import { buildConstantsDefinitions, getDateLiterals } from '../../definitions/ut
 import { buildAddValuePlaceholder } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import type { CursorPosition } from '../cursor';
-import { format, withSymbol } from '../format';
+import { format, isText, QUOTE, quoted, withSymbol } from '../format';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { NamedValues } from '../slot_types';
 import type { ConstantSlot } from '../types';
+import { controlsOf } from './controls';
 import { writtenKey } from './entity';
 import { buildTextToFill, buildValueToFill } from './fill';
 import { offerAround } from './typed_word';
 
 /** A control for the value, where the editor can make one, and the controls that exist. */
-const offerControls = (type: ESQLVariableType, { context }: OfferContext): ISuggestionItem[] =>
-  getControlSuggestionIfSupported(
-    Boolean(context?.supportsControls),
+const offerControls = (type: ESQLVariableType, context: OfferContext): ISuggestionItem[] => {
+  const { supportsControls, variables } = controlsOf(context);
+
+  return getControlSuggestionIfSupported(
+    Boolean(supportsControls),
     type,
     ControlTriggerSource.SMART_SUGGESTION,
-    context?.variables
+    variables
   );
+};
 
 // A number, or one of the words that are values: written whole, it can be all of a value.
 const WHOLE_LITERAL = /^(-?\d+(\.\d+)?|true|false|null)$/i;
@@ -39,15 +43,13 @@ const WHOLE_LITERAL = /^(-?\d+(\.\d+)?|true|false|null)$/i;
 // A number with its unit.
 const WITH_UNIT = /^\d+(\.\d+)?[a-z]+$/i;
 
-const QUOTE = '"';
-
 /** A value the editor proposes, with what it says about it. */
-const buildValue = (value: string, detail: string, isText: boolean): ISuggestionItem => ({
+const buildValue = (value: string, detail: string, isQuoted: boolean): ISuggestionItem => ({
   label: value,
   text: value,
   kind: 'Value',
   detail,
-  category: isText ? SuggestionCategory.CONSTANT_VALUE : SuggestionCategory.VALUE,
+  category: isQuoted ? SuggestionCategory.CONSTANT_VALUE : SuggestionCategory.VALUE,
 });
 
 /** The ways the editor has to give a point in time: one that inserts nothing opens a picker. */
@@ -69,20 +71,18 @@ const namedValuesOf = (
  * that is open, it takes the place of what is typed there.
  */
 const offerNamedValues = (
-  { quoted, values }: NamedValues,
+  { quoted: isQuoted, values }: NamedValues,
   { cursor: { word, position } }: OfferContext
 ): ISuggestionItem[] => {
   const items = Object.entries(values).map(([value, detail]) =>
-    buildValue(value, detail, quoted === true)
+    buildValue(value, detail, isQuoted === true)
   );
 
-  if (!quoted) {
+  if (!isQuoted) {
     return items.map((item) => format(item, 'value', position));
   }
-  if (!word?.text.startsWith(QUOTE)) {
-    return items.map((item) =>
-      format({ ...item, text: `${QUOTE}${item.text}${QUOTE}` }, 'value', position)
-    );
+  if (!word || !isText(word.text)) {
+    return items.map((item) => format({ ...item, text: quoted(item.text) }, 'value', position));
   }
 
   const typed = word.text.slice(QUOTE.length);
@@ -128,7 +128,7 @@ export const offerConstants = (
   const named = namedValuesOf(slot, context);
 
   // Inside a quote that is open, a text is chosen: nothing is written after it there.
-  if (word?.text.startsWith(QUOTE)) {
+  if (isText(word?.text)) {
     return { items: named?.quoted ? offerNamedValues(named, context) : [] };
   }
 

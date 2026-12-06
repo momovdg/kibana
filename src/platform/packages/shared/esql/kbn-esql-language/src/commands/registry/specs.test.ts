@@ -13,7 +13,16 @@ import { join } from 'path';
 import { isVisibleToken, readEsqlLexer } from '../../language/shared/lexer_scope';
 import { isGivenName } from '../spec/named';
 import { entityOf } from '../spec/slots/entity';
-import type { CommandSpec, Keyword, SlotNode, SpecNode } from '../spec/types';
+import {
+  anyOrder as buildAnyOrder,
+  keyword as buildKeyword,
+  optional as buildOptional,
+  slot as buildSlot,
+  type CommandSpec,
+  type Keyword,
+  type SlotNode,
+  type SpecNode,
+} from '../spec/types';
 import { esqlCommandRegistry } from '.';
 
 const { symbolicNames } = Parser.create('').lexer;
@@ -357,8 +366,10 @@ describe('the specs of the commands', () => {
         .filter(
           (slot) =>
             slot.role === 'constant' &&
-            // One thing to fill in: a text, or a value of another kind.
-            ((slot.textToFill !== undefined && slot.valueToFill !== undefined) ||
+            // One thing to fill in: a text, a value of another kind, or what stands for one.
+            ([slot.textToFill, slot.valueToFill, slot.placeholders].filter(
+              (toFill) => toFill !== undefined
+            ).length > 1 ||
               // A point in time is no number with a unit, nor a value to type over.
               (slot.pointInTime === true &&
                 (slot.withUnit === true || slot.valueToFill !== undefined)))
@@ -408,7 +419,9 @@ describe('the specs of the commands', () => {
         .filter(
           (node) =>
             node.kind === 'anyOrder' &&
-            (new Set(node.clauses).size !== node.clauses.length ||
+            // Each is found by the word it starts with: two that start the same are one.
+            (new Set(node.clauses.map(({ nodes: [first] }) => first.text.toUpperCase())).size !==
+              node.clauses.length ||
               (node.apart ?? []).some(([one, other]) => one === other))
         )
         .map(() => name)
@@ -420,21 +433,42 @@ describe('the specs of the commands', () => {
   it('have a query in another language as the last part of a command, once', () => {
     const embeddedIn = (nodes: readonly SpecNode[]) =>
       slotsOf(nodes).filter(({ role }) => role === 'embedded');
-    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) => {
-      const last = spec[spec.length - 1];
+    // It goes on to the end of the command: nothing is read after it, wherever it is written,
+    // nor is it repeated, nor one of parts that come in any order.
+    const isMisplacedIn = (nodes: readonly SpecNode[], isLast: boolean): boolean =>
+      nodes.some((node, position) => {
+        const isLastHere = isLast && position === nodes.length - 1;
 
-      return embeddedIn(spec).length > 0 &&
-        // It goes on to the end of the command: nothing is read after it, nor is it repeated.
-        (embeddedIn(spec.slice(0, -1)).length > 0 ||
-          last?.kind === 'repeat' ||
-          (last?.kind === 'choice' &&
-            last.forms.some((form) => embeddedIn(form.slice(0, -1)).length > 0)))
-        ? [name]
-        : [];
-    });
+        switch (node.kind) {
+          case 'slot':
+            return node.role === 'embedded' && !isLastHere;
+          case 'optional':
+            return isMisplacedIn(node.nodes, isLastHere);
+          case 'choice':
+            return node.forms.some((form) => isMisplacedIn(form, isLastHere));
+          case 'repeat':
+            return isMisplacedIn(node.nodes, false);
+          case 'anyOrder':
+            return node.clauses.some((clause) => isMisplacedIn(clause.nodes, false));
+          case 'keyword':
+          case 'word':
+          case 'symbol':
+            return false;
+        }
+      });
+    const misplacedIn = (spec: CommandSpec) => isMisplacedIn(spec, true);
+    const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      misplacedIn(spec) ? [name] : []
+    );
+    const query = buildSlot('embedded', { language: 'promql' });
+    const on = buildKeyword('ON');
 
     expect(misplaced).toEqual([]);
     expect(commandsWithSpec.some(({ spec = [] }) => embeddedIn(spec).length > 0)).toBe(true);
+    // The check itself: one inside a part that may be left out, with something after it.
+    expect(misplacedIn([buildOptional(on, query, buildKeyword('BY'))])).toBe(true);
+    expect(misplacedIn([buildAnyOrder(buildOptional(on, query))])).toBe(true);
+    expect(misplacedIn([buildOptional(on, query)])).toBe(false);
   });
 
   it('have a list that can be written as one text only where the entity is listed', () => {

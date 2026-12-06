@@ -7,7 +7,8 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import { uniqBy } from 'lodash';
-import type { ESQLCommand } from '@elastic/esql/types';
+import type { ESQLAstJoinCommand, ESQLCommand } from '@elastic/esql/types';
+import { getLookupJoinSource } from '../../definitions/utils/sources';
 import type { ESQLColumnData } from '../types';
 import type { IAdditionalFields } from '../registry';
 
@@ -17,6 +18,9 @@ export const columnsAfter = async (
   query: string,
   additionalFields: IAdditionalFields
 ) => {
-  const joinFields = await additionalFields.fromJoin(command);
+  // The index rows are looked up in: its columns come before those of the query.
+  const index = getLookupJoinSource(command as ESQLAstJoinCommand);
+  const joinFields = index ? await additionalFields.lookupIndexColumns(index) : [];
+
   return uniqBy([...(joinFields ?? []), ...previousColumns], 'name');
 };

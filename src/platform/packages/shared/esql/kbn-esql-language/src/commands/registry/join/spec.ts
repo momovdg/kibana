@@ -30,6 +30,7 @@ export const joinSpec: CommandSpec = [
       functions: Location.JOIN,
       type: 'boolean',
       joinedWith: index,
+      control: true,
       // `AS` renames; it has no place in a condition.
       ignoredFunctions: { names: ['as'] },
     })

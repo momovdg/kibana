@@ -10,7 +10,4 @@
 import { createSpecAutocomplete } from '../../spec/suggest';
 import { evalSpec } from './spec';
 
-// The helpers of the tests read it from here.
-export { FUNCTIONS_TO_IGNORE } from './spec';
-
 export const autocomplete = createSpecAutocomplete(evalSpec);

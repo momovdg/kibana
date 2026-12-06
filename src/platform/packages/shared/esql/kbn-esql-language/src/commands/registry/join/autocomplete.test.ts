@@ -65,9 +65,10 @@ describe('JOIN Autocomplete', () => {
         mockCallbacks,
         autocomplete
       );
-      const filtered = suggestions.filter((s) => s.label.toUpperCase() === 'LOOKUP JOIN');
+      // The first word of the name is written: what is left of it is offered.
+      const filtered = suggestions.filter((s) => s.label.toUpperCase() === 'JOIN');
 
-      expect(filtered[0].label).toBe('LOOKUP JOIN');
+      expect(filtered[0].label).toBe('JOIN');
     });
 
     test('returns command description, correct type, and suggestion continuation', async () => {
@@ -80,8 +81,8 @@ describe('JOIN Autocomplete', () => {
       );
 
       expect(suggestions[0]).toMatchObject({
-        label: 'LOOKUP JOIN',
-        text: 'LOOKUP JOIN $0',
+        label: 'JOIN',
+        text: 'JOIN ',
         detail: 'Join with a "lookup" mode index',
         kind: 'Keyword',
       });

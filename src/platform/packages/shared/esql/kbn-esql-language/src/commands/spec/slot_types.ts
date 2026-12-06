@@ -42,6 +42,18 @@ export interface EntityCapabilities {
 export type EntityKind = keyof EntityCapabilities;
 
 /**
+ * The kinds the editor knows by what their entities are for, as the endpoints that run a
+ * model for a task: where one is named, what it is for is said with it.
+ */
+export type PurposedKind = 'inferenceEndpoint';
+
+/** A kind of entity, with what its entities are for where the editor knows them by that. */
+export interface KindAsked {
+  kind: EntityKind;
+  purpose?: string;
+}
+
+/**
  * A slot that takes an entity: something that exists where the query runs and not in the
  * query, as an enrich policy.
  */
@@ -175,8 +187,12 @@ export interface ExpressionSlot {
    * among them: a comparison can go on from any value then, as from a text.
    */
   prefers?: readonly PreferredExpressionType[];
-  /** The kind of control the editor proposes where the expression starts. */
-  control?: ESQLVariableType;
+  /**
+   * A value of the expression can be a control of the editor: where one is expected, the
+   * editor is asked whether it can make one, and proposes it next to the ones that exist.
+   * A kind of control says which one it proposes where the expression starts.
+   */
+  control?: true | ESQLVariableType;
   /**
    * A text in quotes that the editor proposes to fill in where the expression starts, by
    * what it stands for, as `"Your prompt to the LLM."`.
@@ -260,13 +276,22 @@ interface MapKey {
 /** A key a map can have, with what its value is. */
 export type MapParameter = MapKey &
   (
-    | {
+    | ({
         type: 'string';
-        /** The values are the entities of a kind: the editor proposes the ones there are. */
-        valuesOf?: EntityKind;
         /** Values the editor proposes, where any text is valid. */
         suggestedValues?: readonly string[];
-      }
+      } & (
+        | {
+            /** The values are the entities of a kind: the editor proposes the ones there are. */
+            valuesOf?: Exclude<EntityKind, PurposedKind>;
+            valuesFor?: undefined;
+          }
+        | {
+            valuesOf: PurposedKind;
+            /** What those entities are for, in the words the editor is asked with. */
+            valuesFor: string;
+          }
+      ))
     | {
         type: 'number';
         /**
@@ -324,13 +349,6 @@ export type SubquerySlot = {
 } & (
   | {
       /**
-       * The commands such a query can start with that are still in technical preview.
-       * esql-js: `SOURCE_COMMANDS` lists the commands a query can start with, not which are
-       * in preview. To take up with what a command says of itself, once every command is on
-       * a spec.
-       */
-      preview?: readonly string[];
-      /**
        * The query stands where an entity of a kind does, as a source: what the editor
        * proposes to go on with after one of that kind, it proposes after the query too.
        */
@@ -338,7 +356,6 @@ export type SubquerySlot = {
       continues?: undefined;
     }
   | {
-      preview?: undefined;
       standsFor?: undefined;
       /**
        * The query goes on from the one it is in: it reads from no source of its own, and is

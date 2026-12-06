@@ -18,9 +18,9 @@ describe('TS columnsAfter', () => {
     ];
 
     const result = await columnsAfter({} as any, [], '', {
-      fromFrom: () => Promise.resolve(sourceFields),
-      fromJoin: () => Promise.resolve([]),
-      fromEnrich: () => Promise.resolve([]),
+      sourceColumns: () => Promise.resolve(sourceFields),
+      lookupIndexColumns: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve([]),
     });
 
     expect(result).toEqual(sourceFields);

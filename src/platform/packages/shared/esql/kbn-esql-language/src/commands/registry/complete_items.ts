@@ -339,16 +339,22 @@ function buildSubqueryCompleteItem(sourceCommand: string, preview = false): ISug
   });
 }
 
+/**
+ * A query in brackets, by each command one can start with. A command says of itself whether
+ * it is still in technical preview there; where such a query is in preview whatever it
+ * starts with, all of them are.
+ */
 export function buildSubqueryCompleteItems(options?: {
-  previewCommands?: readonly string[];
+  allInPreview?: boolean;
 }): ISuggestionItem[] {
-  const previewCommands = options?.previewCommands?.map((command) => command.toLowerCase());
-
   return esqlCommandRegistry
     .getAllCommands()
     .filter(({ metadata }) => metadata.subquerySource === true && metadata.hidden !== true)
-    .map(({ name }) =>
-      buildSubqueryCompleteItem(name, previewCommands?.includes(name.toLowerCase()) ?? false)
+    .map(({ name, metadata }) =>
+      buildSubqueryCompleteItem(
+        name,
+        options?.allInPreview === true || metadata.previewAsSubquerySource === true
+      )
     );
 }
 

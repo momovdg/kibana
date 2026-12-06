@@ -7,31 +7,9 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import {
-  assignCompletionItem,
-  commaCompleteItem,
-  headerSemiColonCompleteItem,
-} from '../registry/complete_items';
-import type { ISuggestionItem } from '../registry/types';
 import type { OfferContext } from './offer';
 import type { Expected } from './reading';
 import type { SymbolText } from './types';
-
-/**
- * A symbol of a spec, as the editor offers it: each one has its item. An `=` says that it
- * defines a column only where it does.
- */
-export const symbolItem = (text: SymbolText, namesColumn = false): ISuggestionItem => {
-  switch (text) {
-    case '=':
-      return namesColumn ? assignCompletionItem : { ...assignCompletionItem, detail: '' };
-    case ',':
-      return commaCompleteItem;
-    // The next statement starts on the line below.
-    case ';':
-      return headerSemiColonCompleteItem;
-  }
-};
 
 // What is left of a word that the cursor is in.
 const REST_OF_WORD = /^[^\s,=:;()[\]{}|]*/;

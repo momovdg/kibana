@@ -9,6 +9,8 @@
 import type { ESQLCallbacks } from '@kbn/esql-types';
 import { EsqlQuery } from '@elastic/esql';
 import type { ESQLSource } from '@elastic/esql/types';
+import { esqlCommandRegistry } from '../../commands/registry';
+import { getQueryThatReads } from '../../commands/definitions/utils/sources';
 import {
   getRecommendedQueriesTemplates,
   getTimeAndCategorizationFields,
@@ -18,11 +20,13 @@ import { getFromCommandHelper } from '../shared/resources_helpers';
 import type { InlineSuggestionItem } from './types';
 import { fromCache, setToCache } from './inline_suggestions_cache';
 
-const FALLBACK_FROM_COMMAND = 'FROM *';
+// Read when asked for: what builds it is not loaded yet when this file is.
+const fallbackQuery = (): string => getQueryThatReads('*');
 
 function getSourceFromQuery(esql?: string) {
   const queryExpression = EsqlQuery.fromSrc(esql || '').ast;
-  const sourceCommand = queryExpression.commands.find(({ name }) => ['from', 'ts'].includes(name));
+  const readers = esqlCommandRegistry.getSourceReadingCommandNames();
+  const sourceCommand = queryExpression.commands.find(({ name }) => readers.includes(name));
   const args = (sourceCommand?.args ?? []) as ESQLSource[];
   const indices = args.filter((arg) => arg.sourceType === 'index');
   return indices?.map((index) => index.name).join(',');
@@ -103,7 +107,7 @@ async function getFromCommand(
   }
 
   const suggestedFromCommand = await getFromCommandHelper(callbacks);
-  return suggestedFromCommand || FALLBACK_FROM_COMMAND;
+  return suggestedFromCommand || fallbackQuery();
 }
 
 /**

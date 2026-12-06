@@ -8,13 +8,15 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'fs';
-import { dirname, join, relative, resolve, sep } from 'path';
+import { basename, dirname, join, relative, resolve, sep } from 'path';
 import { esqlCommandRegistry } from '../registry';
 
 const REGISTRY_DIR = resolve(__dirname, '../registry');
 const LANGUAGES_DIR = resolve(__dirname, '../languages');
-// `from` is followed by a space in an import: a text that happens to hold the word is not one.
-const IMPORT = /\bfrom\s+['"]([^'"]+)['"]/g;
+// Every way a file is brought in: `from`, an import for its effect, one made when asked for,
+// and `require`. `from` is followed by a space in an import: a text that happens to hold the
+// word is not one.
+const IMPORT = /(?:\bfrom\s+|\bimport\s+|\bimport\s*\(\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
 const STRING_LITERAL = /(['"`])((?:\\.|(?!\1).)*)\1/g;
 
 const sourceFiles = (dir: string): string[] =>
@@ -30,6 +32,10 @@ const sourceFiles = (dir: string): string[] =>
 
 // Folders of the registry that are no command's: what several commands share.
 const SHARED_FOLDERS = ['options'];
+
+// The files of the registry that are no command's, and that the code that reads specs uses:
+// the registry itself, asked what commands there are, and what every command shares.
+const SHARED_FILES = ['index', 'registry', 'types', 'constants', 'complete_items'];
 
 // The keywords of the language a spec can have: some are also the name of a command.
 const KEYWORD_LIST = /export type Keyword =[^;]*;/;
@@ -60,10 +66,14 @@ describe('the spec engine', () => {
         .map(([, target]) => target)
         .filter((target) => target.startsWith('.'))
         .map((target) => relative(REGISTRY_DIR, resolve(dirname(path), target)))
-        // Inside the registry, and in a folder of it: that is a command's own code. The
-        // registry itself can be asked what commands there are: asking names none of them.
-        .filter((target) => !target.startsWith('..') && target.includes(sep))
-        .filter((target) => !SHARED_FOLDERS.includes(target.split(sep)[0]))
+        // Inside the registry: a folder of it is a command's own code, but for the ones that
+        // are shared; and of its files, the ones listed are no command's.
+        .filter((target) => !target.startsWith('..'))
+        .filter((target) =>
+          target.includes(sep)
+            ? !SHARED_FOLDERS.includes(target.split(sep)[0])
+            : !SHARED_FILES.includes(target || 'index')
+        )
         .map((target) => `${name}: ${target}`)
     );
 
@@ -71,9 +81,25 @@ describe('the spec engine', () => {
   });
 
   it('runs the code of a command in one place: where a query in brackets is made of commands', () => {
+    // However the code of a command is reached: by asking for its methods, or through them.
+    const RUNS_A_COMMAND = /getCommandMethods|\.methods\b|\.autocomplete\s*\(/;
+
     expect(
-      files.filter(({ source }) => source.includes('getCommandMethods')).map(({ name }) => name)
+      files.filter(({ source }) => RUNS_A_COMMAND.test(source)).map(({ name }) => name)
     ).toEqual([join('slots', 'subquery_continuing.ts')]);
+  });
+
+  it('asks the registry what commands there are in the places listed, and nowhere else', () => {
+    expect(
+      files
+        .filter(({ source }) => source.includes('esqlCommandRegistry'))
+        .map(({ name }) => name)
+        .sort()
+    ).toEqual([
+      'command_name.ts',
+      join('slots', 'entities', 'source.ts'),
+      join('slots', 'subquery_continuing.ts'),
+    ]);
   });
 
   it('lists the keywords in one place, where a keyword can be spelt as a command is', () => {
@@ -92,6 +118,31 @@ describe('the spec engine', () => {
 
     expect(importing.map(({ name }) => name)).toEqual([join('slots', 'languages.ts')]);
     expect(sourceFiles(LANGUAGES_DIR).length).toBeGreaterThan(0);
+  });
+
+  it('imports the code of no language from anywhere else either', () => {
+    // The code of a language is not all in its folder: what it is built on is named after it.
+    const languages = sourceFiles(LANGUAGES_DIR).map((path) => basename(path, '.ts'));
+    const violations = files
+      .filter(({ name }) => name !== join('slots', 'languages.ts'))
+      .flatMap(({ name, source }) =>
+        [...source.matchAll(IMPORT)]
+          .map(([, target]) => target)
+          .filter((target) => languages.some((language) => target.toLowerCase().includes(language)))
+          .map((target) => `${name}: ${target}`)
+      );
+
+    expect(languages.length).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+  });
+
+  it('sees every way a file is brought in', () => {
+    const found = (source: string) => [...source.matchAll(IMPORT)].map(([, target]) => target);
+
+    expect(found(`import { a } from './a';`)).toEqual(['./a']);
+    expect(found(`import './b';`)).toEqual(['./b']);
+    expect(found(`const c = await import('./c');`)).toEqual(['./c']);
+    expect(found(`const d = require('./d');`)).toEqual(['./d']);
   });
 
   it('lists the languages of a query in one place, where one can be spelt as a command is', () => {

@@ -17,8 +17,9 @@ import { SOURCES_TYPES } from '@kbn/esql-types';
 import { EsqlQuery } from '@elastic/esql';
 import { i18n } from '@kbn/i18n';
 import type { ESQLAstAllCommands, ESQLAstJoinCommand, ESQLSource } from '@elastic/esql/types';
-import { isAsExpression, isSource, Walker, LeafPrinter, Parser } from '@elastic/esql';
+import { isAsExpression, isSource, synth, Walker, LeafPrinter, Parser } from '@elastic/esql';
 import type { ISuggestionItem } from '../../registry/types';
+import { esqlCommandRegistry } from '../../registry';
 import { ESQL_APPLY_TEXT_REPLACEMENT_COMMAND } from '../../registry/constants';
 import { withAutoSuggest } from './autocomplete/helpers';
 import { fuzzySearch } from './shared';
@@ -251,7 +252,8 @@ export function getSourcesFromCommands(
   commands: ESQLAstAllCommands[],
   sourceType: 'index' | 'policy'
 ) {
-  const sourceCommand = commands.find(({ name }) => name === 'from' || name === 'ts');
+  const readers = esqlCommandRegistry.getSourceReadingCommandNames();
+  const sourceCommand = commands.find(({ name }) => readers.includes(name));
   const args = (sourceCommand?.args ?? []) as ESQLSource[];
   return args.filter((arg) => arg.sourceType === sourceType && arg.name !== '');
 }
@@ -395,3 +397,9 @@ export function getIndexSourcesFromQuery(query: string): string[] {
 // throws on one the grammar does not take as it is, adding no quotes: the text is built here.
 /** The query that reads all of an index: what the editor asks the columns of an index with. */
 export const getQueryThatReads = (index: string): string => `FROM ${index}`;
+
+/**
+ * The query that reads one index, by its name: the name is written in quotes, so that it is
+ * read whatever characters it holds. It is one text for all that ask the columns of an index.
+ */
+export const getQueryThatReadsIndex = (name: string): string => synth.cmd`FROM ${name}`.toString();

@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import { uniqBy } from 'lodash';
-import { isAssignment, isColumn, isOptionNode } from '@elastic/esql';
+import { isAssignment, isColumn, isOptionNode, isSource } from '@elastic/esql';
 import type { ESQLCommandOption, ESQLCommand } from '@elastic/esql/types';
 import type { ESQLColumnData } from '../types';
 import type { IAdditionalFields } from '../registry';
@@ -18,7 +18,10 @@ export const columnsAfter = async (
   query: string,
   additionalFields: IAdditionalFields
 ) => {
-  const enrichFields = await additionalFields.fromEnrich(command);
+  const [policy] = command.args;
+  // The name is written with its mode before it, as `_any:`: a policy is known by the name alone.
+  const policyName = isSource(policy) ? policy.index?.valueUnquoted : undefined;
+  const enrichFields = policyName ? await additionalFields.policyColumns(policyName) : [];
   let fieldsToAdd = enrichFields;
 
   // the with option scopes down the fields that are added

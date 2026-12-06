@@ -69,7 +69,7 @@ export const columnsAfter = async (
   // ones. ES returns the column-union in one round-trip, which is identical to merging N results.
   if (sources.length > 0) {
     promises.push(
-      additionalFields.fromFrom({ ...command, args: [...sources, ...metadataOptions] })
+      additionalFields.sourceColumns({ ...command, args: [...sources, ...metadataOptions] })
     );
   }
 
@@ -82,7 +82,12 @@ export const columnsAfter = async (
 
   if (metadataNeedsNamedSubquerySources) {
     promises.push(
-      getOuterMetadataColumns(command, metadataOptions, namedSubqueries, additionalFields.fromFrom)
+      getOuterMetadataColumns(
+        command,
+        metadataOptions,
+        namedSubqueries,
+        additionalFields.sourceColumns
+      )
     );
   }
 
@@ -125,7 +130,7 @@ const getOuterMetadataColumns = async (
   command: ESQLCommand,
   metadataOptions: ESQLCommandOption[],
   namedSubqueries: readonly NamedSubquery[],
-  fromFrom: IAdditionalFields['fromFrom']
+  sourceColumns: IAdditionalFields['sourceColumns']
 ): Promise<ESQLColumnData[]> => {
   if (metadataOptions.length === 0) {
     return [];
@@ -140,7 +145,7 @@ const getOuterMetadataColumns = async (
   const metadataPatterns = metadataOptions.flatMap(({ args }) =>
     args.filter(isColumn).map(({ name }) => name)
   );
-  const fields = await fromFrom({ ...command, args: [...sources, ...metadataOptions] });
+  const fields = await sourceColumns({ ...command, args: [...sources, ...metadataOptions] });
 
   return fields.filter(({ name }) =>
     metadataPatterns.some((pattern) => matchesWildcardPattern(pattern, name))

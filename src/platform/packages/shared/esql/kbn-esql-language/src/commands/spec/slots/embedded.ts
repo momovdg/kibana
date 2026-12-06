@@ -7,25 +7,18 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { findPipeOutsideQuotes } from '../../definitions/utils/shared';
 import { afterWritten } from '../format';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
+import { endOfCommand } from '../rest';
 import type { EmbeddedSlot } from '../slot_types';
-import { depthOf, lex } from '../tokens';
+import { depthOf, lex, OPENS_QUERY } from '../tokens';
+import { withControls } from './controls';
 import { languageOf } from './languages';
 import { offerAround } from './typed_word';
 
-const OPENS = '(';
-
+// A word of letters alone: it can still become anything a query starts with, a name or not.
 const PLAIN_NAME = /^[A-Za-z_]\w*$/;
-
-/** Where the command a query is written in ends: at the pipe after it, or with the text. */
-const endOfCommand = ({ query, command }: OfferContext): number => {
-  const pipe = findPipeOutsideQuotes(query, command.location.min);
-
-  return pipe === -1 ? query.length : pipe;
-};
 
 /**
  * Where a query starts, given where what is written of it does: inside its brackets, where
@@ -42,7 +35,7 @@ const startInside = (context: OfferContext, start: number, end: number): number 
     return depth === 0;
   });
 
-  if (tokens[0]?.text !== OPENS || (closing !== -1 && closing !== tokens.length - 1)) {
+  if (tokens[0]?.text !== OPENS_QUERY || (closing !== -1 && closing !== tokens.length - 1)) {
     return start;
   }
 
@@ -55,28 +48,35 @@ const startInside = (context: OfferContext, start: number, end: number): number 
  * text of the query. The language reads all of it, to the end of the command: the word being
  * typed too, where it is more than a name. A name can be the start of the query as well.
  */
-export const offerEmbedded = (
+export const offerEmbedded = async (
   { language }: EmbeddedSlot,
   expected: ExpectedSlot,
   context: OfferContext
-): SlotOffer => {
+): Promise<SlotOffer> => {
   const { start: startOfWritten, isNamed = false } = expected;
-  const { query, cursor, cursorPosition } = context;
+  const { query, cursor, cursorPosition, callbacks } = context;
+  // A language says where a value of its query can be a control: it knows the ones there are.
+  const { context: known } = withControls(context);
   // A name being typed can still become anything a query starts with: the editor filters by
   // it. A word that is more than a name is the start of the query already.
   const isTypingName = cursor.word !== undefined && PLAIN_NAME.test(cursor.word.text);
   const start = startOfWritten ?? (isTypingName ? undefined : cursor.word?.start);
   const { offer, isWholeName } = languageOf(language);
-  const end = endOfCommand(context);
+  const end = endOfCommand(query, cursorPosition, context.command, cursor);
   const from = start === undefined ? undefined : startInside(context, start, end);
 
   if (from === undefined) {
     // A query that is given a name is written in brackets. What starts a query is spaced as
     // a value of the command: inside its text, the language spaces what it offers.
-    const items = offer({
+    const starters = await offer({
       opensBrackets: isNamed && start === undefined,
-      context: context.context,
-    }).map((item) => ({ ...item, text: afterWritten(item.text, 'value', cursor.position) }));
+      context: known,
+      callbacks,
+    });
+    const items = starters.map((item) => ({
+      ...item,
+      text: afterWritten(item.text, 'value', cursor.position),
+    }));
     const name = isTypingName ? cursor.word?.text : undefined;
     // The name can be all of what starts the query too: what the language takes after it
     // comes with it then, next to the longer names.
@@ -88,11 +88,12 @@ export const offerEmbedded = (
   const text = query.slice(from, end).trimEnd();
 
   return {
-    items: offer({
+    items: await offer({
       text,
       cursor: Math.max(0, Math.min(cursorPosition - from, text.length)),
       opensBrackets: false,
-      context: context.context,
+      context: known,
+      callbacks,
     }),
   };
 };

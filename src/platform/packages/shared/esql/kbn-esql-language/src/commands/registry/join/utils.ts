@@ -8,22 +8,6 @@
  */
 import { isOptionNode } from '@elastic/esql';
 import type { ESQLAstJoinCommand, ESQLCommandOption } from '@elastic/esql/types';
-import type { ICommand } from '../registry';
-
-export const getFullCommandMnemonics = (
-  command: ICommand
-): Array<[mnemonic: string, description: string]> => {
-  const types = command.metadata.types ?? [];
-
-  if (!types.length) {
-    return [[command.name, command.metadata.description]];
-  }
-
-  return types.map((type) => [
-    `${type.name.toUpperCase()} ${command.name.toUpperCase()}`,
-    type.description ?? command.metadata.description,
-  ]);
-};
 
 export const getOnOption = (command: ESQLAstJoinCommand): ESQLCommandOption | undefined => {
   return command.args?.find((arg) => isOptionNode(arg) && arg.name === 'on') as

@@ -9,6 +9,7 @@
 import type { ESQLCommand, ESQLAstPromqlCommand } from '@elastic/esql/types';
 import type { ESQLColumnData, ESQLUserDefinedColumn } from '../types';
 import type { IAdditionalFields } from '../registry';
+import { getIndexFromPromQLParams } from '../../definitions/utils/promql';
 import { findPipeOutsideQuotes } from '../../definitions/utils/shared';
 import { getPromqlOutputMetadata, getPromqlUserDefinedColumn, PromqlParamName } from './utils';
 
@@ -16,11 +17,12 @@ export const columnsAfter = async (
   command: ESQLCommand,
   _previousColumns: ESQLColumnData[],
   query: string,
-  { fromPromql }: IAdditionalFields
+  { timeSeriesColumns }: IAdditionalFields
 ): Promise<ESQLColumnData[]> => {
   const promqlCommand = command as ESQLAstPromqlCommand;
   const pipeIndex = findPipeOutsideQuotes(query, promqlCommand.location.min);
-  const sourceColumns = fromPromql ? await fromPromql(promqlCommand) : [];
+  // The indices its `index` names, or every one that holds time series where it names none.
+  const sourceColumns = (await timeSeriesColumns?.(getIndexFromPromQLParams(promqlCommand))) ?? [];
 
   if (pipeIndex === -1) {
     return sourceColumns;

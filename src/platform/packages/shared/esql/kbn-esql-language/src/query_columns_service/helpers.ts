@@ -7,8 +7,8 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import type { ESQLCallbacks, ESQLFieldWithMetadata, IndexAutocompleteItem } from '@kbn/esql-types';
-import type { ESQLAstJoinCommand, ESQLAstPromqlCommand, ESQLAstCommand } from '@elastic/esql/types';
-import { BasicPrettyPrinter, isSource, isSubQuery, synth, Walker } from '@elastic/esql';
+import type { ESQLAstCommand } from '@elastic/esql/types';
+import { BasicPrettyPrinter, isSubQuery, synth, Walker } from '@elastic/esql';
 import { esqlCommandRegistry, TRANSFORMATIONAL_COMMANDS } from '../..';
 import {
   UnmappedFieldsStrategy,
@@ -23,8 +23,7 @@ import {
   escapeEsqlColumnName,
 } from '../commands/definitions/utils/columns';
 import { getUnmappedFieldType } from '../commands/definitions/utils/settings';
-import { getLookupJoinSource } from '../commands/definitions/utils/sources';
-import { getIndexFromPromQLParams } from '../commands/definitions/utils/promql';
+import { getQueryThatReadsIndex } from '../commands/definitions/utils/sources';
 import { isTimeseriesSourceCommand } from '../commands/definitions/utils/timeseries_check';
 import type { NamedSubquery } from '../commands/definitions/utils/named_subqueries';
 
@@ -41,77 +40,49 @@ async function getEcsMetadata(resourceRetriever?: ESQLCallbacks) {
   }
 }
 
-function createGetJoinFields(fetchFields: (query: string) => Promise<ESQLFieldWithMetadata[]>) {
-  return (command: ESQLAstCommand): Promise<ESQLFieldWithMetadata[]> => {
-    const joinTarget = getLookupJoinSource(command as ESQLAstJoinCommand);
-    if (joinTarget) {
-      const joinFieldQuery = synth.cmd`FROM ${joinTarget}`.toString();
-      return fetchFields(joinFieldQuery);
-    }
-    return Promise.resolve([]);
-  };
-}
+/** The columns of a lookup index: those of the query that reads all of it. */
+const createGetLookupIndexColumns =
+  (fetchFields: (query: string) => Promise<ESQLFieldWithMetadata[]>) =>
+  (name: string): Promise<ESQLFieldWithMetadata[]> =>
+    fetchFields(getQueryThatReadsIndex(name));
 
-function createGetEnrichFields(
-  fetchFields: (query: string) => Promise<ESQLFieldWithMetadata[]>,
-  getPolicies: () => Promise<Map<string, ESQLPolicy>>
-) {
-  return async (command: ESQLAstCommand): Promise<ESQLFieldWithMetadata[]> => {
-    if (!isSource(command.args[0])) {
+/** The fields an enrich policy adds: read from the indices it is defined on. */
+const createGetPolicyColumns =
+  (
+    fetchFields: (query: string) => Promise<ESQLFieldWithMetadata[]>,
+    getPolicies: () => Promise<Map<string, ESQLPolicy>>
+  ) =>
+  async (name: string): Promise<ESQLFieldWithMetadata[]> => {
+    const policy = (await getPolicies()).get(name);
+
+    if (!policy) {
       return [];
     }
 
-    // source.name keeps a mode prefix (_any, _coordinator, _remote). Policies are keyed by the bare name.
-    const policyName = command.args[0].index?.valueUnquoted;
-    if (!policyName) {
-      return [];
-    }
+    const fields = policy.enrichFields.map((field) => escapeEsqlColumnName(field)).join(', ');
 
-    const policies = await getPolicies();
-    const policy = policies.get(policyName);
-
-    if (policy) {
-      const fieldsQuery = `FROM ${policy.sourceIndices.join(', ')} | KEEP ${policy.enrichFields
-        .map((field) => escapeEsqlColumnName(field))
-        .join(', ')}`;
-      return fetchFields(fieldsQuery);
-    }
-
-    return [];
+    return fetchFields(`FROM ${policy.sourceIndices.join(', ')} | KEEP ${fields}`);
   };
-}
 
-function createGetFromFields(fetchFields: (query: string) => Promise<ESQLFieldWithMetadata[]>) {
-  return (command: ESQLAstCommand): Promise<ESQLFieldWithMetadata[]> => {
-    return fetchFields(BasicPrettyPrinter.command(command));
+/** The columns of the sources a command reads from: those of the command as it is written. */
+const createGetSourceColumns =
+  (fetchFields: (query: string) => Promise<ESQLFieldWithMetadata[]>) =>
+  (command: ESQLAstCommand): Promise<ESQLFieldWithMetadata[]> =>
+    fetchFields(BasicPrettyPrinter.command(command));
+
+/** The columns of indices that hold time series: of every one there is where none is named. */
+const createGetTimeSeriesColumns =
+  (
+    fetchFields: (query: string) => Promise<ESQLFieldWithMetadata[]>,
+    getTimeseriesIndices?: () => Promise<{ indices: IndexAutocompleteItem[] }>
+  ) =>
+  async (names?: string): Promise<ESQLFieldWithMetadata[]> => {
+    const read =
+      names ?? ((await getTimeseriesIndices?.())?.indices ?? []).map(({ name }) => name).join(',');
+
+    return read ? fetchFields(synth.cmd`FROM ${read}`.toString()) : [];
   };
-}
 
-function createGetPromqlFields(
-  fetchFields: (query: string) => Promise<ESQLFieldWithMetadata[]>,
-  getTimeseriesIndices?: () => Promise<{ indices: IndexAutocompleteItem[] }>
-) {
-  return async (command: ESQLAstCommand): Promise<ESQLFieldWithMetadata[]> => {
-    if (command.name !== 'promql') {
-      return [];
-    }
-
-    const indexName = getIndexFromPromQLParams(command as ESQLAstPromqlCommand);
-
-    if (!indexName) {
-      const indices = (await getTimeseriesIndices?.())?.indices ?? [];
-      const indexNames = indices.map(({ name }) => name);
-
-      if (indexNames.length > 0) {
-        return fetchFields(synth.cmd`FROM ${indexNames.join(',')}`.toString());
-      }
-
-      return [];
-    }
-
-    return fetchFields(synth.cmd`FROM ${indexName}`.toString());
-  };
-}
 // Get the fields from the FROM clause, enrich them with ECS metadata
 export async function getFieldsFromES(query: string, resourceRetriever?: ESQLCallbacks) {
   const [metadata, fieldsOfType] = await Promise.all([
@@ -196,16 +167,11 @@ export async function getCurrentQueryAvailableColumns(
   const lastCommand = commands[commands.length - 1];
   const commandDef = esqlCommandRegistry.getCommandByName(lastCommand.name);
 
-  const getJoinFields = createGetJoinFields(fetchFields);
-  const getEnrichFields = createGetEnrichFields(fetchFields, getPolicies);
-  const getFromFields = createGetFromFields(fetchFields);
-  const getPromqlFields = createGetPromqlFields(fetchFields, getTimeseriesIndices);
-
   const additionalFields: IAdditionalFields = {
-    fromJoin: getJoinFields,
-    fromEnrich: getEnrichFields,
-    fromFrom: getFromFields,
-    fromPromql: getPromqlFields,
+    sourceColumns: createGetSourceColumns(fetchFields),
+    lookupIndexColumns: createGetLookupIndexColumns(fetchFields),
+    policyColumns: createGetPolicyColumns(fetchFields, getPolicies),
+    timeSeriesColumns: createGetTimeSeriesColumns(fetchFields, getTimeseriesIndices),
     isTimeseriesSource: isTimeseriesSourceCommand(commands),
     namedSubqueries,
   };

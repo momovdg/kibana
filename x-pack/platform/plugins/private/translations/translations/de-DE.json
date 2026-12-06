@@ -5040,8 +5040,6 @@
     "esqlLanguage.esql.autocomplete.indicesBrowser.suggestionDescription": "Datenquellenbrowser öffnen",
     "esqlLanguage.esql.autocomplete.indicesBrowser.suggestionLabel": "Datenquellen durchsuchen",
     "esqlLanguage.esql.autocomplete.inlineCastingTypeDescription": "Wert in {castingType} umwandeln",
-    "esqlLanguage.esql.autocomplete.inlineStats.commandSuggestion": "INLINE-STATS-Befehl",
-    "esqlLanguage.esql.autocomplete.inlineStats.statsKeyword": "STATS-Keyword",
     "esqlLanguage.esql.autocomplete.join.commonFieldNote": "(gemeinsames Feld)",
     "esqlLanguage.esql.autocomplete.join.onKeyword": "JOIN-Feldbedingungen festlegen",
     "esqlLanguage.esql.autocomplete.join.sharedField": "Feld, das von der Quelle und dem Lookup-Index gemeinsam genutzt wird",

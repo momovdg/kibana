@@ -59,6 +59,10 @@ const buildModes = (): ISuggestionItem[] =>
 
 /** An enrich policy: its fields are the ones it adds, and it is matched on its match field. */
 export const policy: EntityKindDefinition<'policy'> = {
+  load: async ({ getPolicies }) =>
+    getPolicies
+      ? { policies: new Map(((await getPolicies()) ?? []).map((found) => [found.name, found])) }
+      : {},
   list: ({ context }) => {
     const entities = [...(context?.policies?.values() ?? [])].map(buildPolicy);
 

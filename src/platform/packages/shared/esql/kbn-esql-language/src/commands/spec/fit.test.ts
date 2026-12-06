@@ -8,7 +8,7 @@
  */
 
 import { mockContext } from '../../__tests__/commands/context_fixtures';
-import { fitsSlot } from './fit';
+import { fitsSlot } from './slots/roles';
 import type { WrittenValue } from './reading';
 import type { References } from './references';
 import { slot } from './types';

@@ -45,29 +45,53 @@ const upToEnd = (tokens: SpecToken[], openBrackets: number): SpecToken[] => {
 };
 
 /**
+ * What is written of a command after a place in it, up to its end. Of the brackets open at
+ * the cursor, what is written after it closes some. The ones the whole text leaves open are
+ * taken to be the others. But a bracket that closes right after the cursor closes one that is
+ * open there, whatever the text leaves open: the editor writes the two together, and the one
+ * left open is then of the query the command is in.
+ */
+const restOfCommand = (
+  query: string,
+  command: ESQLAstAllCommands,
+  { open }: Pick<Cursor, 'open'>,
+  isAfter: (token: SpecToken) => boolean
+): SpecToken[] => {
+  const { tokens } = lex(query);
+  const after = ofCommand(tokens, command).filter(isAfter);
+  const leftOpen = Math.min(open.length, Math.max(0, depthAfter(tokens)));
+  const closedAfter = Math.max(open.length - leftOpen, Math.min(open.length, closedAtOnce(after)));
+
+  return upToEnd(after, closedAfter);
+};
+
+/**
  * What is written of a command with what comes after the cursor in it, for a part of the
- * command that reads another one written further on. A hole stands for what is at the cursor.
- *
- * Of the brackets open at the cursor, what is written after it closes some, and the hole
- * closes the others. The ones the whole text leaves open are taken to be among them: the
- * hole closes those. But a bracket that closes right after the cursor closes one that is
- * open there, whatever the text leaves open: the editor writes the two together, and the
- * one left open is then of the query the command is in.
+ * command that reads another one written further on. A hole stands for what is at the cursor:
+ * it closes the brackets open there that what is written after it does not.
  */
 export const readWithRest = (
   query: string,
   cursorPosition: number,
   command: ESQLAstAllCommands,
-  { tokens: before, open }: Pick<Cursor, 'tokens' | 'open'>
-): SpecToken[] => {
-  const { tokens } = lex(query);
-  const after = ofCommand(tokens, command).filter(({ start }) => start >= cursorPosition);
-  const leftOpen = Math.min(open.length, Math.max(0, depthAfter(tokens)));
-  const closedAfter = Math.max(open.length - leftOpen, Math.min(open.length, closedAtOnce(after)));
+  cursor: Pick<Cursor, 'tokens' | 'open'>
+): SpecToken[] => [
+  ...cursor.tokens,
+  { text: '', start: cursorPosition, end: cursorPosition, isHole: true },
+  ...restOfCommand(query, command, cursor, ({ start }) => start >= cursorPosition),
+];
 
-  return [
-    ...before,
-    { text: '', start: cursorPosition, end: cursorPosition, isHole: true },
-    ...upToEnd(after, closedAfter),
-  ];
+/**
+ * Where a command ends in a query, for the code that reads all of what is written of it: at
+ * the end of the last thing written in it, the word the cursor is in too.
+ */
+export const endOfCommand = (
+  query: string,
+  cursorPosition: number,
+  command: ESQLAstAllCommands,
+  cursor: Pick<Cursor, 'open'>
+): number => {
+  const rest = restOfCommand(query, command, cursor, ({ end }) => end > cursorPosition);
+
+  return rest[rest.length - 1]?.end ?? cursorPosition;
 };

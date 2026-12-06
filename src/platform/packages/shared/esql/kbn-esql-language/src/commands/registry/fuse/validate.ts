@@ -14,6 +14,7 @@ import type {
   ESQLSingleAstItem,
 } from '@elastic/esql/types';
 import type { ICommandContext } from '../types';
+import { esqlCommandRegistry } from '..';
 import {
   findNamedSubqueryForSource,
   type NamedSubquery,
@@ -24,7 +25,9 @@ import type { ESQLMessage } from '../..';
 const REQUIRED_METADATA_FIELDS = ['_id', '_index', '_score'];
 
 const findSourceCommand = (commands: ESQLAstCommand[]): ESQLAstCommand | undefined =>
-  commands.find((_command) => ['ts', 'from'].includes(_command.name.toLocaleLowerCase()));
+  commands.find((_command) =>
+    esqlCommandRegistry.getSourceReadingCommandNames().includes(_command.name.toLocaleLowerCase())
+  );
 
 export const validate = (
   command: ESQLAstAllCommands,

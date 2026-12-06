@@ -55,7 +55,7 @@ describe('what an expression reads where it joins the query with an entity', () 
 
     await joinWith(index, context);
 
-    expect(context.callbacks?.getColumnsForQuery).toHaveBeenCalledWith('FROM join_index');
+    expect(context.callbacks?.getColumnsForQuery).toHaveBeenCalledWith('FROM "join_index"');
   });
 
   it('has the columns of the query, then those only the entity has', async () => {

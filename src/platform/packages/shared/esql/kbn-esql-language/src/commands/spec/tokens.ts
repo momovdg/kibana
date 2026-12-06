@@ -46,6 +46,14 @@ const { symbolicNames } = Parser.create('').lexer;
 
 const DEPTH: Record<string, number> = { '(': 1, '[': 1, '{': 1, ')': -1, ']': -1, '}': -1 };
 
+/** The bracket a query in brackets opens with. */
+export const OPENS_QUERY = '(';
+
+const BRACKET = /[(){}[\]]/;
+
+/** Whether a text holds a bracket of any kind. */
+export const holdsBracket = (text: string): boolean => BRACKET.test(text);
+
 /** How a token changes the number of open brackets. */
 export const depthOf = ({ text }: SpecToken): number => DEPTH[text] ?? 0;
 

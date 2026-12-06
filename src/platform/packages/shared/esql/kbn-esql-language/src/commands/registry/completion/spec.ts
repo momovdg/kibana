@@ -8,7 +8,6 @@
  */
 
 import { i18n } from '@kbn/i18n';
-import { ESQLVariableType } from '@kbn/esql-types';
 import { keyword, named, slot, type CommandSpec } from '../../spec/types';
 import { Location } from '../types';
 
@@ -19,7 +18,6 @@ export const completionSpec: CommandSpec = [
       functions: Location.COMPLETION,
       // A parameter has no type the editor knows: it is `unknown`.
       prefers: ['text', 'keyword', 'unknown'],
-      control: ESQLVariableType.VALUES,
       textToFill: 'Your prompt to the LLM.',
       single: true,
     })
@@ -35,6 +33,7 @@ export const completionSpec: CommandSpec = [
         type: 'string',
         description: 'Inference endpoint',
         valuesOf: 'inferenceEndpoint',
+        valuesFor: 'completion',
       },
     },
   }),

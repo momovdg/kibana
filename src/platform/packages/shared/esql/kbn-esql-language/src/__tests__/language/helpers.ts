@@ -223,7 +223,7 @@ export function getCallbackMocks(): ESQLCallbacks {
 }
 
 export const additionalFieldsMock = {
-  fromJoin: () => Promise.resolve([]),
-  fromEnrich: () => Promise.resolve([]),
-  fromFrom: () => Promise.resolve([]),
+  lookupIndexColumns: () => Promise.resolve([]),
+  policyColumns: () => Promise.resolve([]),
+  sourceColumns: () => Promise.resolve([]),
 };

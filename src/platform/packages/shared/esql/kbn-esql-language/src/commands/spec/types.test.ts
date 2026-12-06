@@ -135,11 +135,12 @@ describe('the vocabulary of a spec', () => {
 
   it('gives a query in brackets one form: from a source, or going on from the query', () => {
     const opening = { label: '', detail: '' };
-    const sourced = slot('subquery', { preview: ['row'] });
+    const sourced = slot('subquery', { standsFor: 'source' });
     const plain = slot('subquery');
     const continuing = slot('subquery', { continues: { opening, notInItself: true } });
     type Options = OptionsArgument<'subquery'>[0];
-    const both: Accepts<Options, { continues: { opening: typeof opening }; preview: [] }> = false;
+    const both: Accepts<Options, { continues: { opening: typeof opening }; standsFor: 'source' }> =
+      false;
     const unnamed: Accepts<Options, { continues: {} }> = false;
     const areSlots: Accepts<SlotNode, typeof sourced | typeof plain | typeof continuing> = true;
 

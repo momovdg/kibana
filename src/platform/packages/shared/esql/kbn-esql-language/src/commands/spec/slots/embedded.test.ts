@@ -12,6 +12,7 @@ import type { ICommandContext } from '../../registry/types';
 import type { OfferContext } from '../offer';
 import { slot } from '../types';
 import { offerEmbedded } from './embedded';
+import * as languages from './languages';
 
 const query = slot('embedded', { language: 'promql' });
 const NAME = 'PROMQL ';
@@ -37,8 +38,9 @@ const offerAt = (
     context: known,
     query: `${text}${after}`,
     cursorPosition: text.length,
-    command: { location: { min: 0, max: text.length + after.length } },
+    command: { name: 'promql', location: { min: 0, max: text.length + after.length } },
     cursor: {
+      open: [],
       word: typed
         ? { text: typed, start: text.length - typed.length, end: text.length }
         : undefined,
@@ -55,51 +57,53 @@ const offerAt = (
   return offerEmbedded(query, expected, context);
 };
 
-const textsAt = (written: string, options?: Written) =>
-  offerAt(written, options).items.map(({ text }) => text);
+const textsAt = async (written: string, options?: Written) =>
+  (await offerAt(written, options)).items.map(({ text }) => text);
 
 describe('a query in another language', () => {
-  const starters = textsAt('');
+  const starting = textsAt('');
 
-  it('is offered what starts one where nothing of it is written', () => {
-    expect(starters).toContain('rate($0) ');
+  it('is offered what starts one where nothing of it is written', async () => {
+    expect(await starting).toContain('rate($0) ');
   });
 
-  it('is offered it in brackets where it is given a name: it is written in them then', () => {
-    expect(textsAt('col0 = ', { isNamed: true })).toContain('(rate($0) )');
+  it('is offered it in brackets where it is given a name: it is written in them then', async () => {
+    expect(await textsAt('col0 = ', { isNamed: true })).toContain('(rate($0) )');
   });
 
-  it('is read by its language from its start to the end of the command', () => {
-    const afterMetric = textsAt('doubleField ', { start: 0 });
+  it('is read by its language from its start to the end of the command', async () => {
+    const afterMetric = await textsAt('doubleField ', { start: 0 });
 
     expect(afterMetric).toContain('+ ');
     expect(afterMetric).not.toContain('rate($0) ');
-    expect(textsAt('doubleField ', { start: 0, after: ' | LIMIT 1' })).toEqual(afterMetric);
+    expect(await textsAt('doubleField ', { start: 0, after: ' | LIMIT 1' })).toEqual(afterMetric);
   });
 
-  it('is read without the brackets it is all in', () => {
-    expect(textsAt('(doubleField ', { start: 0 })).toEqual(textsAt('doubleField ', { start: 0 }));
-    expect(textsAt('(doubleField ', { start: 0, after: ')' })).toContain('+ ');
+  it('is read without the brackets it is all in', async () => {
+    expect(await textsAt('(doubleField ', { start: 0 })).toEqual(
+      await textsAt('doubleField ', { start: 0 })
+    );
+    expect(await textsAt('(doubleField ', { start: 0, after: ')' })).toContain('+ ');
   });
 
-  it('has nothing written where its brackets are empty', () => {
-    expect(textsAt('(', { start: 0, after: ')' })).toEqual(starters);
+  it('has nothing written where its brackets are empty', async () => {
+    expect(await textsAt('(', { start: 0, after: ')' })).toEqual(await starting);
   });
 
-  it('can still start with anything while a name is typed: the editor filters by it', () => {
-    expect(textsAt('ra', { typed: 'ra' })).toEqual(starters);
+  it('can still start with anything while a name is typed: the editor filters by it', async () => {
+    expect(await textsAt('ra', { typed: 'ra' })).toEqual(await starting);
   });
 
-  it('can have that name as all of its start: a known column comes with what follows it', () => {
+  it('can have that name as all of its start: a known column comes with what follows it', async () => {
     const next = [expect.objectContaining({ slot: query, start: NAME.length })];
 
-    expect(offerAt('doubleField', { typed: 'doubleField' }).afterWord).toEqual(next);
-    expect(offerAt('ra', { typed: 'ra' }).afterWord).toBeUndefined();
-    expect(offerAt('', {}).afterWord).toBeUndefined();
-    expect(offerAt('metric{', { typed: 'metric{' }).afterWord).toBeUndefined();
+    expect((await offerAt('doubleField', { typed: 'doubleField' })).afterWord).toEqual(next);
+    expect((await offerAt('ra', { typed: 'ra' })).afterWord).toBeUndefined();
+    expect((await offerAt('', {})).afterWord).toBeUndefined();
+    expect((await offerAt('metric{', { typed: 'metric{' })).afterWord).toBeUndefined();
   });
 
-  it('keeps the longer names next to what follows a known column, and nothing else', () => {
+  it('keeps the longer names next to what follows a known column, and nothing else', async () => {
     const name = 'doubleFieldTotal';
     const known = mockContext.columns.get('doubleField');
     const columns = new Map(mockContext.columns);
@@ -108,7 +112,7 @@ describe('a query in another language', () => {
       columns.set(name, { ...known, name });
     }
 
-    const { items } = offerAt(
+    const { items } = await offerAt(
       'doubleField',
       { typed: 'doubleField' },
       {
@@ -120,7 +124,30 @@ describe('a query in another language', () => {
     expect(items.map(({ label }) => label)).toEqual([name]);
   });
 
-  it('has started with the word being typed, where that is more than a name', () => {
-    expect(textsAt('doubleField{', { typed: 'doubleField{' })).not.toEqual(starters);
+  it('has started with the word being typed, where that is more than a name', async () => {
+    expect(await textsAt('doubleField{', { typed: 'doubleField{' })).not.toEqual(await starting);
+  });
+});
+
+describe('a language', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('can take its time to answer, and is handed what the editor can be asked', async () => {
+    const callbacks = { isServerless: true };
+    const offer = jest.fn(async () => [
+      { label: 'later', text: 'later', kind: 'Value' as const, detail: '' },
+    ]);
+
+    jest.spyOn(languages, 'languageOf').mockReturnValue({ offer, isWholeName: () => false });
+
+    const context = { query: NAME, cursorPosition: NAME.length, callbacks } as OfferContext;
+    const { items } = await offerEmbedded(query, { kind: 'slot', slot: query, listed: [] }, {
+      ...context,
+      command: { name: 'promql', location: { min: 0, max: NAME.length } },
+      cursor: { open: [] },
+    } as unknown as OfferContext);
+
+    expect(items.map(({ label }) => label)).toEqual(['later']);
+    expect(offer).toHaveBeenCalledWith(expect.objectContaining({ callbacks }));
   });
 });

@@ -13,7 +13,7 @@ import type { ESQLFieldWithMetadata, IndexAutocompleteItem } from '@kbn/esql-typ
 import { SuggestionCategory } from '../../../../language/autocomplete/utils/sorting/types';
 import { COORDINATOR_LOOKUP_JOIN_PREFIX } from '../../../definitions/constants';
 import { getLookupIndexCreateSuggestion } from '../../../definitions/utils/autocomplete/helpers';
-import { getQueryThatReads } from '../../../definitions/utils/sources';
+import { getQueryThatReadsIndex } from '../../../definitions/utils/sources';
 import type { ISuggestionItem } from '../../../registry/types';
 import type { EntityEnv, EntityKindDefinition } from './types';
 
@@ -46,6 +46,8 @@ const buildCreateIndex = async ({ context, callbacks, typed = '' }: EntityEnv) =
 
 /** An index to look rows up in: its columns are read next to those of the query. */
 export const lookupIndex: EntityKindDefinition<'lookupIndex'> = {
+  load: async ({ getJoinIndices }) =>
+    getJoinIndices ? { joinSources: (await getJoinIndices())?.indices ?? [] } : {},
   list: async (env) => ({
     entities: buildIndices(env.context?.joinSources ?? []),
     actions: await buildCreateIndex(env),
@@ -60,7 +62,7 @@ export const lookupIndex: EntityKindDefinition<'lookupIndex'> = {
   qualifiers: { names: [COORDINATOR_LOOKUP_JOIN_PREFIX] },
   // What the editor gives for a query on an index is its fields.
   columnsOf: async (name, { callbacks }) =>
-    ((await callbacks?.getColumnsForQuery?.(getQueryThatReads(name))) ??
+    ((await callbacks?.getColumnsForQuery?.(getQueryThatReadsIndex(name))) ??
       []) as ESQLFieldWithMetadata[],
   shared: () => ({
     note: i18n.translate('esqlLanguage.esql.autocomplete.join.commonFieldNote', {

@@ -23,7 +23,7 @@ import type {
 import { getControlSuggestionIfSupported } from '../../commands/definitions/utils';
 import { getAutocompleteCursorContext } from '../shared/parse_for_autocomplete_query';
 import { getFromCommandHelper } from '../shared/resources_helpers';
-import { getCommandContext } from './get_command_context';
+import { getFunctionsContext } from './get_functions_context';
 import { mapRecommendedQueriesFromExtensions } from './recommended_queries_helpers';
 import { getQueryForFields } from '../shared/get_query_for_fields';
 import type { ColumnsMap, GetColumnMapFn } from '../shared/columns_retrieval_helpers';
@@ -271,7 +271,6 @@ async function getSuggestionsWithinCommandExpression(
   hasMinimumLicenseRequired?: (minimumLicenseRequired: LicenseType) => boolean,
   namedSubqueries: readonly NamedSubquery[] = []
 ) {
-  const innerText = fullText.substring(0, offset);
   const commandDefinition = esqlCommandRegistry.getCommandByName(astContext.command.name);
 
   if (!commandDefinition) {
@@ -294,19 +293,15 @@ async function getSuggestionsWithinCommandExpression(
   const headers = commands.filter((cmd) => isHeaderCommand(cmd));
   const unmappedFieldsStrategy = getUnmappedFieldsStrategy(headers);
 
-  // Get the context that might be needed by the command itself
-  const additionalCommandContext = await getCommandContext(
-    astContext.command,
-    innerText,
-    callbacks
-  );
+  // What the functions written in the command need. What a command itself needs, it asks for.
+  const functionsContext = await getFunctionsContext(astContext.command, callbacks);
 
   const isInsideSubquery = astContext.isCursorInSubquery; // We only show resource browser suggestions in the main query
   const canSuggestResourceBrowser = (await callbacks?.canSuggestResourceBrowser?.()) ?? false;
 
   const context = {
     ...references,
-    ...additionalCommandContext,
+    ...functionsContext,
     activeProduct: callbacks?.getActiveProduct?.(),
     isCursorInSubquery: astContext.isCursorInSubquery,
     isFieldsBrowserEnabled: canSuggestResourceBrowser && !isInsideSubquery,
@@ -328,6 +323,7 @@ async function getSuggestionsWithinCommandExpression(
     fullText,
     astContext.command,
     {
+      resources: callbacks,
       getByType: getByTypeWithContext,
       getSuggestedUserDefinedColumnName,
       getColumnsForQuery: callbacks?.getColumnsFor

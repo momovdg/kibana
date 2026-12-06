@@ -18,9 +18,9 @@ describe('ENRICH columnsAfter', () => {
       { name: 'fieldB', type: 'long', userDefined: false },
     ];
     const result = await columnsAfter(synth.cmd`ENRICH policy ON matchfield`, previousColumns, '', {
-      fromJoin: () => Promise.resolve([]),
-      fromEnrich: () => Promise.resolve([]),
-      fromFrom: () => Promise.resolve([]),
+      lookupIndexColumns: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve([]),
+      sourceColumns: () => Promise.resolve([]),
     });
     expect(result).toEqual(previousColumns);
   });
@@ -35,9 +35,9 @@ describe('ENRICH columnsAfter', () => {
       { name: 'enrichField2', type: 'double', userDefined: false },
     ];
     const result = await columnsAfter(synth.cmd`ENRICH policy ON matchfield`, previousColumns, '', {
-      fromJoin: () => Promise.resolve([]),
-      fromEnrich: () => Promise.resolve(enrichColumns),
-      fromFrom: () => Promise.resolve([]),
+      lookupIndexColumns: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve(enrichColumns),
+      sourceColumns: () => Promise.resolve([]),
     });
     expect(result).toEqual([...enrichColumns, ...previousColumns]);
   });
@@ -56,9 +56,9 @@ describe('ENRICH columnsAfter', () => {
       previousColumns,
       '',
       {
-        fromJoin: () => Promise.resolve([]),
-        fromEnrich: () => Promise.resolve(enrichColumns),
-        fromFrom: () => Promise.resolve([]),
+        lookupIndexColumns: () => Promise.resolve([]),
+        policyColumns: () => Promise.resolve(enrichColumns),
+        sourceColumns: () => Promise.resolve([]),
       }
     );
     expect(result).toEqual([enrichColumns[1], ...previousColumns]);
@@ -78,9 +78,9 @@ describe('ENRICH columnsAfter', () => {
       previousColumns,
       '',
       {
-        fromEnrich: () => Promise.resolve(enrichColumns),
-        fromJoin: () => Promise.resolve([]),
-        fromFrom: () => Promise.resolve([]),
+        policyColumns: () => Promise.resolve(enrichColumns),
+        lookupIndexColumns: () => Promise.resolve([]),
+        sourceColumns: () => Promise.resolve([]),
       }
     );
     const expected = [
@@ -101,9 +101,9 @@ describe('ENRICH columnsAfter', () => {
       { name: 'fieldC', type: 'double', userDefined: false },
     ];
     const result = await columnsAfter(synth.cmd`ENRICH policy ON matchfield`, previousColumns, '', {
-      fromEnrich: () => Promise.resolve(enrichFields),
-      fromJoin: () => Promise.resolve([]),
-      fromFrom: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve(enrichFields),
+      lookupIndexColumns: () => Promise.resolve([]),
+      sourceColumns: () => Promise.resolve([]),
     });
     expect(result).toEqual([
       { name: 'fieldA', type: 'text', userDefined: false },

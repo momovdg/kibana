@@ -8,6 +8,7 @@
  */
 import { isSubQuery, within, Walker } from '@elastic/esql';
 import type { ESQLAstQueryExpression } from '@elastic/esql/types';
+import { esqlCommandRegistry } from '../../commands/registry';
 
 /**
  * Finds the innermost subquery containing the cursor position and determines if the query contains subqueries.
@@ -25,8 +26,10 @@ export function findSubquery(
 
   // Check if query contains subqueries while walking the AST
   const allCommands = Walker.commands(queryAst);
-  const fromCommands = allCommands.filter(({ name }) => name.toLowerCase() === 'from');
-  queryContainsSubqueries = fromCommands.some((cmd) => cmd.args.some((arg) => isSubQuery(arg)));
+  // A command that reads from sources can read from a query in brackets in the place of one.
+  const readers = esqlCommandRegistry.getSourceReadingCommandNames();
+  const sourceCommands = allCommands.filter(({ name }) => readers.includes(name.toLowerCase()));
+  queryContainsSubqueries = sourceCommands.some((cmd) => cmd.args.some((arg) => isSubQuery(arg)));
 
   Walker.walk(queryAst, {
     visitParens: (node, parent) => {

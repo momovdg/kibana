@@ -20,9 +20,9 @@ describe('FROM columnsAfter', () => {
     const command = { args: [{ type: 'source', name: 'index1' }] } as any;
 
     const result = await columnsAfter(command, [], '', {
-      fromFrom: () => Promise.resolve(sourceFields),
-      fromJoin: () => Promise.resolve([]),
-      fromEnrich: () => Promise.resolve([]),
+      sourceColumns: () => Promise.resolve(sourceFields),
+      lookupIndexColumns: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve([]),
     });
 
     expect(result).toEqual(sourceFields);
@@ -46,7 +46,7 @@ describe('FROM columnsAfter', () => {
     };
 
     const result = await columnsAfter(command, [], '', {
-      fromFrom: (cmd) => {
+      sourceColumns: (cmd) => {
         const fields: ESQLFieldWithMetadata[] = [];
         for (const arg of cmd.args) {
           if (!Array.isArray(arg) && isSource(arg)) {
@@ -55,8 +55,8 @@ describe('FROM columnsAfter', () => {
         }
         return Promise.resolve(fields);
       },
-      fromJoin: () => Promise.resolve([]),
-      fromEnrich: () => Promise.resolve([]),
+      lookupIndexColumns: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve([]),
     });
 
     expect(result).toEqual(
@@ -113,7 +113,7 @@ describe('FROM columnsAfter', () => {
     };
 
     const result = await columnsAfter(command, [], '', {
-      fromFrom: (cmd) => {
+      sourceColumns: (cmd) => {
         const fields: ESQLFieldWithMetadata[] = [];
         for (const arg of cmd.args) {
           if (!Array.isArray(arg) && isSource(arg)) {
@@ -122,8 +122,8 @@ describe('FROM columnsAfter', () => {
         }
         return Promise.resolve(fields);
       },
-      fromJoin: () => Promise.resolve([]),
-      fromEnrich: () => Promise.resolve([]),
+      lookupIndexColumns: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve([]),
     });
 
     // Verify expected fields are present
@@ -146,11 +146,11 @@ describe('FROM columnsAfter', () => {
     expect(fieldNames).not.toContain('timestamp');
   });
 
-  it('passes METADATA options to fromFrom when processing sources', async () => {
+  it('passes METADATA options to sourceColumns when processing sources', async () => {
     const command = synth.cmd`FROM index1 METADATA _id, _index`;
 
     const result = await columnsAfter(command, [], '', {
-      fromFrom: (cmd) => {
+      sourceColumns: (cmd) => {
         const sources = cmd.args.filter((arg) => !Array.isArray(arg) && arg.type === 'source');
         const options = cmd.args.filter((arg) => !Array.isArray(arg) && arg.type === 'option');
 
@@ -168,8 +168,8 @@ describe('FROM columnsAfter', () => {
           { name: '_index', type: 'keyword', userDefined: false },
         ]);
       },
-      fromJoin: () => Promise.resolve([]),
-      fromEnrich: () => Promise.resolve([]),
+      lookupIndexColumns: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve([]),
     });
 
     const fieldNames = result.map(({ name }) => name);
@@ -179,24 +179,24 @@ describe('FROM columnsAfter', () => {
     expect(fieldNames).toContain('_index');
   });
 
-  it('batches multiple plain sources into a single fromFrom call', async () => {
+  it('batches multiple plain sources into a single sourceColumns call', async () => {
     const command = synth.cmd`FROM index1, index2, index3`;
 
-    const fromFromMock = jest.fn().mockResolvedValue([
+    const sourceColumnsMock = jest.fn().mockResolvedValue([
       { name: 'field1', type: 'keyword', userDefined: false },
       { name: 'field2', type: 'long', userDefined: false },
     ]);
 
     await columnsAfter(command, [], '', {
-      fromFrom: fromFromMock,
-      fromJoin: () => Promise.resolve([]),
-      fromEnrich: () => Promise.resolve([]),
+      sourceColumns: sourceColumnsMock,
+      lookupIndexColumns: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve([]),
     });
 
-    expect(fromFromMock).toHaveBeenCalledTimes(1);
+    expect(sourceColumnsMock).toHaveBeenCalledTimes(1);
 
     const sourceNames: string[] = [];
-    for (const arg of fromFromMock.mock.calls[0][0].args) {
+    for (const arg of sourceColumnsMock.mock.calls[0][0].args) {
       if (!Array.isArray(arg) && isSource(arg)) {
         sourceNames.push(arg.name);
       }

@@ -9,21 +9,32 @@
 
 import type { ICommandMethods } from '../registry/registry';
 import type { ICommandContext } from '../registry/types';
+import { offerRestOfName } from './command_name';
 import { readCursor, type Cursor } from './cursor';
-import { fitsSlot } from './fit';
 import { matchSpec } from './match';
 import { offerAll } from './offer';
 import { createReferences } from './references';
+import { loadEntities } from './slots/entity_load';
+import { fitsSlot } from './slots/roles';
 import type { CommandSpec } from './types';
 
 /**
  * The autocomplete of a command, from the spec of its syntax: read what is written up to the
- * cursor, find what the spec allows there, and offer it.
+ * cursor, find what the spec allows there, and offer it. A name of several words is finished
+ * first, and the kinds of entity the spec names say what they know before it is read.
  */
 export function createSpecAutocomplete(
   spec: CommandSpec
 ): ICommandMethods<ICommandContext>['autocomplete'] {
-  return async (query, command, callbacks, context, cursorPosition = query.length) => {
+  return async (query, command, callbacks, known, cursorPosition = query.length) => {
+    // While the name of the command is being written, what is left of it comes first.
+    const restOfName = offerRestOfName(query, command, cursorPosition);
+
+    if (restOfName) {
+      return restOfName;
+    }
+
+    const context = await loadEntities(spec, callbacks, known);
     const cursor = readCursor(query.substring(0, cursorPosition), command);
     const { tokens, word, hasUnreadText } = cursor;
     const readReferences = (at: Pick<Cursor, 'tokens' | 'open'>) =>

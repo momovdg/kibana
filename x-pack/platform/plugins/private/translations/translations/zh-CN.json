@@ -5057,8 +5057,6 @@
     "esqlLanguage.esql.autocomplete.indicesBrowser.suggestionDescription": "打开数据源浏览器",
     "esqlLanguage.esql.autocomplete.indicesBrowser.suggestionLabel": "浏览数据源",
     "esqlLanguage.esql.autocomplete.inlineCastingTypeDescription": "将值强制转换为 {castingType}",
-    "esqlLanguage.esql.autocomplete.inlineStats.commandSuggestion": "INLINE STATS 命令",
-    "esqlLanguage.esql.autocomplete.inlineStats.statsKeyword": "STATS 关键字",
     "esqlLanguage.esql.autocomplete.join.commonFieldNote": "（共有字段）",
     "esqlLanguage.esql.autocomplete.join.onKeyword": "指定 JOIN 字段条件",
     "esqlLanguage.esql.autocomplete.join.sharedField": "在源与查找索引之间共享的字段",

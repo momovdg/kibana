@@ -7,71 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { i18n } from '@kbn/i18n';
-import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import { withAutoSuggest } from '../../definitions/utils/autocomplete/helpers';
-import type { ISuggestionItem, ICommandCallbacks, ICommandContext } from '../types';
 import { createSpecAutocomplete } from '../../spec/suggest';
 import { inlineStatsSpec } from './spec';
 
-const inlineStatsAutocomplete = createSpecAutocomplete(inlineStatsSpec);
-
-export async function autocomplete(
-  query: string,
-  command: ESQLAstAllCommands,
-  callbacks?: ICommandCallbacks,
-  context?: ICommandContext,
-  cursorPosition?: number
-): Promise<ISuggestionItem[]> {
-  if (!callbacks?.getByType || !callbacks?.getColumnsForQuery) {
-    return [];
-  }
-
-  const innerText = query.substring(0, cursorPosition);
-  const commandText = innerText.slice(command.location.min);
-
-  const currentInput = commandText.toUpperCase();
-  const afterInlineMatch = currentInput.match(/^INLINE\s+(.*)$/);
-
-  // If user typed "INLINE " + partial STATS, suggest STATS (check this first)
-  if (afterInlineMatch) {
-    const afterInline = afterInlineMatch[1];
-
-    if ('STATS'.startsWith(afterInline) && afterInline.length <= 'INLINE'.length) {
-      return [
-        withAutoSuggest({
-          label: 'STATS',
-          text: 'STATS ',
-          kind: 'Keyword',
-          detail: i18n.translate('esqlLanguage.esql.autocomplete.inlineStats.statsKeyword', {
-            defaultMessage: 'STATS keyword',
-          }),
-        }),
-      ];
-    }
-  }
-
-  // If user typed something that could become INLINE, suggest INLINE STATS
-  const trimmedInput = currentInput.trim();
-
-  if ('INLINE'.startsWith(trimmedInput) && trimmedInput.length <= 'INLINE'.length) {
-    return [
-      withAutoSuggest({
-        label: 'INLINE STATS',
-        text: 'INLINE STATS ',
-        kind: 'Keyword',
-        detail: i18n.translate('esqlLanguage.esql.autocomplete.inlineStats.commandSuggestion', {
-          defaultMessage: 'INLINE STATS command',
-        }),
-      }),
-    ];
-  }
-
-  // case "INLINE STATS" or "INLINE (...more spaces) STATS "
-  const hasCompleteInlineStats = /^INLINE\s+STATS(\s|$)/.test(currentInput);
-  if (hasCompleteInlineStats) {
-    return inlineStatsAutocomplete(query, command, callbacks, context, cursorPosition);
-  }
-
-  return [];
-}
+export const autocomplete = createSpecAutocomplete(inlineStatsSpec);

@@ -28,6 +28,8 @@ export interface LanguageQuery {
   opensBrackets: boolean;
   /** What the editor knows where the command is written. */
   context: OfferContext['context'];
+  /** What the editor can be asked: a language asks it for what only it knows of. */
+  callbacks?: OfferContext['callbacks'];
 }
 
 /** What a language says of itself. */
@@ -35,8 +37,9 @@ export interface LanguageDefinition {
   /**
    * What the language takes at the cursor. Inside the text of a query the language spaces
    * what it offers, by its own rules; what starts a query is spaced as any value of a command.
+   * It can take its time: what it offers may be something the editor has to be asked for.
    */
-  offer: (query: LanguageQuery) => ISuggestionItem[];
+  offer: (query: LanguageQuery) => ISuggestionItem[] | Promise<ISuggestionItem[]>;
   /**
    * Whether a name is all of something a query can start with, as one the language can read
    * a value of: what the language takes after it is offered with it then.

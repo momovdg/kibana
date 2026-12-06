@@ -14,22 +14,38 @@ import {
   getDateHistogramCompletionItem,
   getTimeseriesDateHistogramCompletionItem,
 } from '../../registry/complete_items';
-import type { ICommandContext, ISuggestionItem } from '../../registry/types';
+import type { ISuggestionItem } from '../../registry/types';
 import { unquoted } from '../references';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { ExpressionSlot } from '../types';
+import { withControls, withoutControls } from './controls';
 import { formatExpressionItem } from './expression_format';
 import { functionsAt, getFunctionsToIgnore, isInCall } from './expression_functions';
 import { findExpressionRoot } from './expression_root';
 import { scopeOf } from './expression_scope';
 import { buildTextToFill, buildVectorToFill } from './fill';
 
-/** A ready-made date histogram: the one for a time series where the source is one. */
-const buildDateHistogram = (context: ICommandContext | undefined): ISuggestionItem =>
-  (context?.isTimeseriesSource
-    ? getTimeseriesDateHistogramCompletionItem
-    : getDateHistogramCompletionItem)(context?.histogramBarTarget ?? 0);
+// The number of bars a histogram aims for, where the editor says none.
+const BARS = 50;
+
+/**
+ * A ready-made date histogram: the one for a time series where the source is one. It aims
+ * for the number of bars the user prefers, which the editor is asked for here.
+ */
+const buildDateHistogram = async ({
+  context,
+  callbacks,
+}: OfferContext): Promise<ISuggestionItem> => {
+  const preferred = (await callbacks?.resources?.getPreferences?.())?.histogramBarTarget;
+  const bars = preferred || context?.histogramBarTarget || BARS;
+
+  return (
+    context?.isTimeseriesSource
+      ? getTimeseriesDateHistogramCompletionItem
+      : getDateHistogramCompletionItem
+  )(bars);
+};
 
 /**
  * What starts or continues an expression, from the code the commands share for expressions.
@@ -38,8 +54,10 @@ const buildDateHistogram = (context: ICommandContext | undefined): ISuggestionIt
 export const offerExpression = async (
   slot: ExpressionSlot,
   { start, isNamed, then, afterWord }: ExpectedSlot,
-  context: OfferContext
+  asked: OfferContext
 ): Promise<SlotOffer> => {
+  // Only a slot that says so takes a control, whatever the editor knows of them.
+  const context = slot.control ? withControls(asked) : withoutControls(asked);
   const { type, subqueries, unique, columns, computed, aggregates, dateHistogram } = slot;
   const { prefers, control, textToFill, vectorToFill, single } = slot;
   const { query, command, cursorPosition, cursor } = context;
@@ -82,7 +100,7 @@ export const offerExpression = async (
       allowSubquery: subqueries,
       ignoredColumnsForEmptyExpression: listed,
       getFunctionsToIgnore: getFunctionsToIgnore(slot, cursor.open),
-      ...(control && { controlType: control }),
+      ...(control && control !== true && { controlType: control }),
       ...(aggregates && { controlType: ESQLVariableType.FUNCTIONS }),
     },
   });
@@ -96,6 +114,8 @@ export const offerExpression = async (
   // Nothing of it is written before the cursor, or the word being typed there.
   const isStarting = start === undefined;
 
+  const histogram = dateHistogram && isStarting ? [await buildDateHistogram(context)] : [];
+
   // One value takes no operator after it; inside its brackets, what is written is not it.
   const takesNoOperator = single && cursor.open.length === 0;
 
@@ -106,7 +126,7 @@ export const offerExpression = async (
         .map((item) =>
           formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
         ),
-      ...(dateHistogram && isStarting ? [buildDateHistogram(scope.context)] : []),
+      ...histogram,
       // A text to fill in is offered where nothing is typed: it takes the place of nothing.
       ...(textToFill && isStarting && !cursor.word
         ? [buildTextToFill(textToFill, cursor.position)]

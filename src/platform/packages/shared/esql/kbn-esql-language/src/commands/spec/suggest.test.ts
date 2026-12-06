@@ -258,4 +258,47 @@ describe('what every command read from a spec offers', () => {
       expect(await textsAt(`PROMQL step=5m ${CURSOR}`)).toContain('doubleField ');
     });
   });
+
+  describe('a control of the editor', () => {
+    /** The commands that make a control, of those offered: one for each kind of control. */
+    const controlsAt = async (query: string): Promise<Array<string | undefined>> => {
+      const { suggest } = await setup(CURSOR);
+      const callbacks = { canSuggestVariables: () => true, getVariables: () => [] };
+
+      return (await suggest(query, { callbacks }))
+        .filter(({ label }) => label === 'Create control')
+        .map(({ command }) => command?.id);
+    };
+    const FOR_VALUES = 'esql.control.values.create';
+    const FOR_FUNCTIONS = 'esql.control.functions.create';
+
+    it('is proposed for a value where the spec says the value can be one', async () => {
+      expect(await controlsAt(`FROM a | FILLNULL ${CURSOR}`)).toContain(FOR_VALUES);
+      expect(await controlsAt(`FROM a | STATS ${CURSOR}`)).toContain(FOR_FUNCTIONS);
+    });
+
+    it('is proposed for no value elsewhere, though the editor can make one', async () => {
+      expect(await controlsAt(`FROM a | COMPLETION ${CURSOR}`)).not.toContain(FOR_VALUES);
+      expect(await controlsAt(`FROM a | WHERE textField : ${CURSOR}`)).not.toContain(FOR_VALUES);
+      expect(await controlsAt(`FROM a | EVAL ${CURSOR}`)).not.toContain(FOR_FUNCTIONS);
+    });
+  });
+
+  describe('a long command', () => {
+    it('is read in a time that the user does not notice', async () => {
+      const items = Array.from({ length: 80 }, (_, index) => `a${index} = AVG(doubleField)`);
+      const query = `FROM a | STATS ${items.join(', ')} ${CURSOR}`;
+
+      // Read once before it is timed: the first reading loads what every later one has.
+      await textsAt(query);
+
+      const start = performance.now();
+      const texts = await textsAt(query);
+
+      expect(texts).toContain('BY ');
+      // It takes a few milliseconds: the bound is there for a reading that grows with the
+      // square of the list, not for the speed of the machine.
+      expect(performance.now() - start).toBeLessThan(500);
+    });
+  });
 });

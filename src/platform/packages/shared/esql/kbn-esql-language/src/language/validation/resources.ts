@@ -9,6 +9,7 @@
 import type { ESQLCallbacks } from '@kbn/esql-types';
 import type { ESQLAstAllCommands, ESQLCommand } from '@elastic/esql/types';
 import { Walker } from '@elastic/esql';
+import { esqlCommandRegistry } from '../../commands/registry';
 import type { ESQLPolicy } from '../../commands/registry/types';
 import { getPolicyHelper, getSourcesHelper } from '../shared/resources_helpers';
 
@@ -40,8 +41,10 @@ export async function retrieveSources(
   commands: ESQLAstAllCommands[],
   callbacks?: ESQLCallbacks
 ): Promise<Set<string>> {
-  // Only FROM and TS validate their sources, also inside subqueries.
-  if (!callbacks || !Walker.match(commands, { type: 'command', name: ['from', 'ts'] })) {
+  // Only the commands that read from sources validate them, also inside subqueries.
+  const readers = esqlCommandRegistry.getSourceReadingCommandNames();
+
+  if (!callbacks || !Walker.match(commands, { type: 'command', name: readers })) {
     return new Set();
   }
   const sources = await getSourcesHelper(callbacks)();

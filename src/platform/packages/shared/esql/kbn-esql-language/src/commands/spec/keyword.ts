@@ -10,7 +10,7 @@
 import { SuggestionCategory } from '../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../registry/types';
 import type { CursorPosition } from './cursor';
-import { BRACES, format, withSymbol, write } from './format';
+import { BRACES, format, quoted, withSymbol, write } from './format';
 import type { Expected } from './reading';
 
 const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLowerCase()}`;
@@ -59,8 +59,8 @@ export const buildKeywordItem = (
       label: `${text} ${followedBy} "..."${closedBy ? ` ${closedBy}` : ''}`,
       category: SuggestionCategory.COMMAND_MODIFIER,
       text: closedBy
-        ? `${assigned.text}${write(`"$\{1:${fill}}"`, 'value')}${write(closedBy, 'keyword')}$0`
-        : `${assigned.text}${write(`"$\{0:${fill}}"`, 'filled')}`,
+        ? `${assigned.text}${write(quoted(`$\{1:${fill}}`), 'value')}${write(closedBy, 'keyword')}$0`
+        : `${assigned.text}${write(quoted(`$\{0:${fill}}`), 'filled')}`,
       asSnippet: true,
     };
   }

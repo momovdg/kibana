@@ -22,10 +22,10 @@ describe('PROMQL columnsAfter', () => {
       [],
       '',
       {
-        fromFrom: () => Promise.resolve([]),
-        fromJoin: () => Promise.resolve([]),
-        fromEnrich: () => Promise.resolve([]),
-        fromPromql: () => Promise.resolve(sourceFields),
+        sourceColumns: () => Promise.resolve([]),
+        lookupIndexColumns: () => Promise.resolve([]),
+        policyColumns: () => Promise.resolve([]),
+        timeSeriesColumns: () => Promise.resolve(sourceFields),
       }
     );
 
@@ -34,10 +34,10 @@ describe('PROMQL columnsAfter', () => {
 
   it('returns empty when no index param is present', async () => {
     const result = await columnsAfter(synth.cmd`PROMQL rate(http_requests_total[5m])`, [], '', {
-      fromFrom: () => Promise.resolve([]),
-      fromJoin: () => Promise.resolve([]),
-      fromEnrich: () => Promise.resolve([]),
-      fromPromql: () => Promise.resolve([]),
+      sourceColumns: () => Promise.resolve([]),
+      lookupIndexColumns: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve([]),
+      timeSeriesColumns: () => Promise.resolve([]),
     });
 
     expect(result).toEqual([]);
@@ -49,10 +49,10 @@ describe('PROMQL columnsAfter', () => {
       [],
       'PROMQL index=metrics step=5m col0=(sum by (job) (http_requests_total{env="prod"})) | KEEP job',
       {
-        fromFrom: () => Promise.resolve([]),
-        fromJoin: () => Promise.resolve([]),
-        fromEnrich: () => Promise.resolve([]),
-        fromPromql: () =>
+        sourceColumns: () => Promise.resolve([]),
+        lookupIndexColumns: () => Promise.resolve([]),
+        policyColumns: () => Promise.resolve([]),
+        timeSeriesColumns: () =>
           Promise.resolve([
             { name: 'job', type: 'keyword', userDefined: false },
             { name: 'env', type: 'keyword', userDefined: false },
@@ -71,10 +71,10 @@ describe('PROMQL columnsAfter', () => {
       [],
       'PROMQL index=metrics buckets=6 col0=(sum by (job) (http_requests_total{env="prod"})) | KEEP job',
       {
-        fromFrom: () => Promise.resolve([]),
-        fromJoin: () => Promise.resolve([]),
-        fromEnrich: () => Promise.resolve([]),
-        fromPromql: () =>
+        sourceColumns: () => Promise.resolve([]),
+        lookupIndexColumns: () => Promise.resolve([]),
+        policyColumns: () => Promise.resolve([]),
+        timeSeriesColumns: () =>
           Promise.resolve([
             { name: 'job', type: 'keyword', userDefined: false },
             { name: 'http_requests_total', type: 'double', userDefined: false },
@@ -91,10 +91,10 @@ describe('PROMQL columnsAfter', () => {
       [],
       'PROMQL index=metrics time="2026-01-13T11:30:00.000Z" col0=(sum by (job) (http_requests_total{env="prod"})) | KEEP job',
       {
-        fromFrom: () => Promise.resolve([]),
-        fromJoin: () => Promise.resolve([]),
-        fromEnrich: () => Promise.resolve([]),
-        fromPromql: () =>
+        sourceColumns: () => Promise.resolve([]),
+        lookupIndexColumns: () => Promise.resolve([]),
+        policyColumns: () => Promise.resolve([]),
+        timeSeriesColumns: () =>
           Promise.resolve([
             { name: 'job', type: 'keyword', userDefined: false },
             { name: 'http_requests_total', type: 'double', userDefined: false },
@@ -115,10 +115,10 @@ describe('PROMQL columnsAfter', () => {
     } = Parser.parseQuery(query);
 
     const result = await columnsAfter(command, [], query, {
-      fromFrom: () => Promise.resolve([]),
-      fromJoin: () => Promise.resolve([]),
-      fromEnrich: () => Promise.resolve([]),
-      fromPromql: () =>
+      sourceColumns: () => Promise.resolve([]),
+      lookupIndexColumns: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve([]),
+      timeSeriesColumns: () =>
         Promise.resolve([{ name: 'http_requests_total', type: 'double', userDefined: false }]),
     });
 
@@ -138,10 +138,10 @@ describe('PROMQL columnsAfter', () => {
     } = Parser.parseQuery(query);
 
     const result = await columnsAfter(command, [], query, {
-      fromFrom: () => Promise.resolve([]),
-      fromJoin: () => Promise.resolve([]),
-      fromEnrich: () => Promise.resolve([]),
-      fromPromql: () =>
+      sourceColumns: () => Promise.resolve([]),
+      lookupIndexColumns: () => Promise.resolve([]),
+      policyColumns: () => Promise.resolve([]),
+      timeSeriesColumns: () =>
         Promise.resolve([
           { name: 'job', type: 'keyword', userDefined: false },
           { name: 'http_requests_total', type: 'double', userDefined: false },
@@ -166,10 +166,10 @@ describe('PROMQL columnsAfter', () => {
       [],
       'PROMQL step=5m sum(rate(bytes{event.dataset="|"}[5m]))',
       {
-        fromFrom: () => Promise.resolve([]),
-        fromJoin: () => Promise.resolve([]),
-        fromEnrich: () => Promise.resolve([]),
-        fromPromql: () => Promise.resolve(sourceFields),
+        sourceColumns: () => Promise.resolve([]),
+        lookupIndexColumns: () => Promise.resolve([]),
+        policyColumns: () => Promise.resolve([]),
+        timeSeriesColumns: () => Promise.resolve(sourceFields),
       }
     );
 

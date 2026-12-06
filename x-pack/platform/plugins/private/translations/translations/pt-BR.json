@@ -5080,8 +5080,6 @@
     "esqlLanguage.esql.autocomplete.indicesBrowser.suggestionDescription": "Abrir o navegador de fontes de dados",
     "esqlLanguage.esql.autocomplete.indicesBrowser.suggestionLabel": "Explorar fontes de dados",
     "esqlLanguage.esql.autocomplete.inlineCastingTypeDescription": "Converter o valor para {castingType}",
-    "esqlLanguage.esql.autocomplete.inlineStats.commandSuggestion": "Comando INLINE STATS",
-    "esqlLanguage.esql.autocomplete.inlineStats.statsKeyword": "palavra-chave STATS",
     "esqlLanguage.esql.autocomplete.join.commonFieldNote": "(campo comum)",
     "esqlLanguage.esql.autocomplete.join.onKeyword": "Especifique as condições do campo JOIN",
     "esqlLanguage.esql.autocomplete.join.sharedField": "Campo compartilhado entre a origem e o índice de consulta",

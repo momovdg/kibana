@@ -186,7 +186,7 @@ describe('COMPLETION Autocomplete', () => {
       );
     });
 
-    it('suggests creating a value control for the prompt expression', async () => {
+    it('proposes no control for the value of the prompt, whatever the editor supports: it never did', async () => {
       const results = await testSuggest(
         'FROM a | COMPLETION ',
         { ...mockContext, supportsControls: true },
@@ -195,16 +195,7 @@ describe('COMPLETION Autocomplete', () => {
         autocomplete
       );
 
-      expect(results).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            label: 'Create control',
-            command: expect.objectContaining({
-              id: 'esql.control.values.create',
-            }),
-          }),
-        ])
-      );
+      expect(results.map(({ command }) => command?.id)).not.toContain('esql.control.values.create');
     });
   });
 

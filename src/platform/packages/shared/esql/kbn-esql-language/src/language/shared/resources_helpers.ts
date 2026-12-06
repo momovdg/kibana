@@ -8,6 +8,7 @@
  */
 
 import type { ESQLCallbacks } from '@kbn/esql-types';
+import { getQueryThatReads } from '../../commands/definitions/utils/sources';
 
 export function getPolicyHelper(resourceRetriever?: ESQLCallbacks) {
   const getPolicies = async () => {
@@ -37,11 +38,11 @@ export async function getFromCommandHelper(resourceRetriever?: ESQLCallbacks): P
   const visibleSources = sources.filter((source) => !source.hidden) || [];
 
   if (visibleSources.find((source) => source.name.startsWith('logs'))) {
-    return 'FROM logs*';
+    return getQueryThatReads('logs*');
   }
 
   if (visibleSources.length > 0) {
-    return `FROM ${visibleSources[0].name}`;
+    return getQueryThatReads(visibleSources[0].name);
   }
   return '';
 }

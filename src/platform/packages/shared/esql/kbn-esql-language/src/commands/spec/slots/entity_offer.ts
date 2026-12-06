@@ -25,13 +25,15 @@ export const envOf = (
     context,
     callbacks,
     cursor,
-  }: Pick<OfferContext, 'context' | 'callbacks'> & {
-    cursor?: OfferContext['cursor'];
-  },
+    query,
+    cursorPosition,
+  }: Pick<OfferContext, 'context' | 'callbacks'> &
+    Partial<Pick<OfferContext, 'cursor' | 'query' | 'cursorPosition'>>,
   kind?: EntityKind
 ): EntityEnv => ({
   context,
   callbacks,
+  written: query?.substring(0, cursorPosition),
   typed: kind && cursor?.word ? nameOf(kind, cursor.word.text) : undefined,
 });
 
