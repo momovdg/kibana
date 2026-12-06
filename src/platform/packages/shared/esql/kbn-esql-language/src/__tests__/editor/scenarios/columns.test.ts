@@ -32,6 +32,9 @@ const AFTER: Array<[query: string, columns: string[]]> = [
   // Leaving out and renaming
   ['FROM logs | KEEP message, bytes', ['bytes', 'message']],
   ['FROM logs | DROP bytes, message', without(LOGS, 'bytes', 'message')],
+  ['FROM logs | KEEP mess*, b*', ['bytes', 'message']],
+  ['FROM logs | KEEP *.name, status', ['host.name', 'status']],
+  ['FROM logs | DROP *.name, client*', without(LOGS, 'host.name', 'client.ip')],
   ['FROM logs | RENAME bytes AS size', [...without(LOGS, 'bytes'), 'size']],
   ['FROM logs | RENAME size = bytes', [...without(LOGS, 'bytes'), 'size']],
   ['FROM logs | MV_EXPAND host.name', LOGS],

@@ -65,4 +65,17 @@ describe('FORK in the editor', () => {
     expect(labels).toEqual((await editor.at('FROM logs | STATS c = COUNT(*) | ▮')).labels);
     expect(labels).toEqual(expect.arrayContaining(['FORK', 'FUSE']));
   });
+  it('takes as many branches as Elasticsearch runs, and no more', async () => {
+    const branches = (count: number) => Array.from({ length: count }, () => '(LIMIT 1)').join(' ');
+
+    expect((await editor.at(`FROM logs | FORK ${branches(7)} ▮`)).labels).toEqual([
+      'New line ⏎',
+      '|',
+      'New branch',
+    ]);
+    expect((await editor.at(`FROM logs | FORK ${branches(8)} ▮`)).labels).toEqual([
+      'New line ⏎',
+      '|',
+    ]);
+  });
 });

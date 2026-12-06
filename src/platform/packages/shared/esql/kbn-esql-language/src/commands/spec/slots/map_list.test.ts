@@ -11,11 +11,25 @@ import { readMapText, readOpenList, valuesByKey } from './map_list';
 
 describe('a list of a map', () => {
   it('is read where the text ends in one: its key and the texts in it', () => {
-    expect(readOpenList('WITH { "properties": [')).toEqual({ key: 'properties', written: [] });
-    expect(readOpenList('WITH { "a": 1, "properties": ["name", "os", ')).toEqual({
+    expect(readOpenList('WITH { "properties": [')).toMatchObject({
+      key: 'properties',
+      written: [],
+    });
+    expect(readOpenList('WITH { "a": 1, "properties": ["name", "os", ')).toMatchObject({
       key: 'properties',
       written: ['name', 'os'],
     });
+  });
+
+  it('says whether the text ends after one of its texts, with or without a space', () => {
+    const isAfterText = (text: string) => readOpenList(text)?.isAfterText;
+
+    expect(isAfterText('WITH { "properties": ["name"')).toBe(true);
+    expect(isAfterText('WITH { "properties": ["name", "os" ')).toBe(true);
+    expect(isAfterText('WITH { "properties": [')).toBe(false);
+    expect(isAfterText('WITH { "properties": ["name", ')).toBe(false);
+    expect(isAfterText('WITH { "properties": ["name", "o')).toBe(false);
+    expect(isAfterText('WITH { "properties": ["name", "')).toBe(false);
   });
 
   it('is not read once it is closed, or where the text ends in none', () => {

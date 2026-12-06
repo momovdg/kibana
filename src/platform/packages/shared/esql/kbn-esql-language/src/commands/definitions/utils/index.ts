@@ -20,7 +20,12 @@ export {
   getFunctionDefinition,
 } from './functions';
 export { getDateLiterals, getCompatibleLiterals } from './literals';
-export { getColumnForASTNode, pipePrecedesCurrentWord, techPreviewLabel } from './shared';
+export {
+  getColumnForASTNode,
+  pipePrecedesCurrentWord,
+  pipeTouchesCurrentWord,
+  techPreviewLabel,
+} from './shared';
 export { getExpressionType } from './expressions';
 export { getMessageFromId, errors } from './errors';
 export { sourceExists } from './sources';

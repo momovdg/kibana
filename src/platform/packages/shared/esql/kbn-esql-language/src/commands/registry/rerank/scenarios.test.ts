@@ -11,7 +11,7 @@ import { createEditor } from '../../../__tests__/editor/editor';
 describe('RERANK in the editor', () => {
   const editor = createEditor();
 
-  it('is written from its query to the value of its options by choosing suggestions', async () => {
+  it('is written from its query to its end by choosing suggestions', async () => {
     expect(
       await editor.choose(
         'FROM articles | RERANK "elastic" ▮',
@@ -21,9 +21,13 @@ describe('RERANK in the editor', () => {
         'body',
         'WITH',
         'inference_id',
-        'my_rerank'
+        'my_rerank',
+        '}',
+        '|'
       )
-    ).toBe('FROM articles | RERANK "elastic" ON title, body WITH { "inference_id": "my_rerank"▮ }');
+    ).toBe(
+      'FROM articles | RERANK "elastic" ON title, body WITH { "inference_id": "my_rerank" } | ▮'
+    );
   });
 
   it('starts with a query to type over, or a name for the score', async () => {

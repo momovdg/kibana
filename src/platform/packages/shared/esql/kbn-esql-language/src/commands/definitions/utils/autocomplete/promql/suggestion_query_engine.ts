@@ -22,10 +22,13 @@ interface SuggestForPromqlQueryInput {
   cursorRelative?: number;
   variables?: ESQLControlVariable[];
   supportsControls?: boolean;
+  /** A name is being typed right at the cursor: it can still become a longer one. */
+  isTypingName?: boolean;
 }
 
 export function suggestForPromqlQuery(input: SuggestForPromqlQueryInput): ISuggestionItem[] {
   const { columns, shouldWrap, queryText, cursorRelative, variables, supportsControls } = input;
+  const { isTypingName } = input;
 
   if (!queryText || cursorRelative === undefined) {
     return buildVectorSuggestions(columns, [], shouldWrap);
@@ -43,6 +46,7 @@ export function suggestForPromqlQuery(input: SuggestForPromqlQueryInput): ISugge
       preGroupedAgg,
       variables,
       supportsControls,
+      isTypingName,
     }) ?? []
   );
 }

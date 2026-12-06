@@ -14,7 +14,12 @@ import type { ValuesByKey } from '../slot_types';
 export interface OpenList {
   key: string;
   written: string[];
+  /** The text ends right after one of its texts, or a space after it: none is being written. */
+  isAfterText: boolean;
 }
+
+// A text of a list that is whole, with nothing but space after it.
+const ENDS_IN_TEXT = /"\s*$/;
 
 const QUOTED = /"((?:[^"\\]|\\.)*)"/g;
 // A list left open at the end of the text, with the key it is the value of.
@@ -24,9 +29,16 @@ const OPEN_LIST = /"([^"]+)"\s*:\s*\[([^\]{}]*)$/;
 export const readOpenList = (textBefore: string): OpenList | undefined => {
   const [, key, inside] = textBefore.match(OPEN_LIST) ?? [];
 
-  return key === undefined
-    ? undefined
-    : { key, written: [...inside.matchAll(QUOTED)].map(([, text]) => text) };
+  if (key === undefined) {
+    return undefined;
+  }
+
+  return {
+    key,
+    written: [...inside.matchAll(QUOTED)].map(([, text]) => text),
+    // With its whole texts taken out, a quote left is one that opens a text.
+    isAfterText: ENDS_IN_TEXT.test(inside) && !inside.replace(QUOTED, '').includes('"'),
+  };
 };
 
 // esql-js: `Parser.parseMap` and `isMap` read a map that is whole. They are no use here while

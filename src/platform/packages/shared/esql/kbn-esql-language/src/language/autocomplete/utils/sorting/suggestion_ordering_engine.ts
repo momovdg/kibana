@@ -11,6 +11,14 @@ import type { ISuggestionItem } from '../../../../commands/registry/types';
 import type { SortingContext } from './types';
 import { calculatePriority } from './priority_provider';
 
+/** The number a suggestion writes, where a number is all it writes. */
+const numberWrittenBy = ({ text }: ISuggestionItem): number | undefined => {
+  const written = text.trim();
+  const value = Number(written);
+
+  return written.length > 0 && Number.isFinite(value) ? value : undefined;
+};
+
 export class SuggestionOrderingEngine {
   /**
    * Sorts suggestions based on their inferred category and context.
@@ -41,6 +49,14 @@ export class SuggestionOrderingEngine {
 
       if (diff !== 0) {
         return diff;
+      }
+
+      // Numbers of the same priority come by their size, whatever they are labelled
+      // ("500K rows" before "1M rows").
+      const [first, second] = [a, b].map(({ suggestion }) => numberWrittenBy(suggestion));
+
+      if (first !== undefined && second !== undefined && first !== second) {
+        return first - second;
       }
 
       // Case-insensitive alphabetical sorting for items with same priority

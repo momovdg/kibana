@@ -138,7 +138,11 @@ describe('a language', () => {
       { label: 'later', text: 'later', kind: 'Value' as const, detail: '' },
     ]);
 
-    jest.spyOn(languages, 'languageOf').mockReturnValue({ offer, isWholeName: () => false });
+    jest.spyOn(languages, 'languageOf').mockReturnValue({
+      offer,
+      isWholeName: () => false,
+      replaces: () => 0,
+    });
 
     const context = { query: NAME, cursorPosition: NAME.length, callbacks } as OfferContext;
     const { items } = await offerEmbedded(query, { kind: 'slot', slot: query, listed: [] }, {

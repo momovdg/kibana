@@ -8,6 +8,7 @@
  */
 import type { ESQLFieldWithMetadata } from '@kbn/esql-types';
 import { synth } from '@elastic/esql';
+import type { ESQLCommand } from '@elastic/esql/types';
 import { columnsAfter } from './columns_after';
 
 describe('KEEP', () => {
@@ -42,5 +43,38 @@ describe('KEEP', () => {
     const result = columnsAfter(synth.cmd`KEEP field1, field2, field1`, previousCommandFields, '');
 
     expect(result.map(({ name }) => name)).toEqual(['field2', 'field1']);
+  });
+
+  describe('with patterns', () => {
+    const columns: ESQLFieldWithMetadata[] = [
+      'message',
+      'bytes',
+      'body',
+      'host.name',
+      'status',
+    ].map((name) => ({ name, type: 'keyword', userDefined: false }));
+    const namesAfter = (command: ESQLCommand) =>
+      columnsAfter(command, columns, '').map(({ name }) => name);
+
+    it('keeps the columns a pattern matches, in the order they had', () => {
+      expect(namesAfter(synth.cmd`KEEP mess*, b*`)).toEqual(['message', 'bytes', 'body']);
+      expect(namesAfter(synth.cmd`KEEP *.name`)).toEqual(['host.name']);
+      expect(namesAfter(synth.cmd`KEEP *`)).toEqual(columns.map(({ name }) => name));
+    });
+
+    it('places a column where the most exact of the names that match it is written', () => {
+      expect(namesAfter(synth.cmd`KEEP body, b*`)).toEqual(['body', 'bytes']);
+      expect(namesAfter(synth.cmd`KEEP b*, status, *`)).toEqual([
+        'bytes',
+        'body',
+        'status',
+        'message',
+        'host.name',
+      ]);
+    });
+
+    it('places it at the last of two patterns that are as exact', () => {
+      expect(namesAfter(synth.cmd`KEEP b*, mess*, *y*`)).toEqual(['message', 'bytes', 'body']);
+    });
   });
 });

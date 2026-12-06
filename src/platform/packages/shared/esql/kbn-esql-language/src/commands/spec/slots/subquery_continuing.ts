@@ -12,7 +12,7 @@ import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { esqlCommandRegistry } from '../../registry';
 import { isCommandAllowed } from '../../registry/gates';
 import { withAutoSuggest } from '../../definitions/utils/autocomplete/helpers';
-import { pipePrecedesCurrentWord } from '../../definitions/utils/shared';
+import { pipePrecedesCurrentWord, pipeTouchesCurrentWord } from '../../definitions/utils/shared';
 import { getCommandAutocompleteDefinitions } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import { BRACKETS, afterWritten, withSymbol } from '../format';
@@ -76,11 +76,17 @@ const offerCommands = (
 };
 
 /**
- * Whether a command starts at the cursor, after a pipe. Not where the lexer could not read
+ * Whether a command starts at the cursor, after a pipe, with or without a space. Not where the lexer could not read
  * what is written: a pipe can be in a text that is still open.
  */
-const isAfterPipe = ({ query, cursor, cursorPosition }: OfferContext): boolean =>
-  !cursor.hasUnreadText && Boolean(pipePrecedesCurrentWord(query.substring(0, cursorPosition)));
+const isAfterPipe = ({ query, cursor, cursorPosition }: OfferContext): boolean => {
+  const written = query.substring(0, cursorPosition);
+
+  return (
+    !cursor.hasUnreadText &&
+    (Boolean(pipePrecedesCurrentWord(written)) || pipeTouchesCurrentWord(written))
+  );
+};
 
 /**
  * What a query that goes on from the one it is in offers. Before it is opened, its brackets:

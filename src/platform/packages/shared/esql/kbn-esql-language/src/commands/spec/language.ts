@@ -24,6 +24,8 @@ export interface LanguageQuery {
   text?: string;
   /** Where the cursor is in that text. */
   cursor?: number;
+  /** The cursor is past the end of that text, after a space: no word is being typed at it. */
+  isPastText?: boolean;
   /** The query is still to start, and it is written in brackets: what starts it opens them. */
   opensBrackets: boolean;
   /** What the editor knows where the command is written. */
@@ -40,6 +42,12 @@ export interface LanguageDefinition {
    * It can take its time: what it offers may be something the editor has to be asked for.
    */
   offer: (query: LanguageQuery) => ISuggestionItem[] | Promise<ISuggestionItem[]>;
+  /**
+   * How much of what is written of the query before the cursor an item takes the place of,
+   * in characters back from the cursor: the word typed of it, or nothing where it is written
+   * after what is there. The language says so because it is the one that knows its words.
+   */
+  replaces: (item: ISuggestionItem, written: string) => number;
   /**
    * Whether a name is all of something a query can start with, as one the language can read
    * a value of: what the language takes after it is offered with it then.

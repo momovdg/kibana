@@ -8,7 +8,7 @@
  */
 
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
-import type { ICommandContext } from '../../registry/types';
+import type { ICommandContext, ISuggestionItem } from '../../registry/types';
 import type { OfferContext } from '../offer';
 import { slot } from '../types';
 import type { EntitySlot } from '../types';
@@ -47,10 +47,16 @@ describe('the entities a slot takes', () => {
 
   it('are the ones there are, each followed by a space', async () => {
     expect(names.length).toBeGreaterThan(0);
-    expect(await labelsAt('')).toEqual(names);
+    expect((await labelsAt('')).slice(0, names.length)).toEqual(names);
     expect(
-      (await offerEntities(policySlot, {}, at(''))).every(({ text }) => text.endsWith(' '))
+      (await offerEntities(policySlot, {}, at('')))
+        .slice(0, names.length)
+        .every(({ text }) => text.endsWith(' '))
     ).toBe(true);
+  });
+
+  it('are listed with what can be written before a name, where none is started', async () => {
+    expect((await labelsAt('')).slice(names.length)).toEqual(['_any', '_coordinator', '_remote']);
   });
 
   it('are offered while a name is typed: the editor filters by it', async () => {
@@ -84,7 +90,7 @@ describe('the entities a slot takes', () => {
       at('', { ...mockContext, policies: new Map() })
     );
 
-    expect(others).toEqual([]);
+    expect(others.map(({ label }) => label)).toEqual(['_any', '_coordinator', '_remote']);
     expect(only.command?.id).toBe('esql.policies.create');
   });
 });
@@ -320,8 +326,11 @@ describe('a list of entities written as one text in quotes', () => {
   });
 
   it('are offered as anywhere else where no quote is open, or the slot does not say so', async () => {
-    expect((await written('')).items.every(({ text }) => text.endsWith(' '))).toBe(true);
-    expect((await written('"', policySlot)).items.every(({ text }) => text.endsWith(' '))).toBe(
+    const names = ({ items }: { items: ISuggestionItem[] }) =>
+      items.filter(({ asSnippet }) => !asSnippet);
+
+    expect(names(await written('')).every(({ text }) => text.endsWith(' '))).toBe(true);
+    expect(names(await written('"', policySlot)).every(({ text }) => text.endsWith(' '))).toBe(
       true
     );
   });

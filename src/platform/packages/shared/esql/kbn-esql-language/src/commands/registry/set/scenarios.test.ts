@@ -53,12 +53,13 @@ describe('SET in the editor', () => {
     ]);
     const rows = await editor.at('SET approximation = { "rows": ▮');
 
-    expect(rows.labels).toEqual(['100K rows', '1M rows', '500K rows']);
+    // Numbers are listed by their size, whatever they are called.
+    expect(rows.labels).toEqual(['100K rows', '500K rows', '1M rows']);
     expect(rows.accept('1M rows')).toBe('SET approximation = { "rows": 1000000▮');
     expect((await editor.at('SET approximation = { "confidence_level": ▮')).labels).toEqual([
       'Exploratory',
-      'High precision',
       'Standard',
+      'High precision',
     ]);
   });
 
@@ -84,6 +85,20 @@ describe('SET in the editor', () => {
       'confidence_level',
     ]);
     expect((await editor.at('SET approximation = { "rows": 100000 } ▮')).labels).toEqual([';']);
+    expect(
+      await editor.choose(
+        'SET approximation = ▮',
+        '{ }',
+        'rows',
+        '1M rows',
+        ',',
+        'confidence_level'
+      )
+    ).toBe('SET approximation = { "rows": 1000000, "confidence_level": ▮ };');
+    expect(
+      (await editor.at('SET approximation = { "rows": 1000000, "confidence_level": 0.9 ▮ };'))
+        .labels
+    ).toEqual(['}']);
     expect((await editor.at('SET approximation = ▮')).accept('{ }')).toBe(
       'SET approximation = { ▮ };'
     );

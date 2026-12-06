@@ -66,4 +66,20 @@ describe('USER_AGENT in the editor', () => {
       expect.arrayContaining(['ua.name', 'ua.os.name', 'ua.version'])
     );
   });
+
+  it('separates the texts of a list, and closes it, once one is written', async () => {
+    const list = 'FROM articles | USER_AGENT ua = agent WITH { "properties": ';
+    const { labels, accept } = await editor.at(`${list}["name"▮] }`);
+
+    expect(labels).toEqual([',', ']']);
+    expect(accept(',')).toBe(`${list}["name", ▮] }`);
+    expect(accept(']')).toBe(`${list}["name"]▮ }`);
+    expect(await editor.choose(`${list}[▮] }`, '"name"', ',', '"os"', ']')).toBe(
+      `${list}["name", "os"]▮ }`
+    );
+    // With every text it can hold written, only its end is left.
+    expect((await editor.at(`${list}["name", "os", "device", "version"▮] }`)).labels).toEqual([
+      ']',
+    ]);
+  });
 });

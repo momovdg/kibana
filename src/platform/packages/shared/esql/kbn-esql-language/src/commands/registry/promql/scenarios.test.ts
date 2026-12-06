@@ -117,4 +117,36 @@ describe('PROMQL in the editor', () => {
       'start',
     ]);
   });
+
+  it('writes a selector or a range after the metric they are of, and a label inside its braces', async () => {
+    const { accept } = await editor.at('PROMQL index=metrics rate(requests▮');
+
+    expect(accept('Add selector')).toBe('PROMQL index=metrics rate(requests{▮}');
+    expect(accept('Add time range')).toBe('PROMQL index=metrics rate(requests[▮5m]');
+    expect((await editor.at('PROMQL index=metrics cpu{▮')).accept('host.name')).toBe(
+      'PROMQL index=metrics cpu{host.name ▮'
+    );
+    expect((await editor.at('PROMQL index=metrics cpu{host.name▮')).accept('=')).toBe(
+      'PROMQL index=metrics cpu{host.name= ▮'
+    );
+  });
+
+  it('has a name take the place of what is typed of it, and keeps the longer names', async () => {
+    expect((await editor.at('PROMQL index=metrics cpu{ho▮')).accept('host.name')).toBe(
+      'PROMQL index=metrics cpu{host.name ▮'
+    );
+    expect((await editor.at('PROMQL index=metrics rate(req▮')).accept('requests')).toBe(
+      'PROMQL index=metrics rate(requests ▮'
+    );
+    expect((await editor.at('PROMQL index=metrics sum by (ho▮')).accept('host.name')).toBe(
+      'PROMQL index=metrics sum by (host.name ▮'
+    );
+    // Once a space is written after a name, it is whole.
+    expect((await editor.at('PROMQL index=metrics cpu{host.name ▮')).labels).toEqual([
+      '!=',
+      '!~',
+      '=',
+      '=~',
+    ]);
+  });
 });

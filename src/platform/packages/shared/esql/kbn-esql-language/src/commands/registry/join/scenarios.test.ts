@@ -24,6 +24,16 @@ describe('LOOKUP JOIN in the editor', () => {
     );
   });
 
+  it('has the rest of its name after its first word, with or without a space', async () => {
+    expect((await editor.at('FROM logs | LOOKUP ▮')).labels).toEqual(['JOIN']);
+    expect((await editor.at('FROM logs | KEEP message | LOOKUP ▮')).accept('JOIN')).toBe(
+      'FROM logs | KEEP message | LOOKUP JOIN ▮'
+    );
+    expect((await editor.at('FROM logs | LOOKUP▮')).accept('LOOKUP JOIN')).toBe(
+      'FROM logs | LOOKUP JOIN ▮'
+    );
+  });
+
   it('joins with an index made for it, and with no other', async () => {
     expect((await editor.at('FROM logs | LOOKUP JOIN ▮')).labels).toEqual(['hosts']);
   });

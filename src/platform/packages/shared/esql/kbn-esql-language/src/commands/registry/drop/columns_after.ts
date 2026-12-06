@@ -8,6 +8,7 @@
  */
 import { walk } from '@elastic/esql';
 import type { ESQLCommand } from '@elastic/esql/types';
+import { matchesWildcardPattern } from '../../definitions/utils/regex';
 import type { ESQLColumnData } from '../types';
 
 export const columnsAfter = (command: ESQLCommand, previousColumns: ESQLColumnData[]) => {
@@ -20,7 +21,9 @@ export const columnsAfter = (command: ESQLCommand, previousColumns: ESQLColumnDa
   });
 
   return previousColumns.filter((field) => {
-    // if the field is not in the columnsToDrop, keep it
-    return !columnsToDrop.some((column) => column === field.name);
+    // if the field is not in the columnsToDrop, nor matched by a pattern among them, keep it
+    return !columnsToDrop.some((column) =>
+      column.includes('*') ? matchesWildcardPattern(column, field.name) : column === field.name
+    );
   });
 };

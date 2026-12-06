@@ -9,6 +9,7 @@
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../registry/types';
+import { ReplacementRangeStrategyKind } from '../../language/autocomplete/utils/prefix_range';
 import type { Cursor } from './cursor';
 import { beforeSymbol } from './format';
 import { buildKeywordItem } from './keyword';
@@ -75,10 +76,20 @@ const offerAfterWord = async (
   };
   const afterIt = { ...context, cursor, references: context.readReferences(cursor) };
 
-  return (await offerAll(expected, afterIt)).map((item) => ({
-    ...item,
-    preserveTypedPrefix: true,
-  }));
+  return (await offerAll(expected, afterIt)).map(
+    ({ rangeToReplace, replacementRangeStrategy: strategy, ...item }) => ({
+      ...item,
+      // What is to be written right after the word comes with the word, and the two take its
+      // place: a place of its own is kept only where it is another one, and no space is
+      // written before it to take the place of.
+      ...(rangeToReplace && rangeToReplace.start !== rangeToReplace.end && { rangeToReplace }),
+      ...(strategy &&
+        strategy.kind !== ReplacementRangeStrategyKind.TRAILING_WHITESPACE && {
+          replacementRangeStrategy: strategy,
+        }),
+      preserveTypedPrefix: true,
+    })
+  );
 };
 
 /** What one thing the spec allows at the cursor offers, and whether the word typed is all of it. */

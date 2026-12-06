@@ -9,9 +9,19 @@
 
 import { Walker, within } from '@elastic/esql';
 import type { ESQLAstQueryExpression } from '@elastic/esql/types';
-import { pipePrecedesCurrentWord } from '../../commands/definitions/utils';
+import { pipePrecedesCurrentWord, pipeTouchesCurrentWord } from '../../commands/definitions/utils';
 import { findAstPosition } from '../../commands/definitions/utils/ast';
+import { readEsqlLexer } from './lexer_scope';
 import { findSubquery } from './subqueries_helpers';
+
+/**
+ * Whether a command starts at the end of a text: after a pipe and a space, or right against
+ * a pipe. With no space the pipe can be a character of a text in quotes still open, which
+ * the lexer could not read.
+ */
+const startsCommand = (queryString: string): boolean =>
+  Boolean(pipePrecedesCurrentWord(queryString)) ||
+  (pipeTouchesCurrentWord(queryString) && readEsqlLexer(queryString).unreadOffsets.length === 0);
 
 /**
  * Given a ES|QL query string, its AST and the cursor position,
@@ -62,7 +72,7 @@ export function getCursorContext(
   if (
     !command ||
     (queryString.length <= offset &&
-      pipePrecedesCurrentWord(queryString) &&
+      startsCommand(queryString) &&
       command.location.max < queryString.length)
   ) {
     //   // ... | <here>

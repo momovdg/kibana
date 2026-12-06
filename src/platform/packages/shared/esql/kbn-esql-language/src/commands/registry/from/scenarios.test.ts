@@ -64,6 +64,12 @@ describe('FROM in the editor', () => {
     expect(started.startsWith('FROM logs\n| STATS count = COUNT(*')).toBe(true);
   });
 
+  it('leaves no space at the end of the line of the source, where one was typed', async () => {
+    const started = (await editor.at('FROM logs ▮')).accept('Aggregate with STATS');
+
+    expect(started.startsWith('FROM logs\n| STATS count = COUNT(*')).toBe(true);
+  });
+
   it('lists the fields kept about each document, each once', async () => {
     const { labels } = await editor.at('FROM logs METADATA ▮');
 

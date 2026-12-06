@@ -9,7 +9,8 @@
 
 import { SOURCES_TYPES } from '@kbn/esql-types';
 import { esqlCommandRegistry } from '../../../registry';
-import type { ICommandContext } from '../../../registry/types';
+import type { ICommandContext, ISuggestionItem } from '../../../registry/types';
+import { ReplacementRangeStrategyKind } from '../../../../language/autocomplete/utils/prefix_range';
 import {
   buildDatasetsDefinitions,
   buildNamedSubqueriesDefinitions,
@@ -33,6 +34,16 @@ export const recommendedFor = async ({ callbacks, context, written = '' }: Entit
   (await callbacks?.resources?.getEditorExtensions?.(written)) ??
   context?.editorExtensions ??
   NO_EXTENSIONS;
+
+/**
+ * A query to go on with starts on a line of its own: it takes the place of the space that
+ * is written before it, so the line it comes after does not end in one.
+ */
+export const onLineOfItsOwn = (items: ISuggestionItem[]): ISuggestionItem[] =>
+  items.map((item) => ({
+    ...item,
+    replacementRangeStrategy: { kind: ReplacementRangeStrategyKind.TRAILING_WHITESPACE },
+  }));
 
 /** What a query can read from, by kind. A query in brackets with a name hides what has it. */
 const visibleSources = (context: ICommandContext | undefined) => {
@@ -125,5 +136,7 @@ export const source: EntityKindDefinition<'source'> = {
   },
   // The queries the editor recommends to go on with, once the query has what it reads from.
   thenOffers: async (env) =>
-    getRecommendedQueriesSuggestions(await recommendedFor(env), env.callbacks?.getByType),
+    onLineOfItsOwn(
+      await getRecommendedQueriesSuggestions(await recommendedFor(env), env.callbacks?.getByType)
+    ),
 };

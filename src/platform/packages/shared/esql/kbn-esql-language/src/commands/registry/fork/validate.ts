@@ -13,12 +13,11 @@ import type {
   ESQLCommand,
 } from '@elastic/esql/types';
 import { isSubQuery, Walker } from '@elastic/esql';
+import { MAX_BRANCHES } from './spec';
 import type { ICommandContext, ICommandCallbacks } from '../types';
 import { validateCommandArguments } from '../../definitions/utils/validation';
 import { errors } from '../../definitions/utils';
 import type { ESQLMessage } from '../../definitions/types';
-
-const MAX_BRANCHES = 8;
 
 export const validate = (
   command: ESQLAstAllCommands,

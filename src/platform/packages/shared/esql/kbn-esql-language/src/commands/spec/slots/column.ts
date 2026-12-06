@@ -50,6 +50,8 @@ const getColumns = async (
   return detail ? columns.map((column) => ({ ...column, detail })) : [];
 };
 
+const ALL_COLUMNS = '*';
+
 /** Whether a name is a column the slot can read: a field of its entity, or one of the query. */
 export const isKnownColumn = (
   slot: SlotNode | undefined,
@@ -111,6 +113,16 @@ export const offerColumns = async (
   );
 };
 
-/** Whether a list of columns can take another one: where each is listed once, one is left. */
-export const takesMoreColumns = async (slot: ColumnSlot, context: OfferContext) =>
-  !slot.list?.unique || (await getColumns(slot, listedColumns(slot, context), context)).length > 0;
+/**
+ * Whether a list of columns can take another one: where each is listed once, one is left,
+ * and none is once `*` stands for them all.
+ */
+export const takesMoreColumns = async (slot: ColumnSlot, context: OfferContext) => {
+  const listed = listedColumns(slot, context);
+
+  if (slot.list?.wildcard && listed.includes(ALL_COLUMNS)) {
+    return false;
+  }
+
+  return !slot.list?.unique || (await getColumns(slot, listed, context)).length > 0;
+};

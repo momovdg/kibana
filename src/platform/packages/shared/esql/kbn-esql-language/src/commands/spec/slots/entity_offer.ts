@@ -14,7 +14,7 @@ import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { EntityKind, EntitySlot } from '../types';
 import type { EntityEnv } from './entities/types';
-import { QUALIFIER_END, entityOf, nameOf } from './entity';
+import { QUALIFIER_END, entityOf, nameOf, qualifierOf } from './entity';
 import { changingCommand } from './entity_command';
 import { isWrittenInOneText, offerInText, openTextAt } from './entity_in_text';
 import { offerAround } from './typed_word';
@@ -80,8 +80,15 @@ export const offerEntities = async (
   const { qualifiers, names } = entityOf(slot.entity);
   const env = envOf(context, slot.entity);
   const typed = word?.text ?? '';
+  // A name takes the place of what is typed of it: what is written before a name stays.
+  const nameStart = word && word.start + qualifierOf(slot.entity, typed).length;
+  const afterQualifier = (item: ISuggestionItem): ISuggestionItem =>
+    word && nameStart !== word.start
+      ? { ...item, rangeToReplace: { start: nameStart ?? 0, end: context.cursorPosition } }
+      : item;
   // What ends an item of a list is written as one: the comma that can follow sticks to it.
-  const write = (item: ISuggestionItem) => format(item, endsItem ? 'listed' : 'value', position);
+  const write = (item: ISuggestionItem) =>
+    afterQualifier(format(item, endsItem ? 'listed' : 'value', position));
   const startsQualifier =
     typed !== '' &&
     !typed.includes(QUALIFIER_END) &&
@@ -115,7 +122,11 @@ export const offerEntities = async (
     afterWord
   );
 
-  return { items: [...(isOneOfThem ? [] : actions), ...named], afterWord: following };
+  // What can be written before a name is listed after the names, where none is started: the
+  // editor then shows it once what is typed can only be that.
+  const before = word ? [] : (qualifiers?.items?.() ?? []).map(withAutoSuggest);
+
+  return { items: [...(isOneOfThem ? [] : actions), ...named, ...before], afterWord: following };
 };
 
 /**

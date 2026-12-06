@@ -12,9 +12,10 @@ import {
   type MapParameters,
   type MapParameterValues,
 } from '../../definitions/utils/autocomplete/map_expression';
-import { buildMapValueCompleteItem } from '../../registry/complete_items';
+import { withAutoSuggest } from '../../definitions/utils/autocomplete/helpers';
+import { buildMapValueCompleteItem, commaCompleteItem } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
-import { BRACES, withSymbol, quoted } from '../format';
+import { BRACES, afterWritten, format, withSymbol, quoted } from '../format';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type {
@@ -27,6 +28,7 @@ import type { MapSlot } from '../types';
 import { entityOf, writtenKey } from './entity';
 import { envOf } from './entity_offer';
 import { readMapText, readOpenList, valuesByKey } from './map_list';
+import { endsInBareValue, keysWritten, readPlaceInMap } from './map_place';
 
 /** The kinds of entity the values of a map can be, whichever keys it has. */
 export const kindsOfMap = ({ parameters, parametersBy }: MapSlot): KindAsked[] =>
@@ -118,11 +120,41 @@ const buildOpening = (): ISuggestionItem => ({
   detail: '',
 });
 
-/** The texts a list of the map can still take: those it can hold that are not written in it. */
+// What closes a map or a list of one, where it comes next after the cursor.
+const CLOSING_NEXT = { '}': /^\s*\}/, ']': /^\s*\]/ } as const;
+
+/**
+ * The bracket that closes a map, or a list of one: it takes the place of the one the editor
+ * wrote when it was opened, where that one comes next, so that the cursor is left after it.
+ */
+const buildClosing = (
+  { query, cursorPosition, cursor }: OfferContext,
+  bracket: keyof typeof CLOSING_NEXT = '}'
+): ISuggestionItem => {
+  const [untilBracket] = query.substring(cursorPosition).match(CLOSING_NEXT[bracket]) ?? [''];
+
+  return withAutoSuggest({
+    label: bracket,
+    // A list is closed right against its last text; a map after a space.
+    text: bracket === '}' ? afterWritten(bracket, 'value', cursor.position) : bracket,
+    kind: 'Reference',
+    detail: '',
+    rangeToReplace: { start: cursorPosition, end: cursorPosition + untilBracket.length },
+  });
+};
+
+const buildComma = ({ cursor }: OfferContext): ISuggestionItem =>
+  withAutoSuggest(format(commaCompleteItem, 'separator', cursor.position));
+
+/**
+ * What a list of the map offers: the texts it can still take, those it can hold that are not
+ * written in it; and after one of its texts, the comma while one is left, and its end.
+ */
 const offerListed = (
   parameters: KeysOfMap,
   innerText: string,
-  mapText: string
+  mapText: string,
+  context: OfferContext
 ): ISuggestionItem[] | undefined => {
   const list = readOpenList(innerText);
   const parameter = list && parameters[list.key];
@@ -133,16 +165,30 @@ const offerListed = (
 
   const { values } = parameter;
   const all = 'key' in values ? valuesByKey(values, mapText) : values;
+  const left = all.filter((value) => !list.written.includes(value));
 
-  return all
-    .filter((value) => !list.written.includes(value))
-    .map((value) => buildMapValueCompleteItem(quoted(value)));
+  return list.isAfterText
+    ? [...(left.length ? [buildComma(context)] : []), buildClosing(context, ']')]
+    : left.map((value) => buildMapValueCompleteItem(quoted(value)));
+};
+
+/** After a value of a map: the comma, while a key is left to write, and the end of the map. */
+const offerAfterValue = (
+  parameters: KeysOfMap,
+  written: string,
+  context: OfferContext
+): ISuggestionItem[] => {
+  const used = keysWritten(written);
+  const hasKeyLeft = Object.keys(parameters).some((key) => !used.includes(key));
+
+  return [...(hasKeyLeft ? [buildComma(context)] : []), buildClosing(context)];
 };
 
 /**
  * What a map offers. Before it is opened: its braces. Inside it: its keys and their values,
- * from the code the commands share for maps, which reads the text itself; and inside a list
- * of it, the texts the list can hold.
+ * from the code the commands share for maps, which reads the text itself; inside a list of
+ * it, the texts the list can hold; and after a value, what separates it from the next key or
+ * ends the map.
  */
 export const offerMap = async (
   slot: MapSlot,
@@ -155,14 +201,32 @@ export const offerMap = async (
     // A map that has no key for what is written is not one to open.
     const hasKeys = Object.keys(parameters).length > 0;
 
-    return { items: hasKeys ? [withSymbol(buildOpening(), followedBy)] : [] };
+    return { items: hasKeys ? [withAutoSuggest(withSymbol(buildOpening(), followedBy))] : [] };
   }
 
   const innerText = context.query.substring(0, context.cursorPosition);
+  const written = context.query.substring(start, context.cursorPosition);
 
+  if (readPlaceInMap(written) === 'after_value') {
+    return { items: offerAfterValue(parameters, written, context) };
+  }
+
+  // A number can go on, or be whole: what follows it is offered next to what it can be,
+  // written after it and not in its place.
+  const { cursorPosition } = context;
+  const afterBareValue = endsInBareValue(written)
+    ? offerAfterValue(parameters, written, context).map((item) => ({
+        ...item,
+        rangeToReplace: item.rangeToReplace ?? { start: cursorPosition, end: cursorPosition },
+      }))
+    : [];
+
+  // Whatever is chosen in a map, more of it follows: the suggestions open again.
   return {
-    items:
-      offerListed(parameters, innerText, readMapText(context.query, start)) ??
-      getCommandMapExpressionSuggestions(innerText, await toParameters(parameters, context)),
+    items: [
+      ...(offerListed(parameters, innerText, readMapText(context.query, start), context) ??
+        getCommandMapExpressionSuggestions(innerText, await toParameters(parameters, context))),
+      ...afterBareValue,
+    ].map(withAutoSuggest),
   };
 };

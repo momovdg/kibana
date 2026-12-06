@@ -10,7 +10,7 @@
 import { specialIndicesToSuggestions } from '../../../definitions/utils/sources';
 import { getRecommendedQueriesSuggestions } from '../../../registry/options/recommended_queries';
 import type { ICommandContext } from '../../../registry/types';
-import { browseSources, recommendedFor } from './source';
+import { browseSources, onLineOfItsOwn, recommendedFor } from './source';
 import type { EntityKindDefinition } from './types';
 
 const namesOf = (context: ICommandContext | undefined): string[] =>
@@ -37,5 +37,6 @@ export const timeSeriesSource: EntityKindDefinition<'timeSeriesSource'> = {
     actions: await browseSources(env),
   }),
   names: { exists: (name, { context }) => namesOf(context).includes(name) },
-  thenOffers: async (env) => getRecommendedQueriesSuggestions(await recommendedFor(env)),
+  thenOffers: async (env) =>
+    onLineOfItsOwn(await getRecommendedQueriesSuggestions(await recommendedFor(env))),
 };

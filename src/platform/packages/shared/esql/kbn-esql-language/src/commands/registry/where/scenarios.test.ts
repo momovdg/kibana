@@ -153,4 +153,32 @@ describe('WHERE in the editor', () => {
     expect(labels.slice(0, 3)).toEqual(['Choose from the time picker', '?_tend', '?_tstart']);
     expect(ofKind('Variable')).toEqual(['@timestamp']);
   });
+
+  it('has an operator take the place of the whole word typed of it', async () => {
+    expect((await editor.at('FROM logs | WHERE message LI▮')).accept('IN')).toBe(
+      'FROM logs | WHERE message IN ▮'
+    );
+    expect((await editor.at('FROM logs | WHERE message LI▮')).accept('LIKE')).toBe(
+      'FROM logs | WHERE message LIKE ▮'
+    );
+    expect((await editor.at('FROM logs | WHERE message IS N▮')).accept('IS NOT NULL')).toBe(
+      'FROM logs | WHERE message IS NOT NULL ▮'
+    );
+  });
+
+  it('asks for the unit of a number taken from a moment, or added to one', async () => {
+    const units = ['d', 'h', 'm', 'mo', 'ms', 'q', 's', 'w', 'y'];
+
+    expect((await editor.at('FROM logs | WHERE @timestamp > NOW() - 1 ▮')).labels).toEqual(units);
+    expect((await editor.at('FROM logs | WHERE @timestamp + 1 ▮')).labels).toEqual(units);
+    expect((await editor.typing('FROM logs | WHERE @timestamp > NOW() - 1 m▮')).shown).toEqual([
+      'm',
+      'mo',
+      'ms',
+    ]);
+    expect((await editor.at('FROM logs | WHERE @timestamp > NOW() - 1 ▮')).accept('h')).toBe(
+      'FROM logs | WHERE @timestamp > NOW() - 1 h ▮'
+    );
+    expect((await editor.at('FROM logs | WHERE status > bytes - 1 ▮')).labels).not.toContain('h');
+  });
 });

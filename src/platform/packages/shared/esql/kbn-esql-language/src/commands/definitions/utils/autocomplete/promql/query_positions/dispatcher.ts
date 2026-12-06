@@ -37,6 +37,8 @@ export interface SuggestionContext {
   preGroupedAgg?: string;
   variables?: ESQLControlVariable[];
   supportsControls?: boolean;
+  /** A name is being typed right at the cursor: it can still become a longer one. */
+  isTypingName?: boolean;
 }
 
 export type SuggestionHandler = (input: SuggestionContext) => ISuggestionItem[];
@@ -49,12 +51,35 @@ export const positionHandlers: Partial<Record<PromqlDetailedPositionType, Sugges
   inside_function_args: suggestInsideFunctionArgs,
   after_complete_arg: suggestAfterCompleteArg,
   after_label_brace: suggestInsideGrouping, // same handler as inside_grouping, kept separate for context readability ({} vs by())
-  after_label_name: () => suggestLabelMatchers(),
+  after_label_name: (input) => [...labelsToGoOn(input), ...suggestLabelMatchers()],
   after_label_operator: ({ variables, supportsControls }) =>
     suggestLabelValues(variables, supportsControls),
   after_label_selector: ({ position }) => suggestAfterLabelSelector(position),
-  after_metric: ({ position }) => suggestMetrics(position),
+  after_metric: (input) => [...vectorsToGoOn(input), ...suggestMetrics(input.position)],
 };
+
+/*
+ * A name that is still being typed is read as whole, and what follows one is offered. It can
+ * still become a longer name: those it can be are offered with that, for the editor to
+ * narrow down by what is typed.
+ */
+
+/** The labels a name being typed can still become. */
+function labelsToGoOn({ columns, isTypingName }: SuggestionContext): ISuggestionItem[] {
+  return isTypingName ? buildFieldSuggestions(columns, ESQL_STRING_TYPES, 'plain') : [];
+}
+
+/** The metrics and functions a name being typed can still become. */
+function vectorsToGoOn({
+  columns,
+  position,
+  shouldWrap,
+  isTypingName,
+}: SuggestionContext): ISuggestionItem[] {
+  return isTypingName
+    ? buildVectorSuggestions(columns, position.signatureTypes ?? [], shouldWrap)
+    : [];
+}
 
 /** Suggests next actions after a complete top-level query expression. */
 function suggestAfterQuery(input: SuggestionContext): ISuggestionItem[] {
@@ -67,7 +92,10 @@ function suggestAfterQuery(input: SuggestionContext): ISuggestionItem[] {
     canAddGrouping: !!position.canAddGrouping,
   });
 
-  return position.selector ? [promqlLabelSelectorItem, ...suggestions] : suggestions;
+  return [
+    ...vectorsToGoOn(input),
+    ...(position.selector ? [promqlLabelSelectorItem, ...suggestions] : suggestions),
+  ];
 }
 
 /** Suggests next tokens while cursor is inside query text. */
@@ -90,7 +118,7 @@ function suggestInsideGrouping(input: SuggestionContext): ISuggestionItem[] {
   const { position, columns } = input;
 
   return position.isCompleteLabel
-    ? [buildCommaWithAutoSuggest()]
+    ? [...labelsToGoOn(input), buildCommaWithAutoSuggest()]
     : buildFieldSuggestions(columns, ESQL_STRING_TYPES, 'plain');
 }
 

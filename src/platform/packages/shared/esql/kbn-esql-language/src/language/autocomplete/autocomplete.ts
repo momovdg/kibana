@@ -142,13 +142,15 @@ export async function suggest(
       );
 
       const headerCommandsSuggestions = suggestions.filter(isHeaderCommandSuggestion);
+      // A whole query takes the place of the one that is written. The name of a command takes
+      // the place of the word typed of it only: what is written after it stays.
       const rootLevelSuggestions: ISuggestionItem[] = [
         ...suggestions.filter(isSourceCommandSuggestion),
-        ...recommendedQueriesSuggestions,
-      ].map((suggestion) => ({
-        ...suggestion,
-        replacementRangeStrategy: { kind: ReplacementRangeStrategyKind.ROOT_QUERY },
-      }));
+        ...recommendedQueriesSuggestions.map((suggestion) => ({
+          ...suggestion,
+          replacementRangeStrategy: { kind: ReplacementRangeStrategyKind.ROOT_QUERY as const },
+        })),
+      ];
 
       const rootLevelQuerySuggestions = attachReplacementRanges(innerText, rootLevelSuggestions, {
         fullText,

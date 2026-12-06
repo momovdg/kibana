@@ -112,6 +112,8 @@ export interface RepeatNode {
   nodes: readonly [SpecNode, ...SpecNode[]];
   /** Nothing is written between one and the next: they come one after the other. */
   unseparated?: true;
+  /** How many of them the language takes at most; any number where it says none. */
+  atMost?: number;
 }
 
 /** Parts that may each be left out, and come in any order: each is written once at most. */
@@ -234,6 +236,9 @@ export const several = (
   nodes: [first, ...others],
   unseparated: true,
 });
+
+/** The same parts again and again, up to a number of times. */
+export const atMost = (count: number, node: RepeatNode): RepeatNode => ({ ...node, atMost: count });
 
 /** Parts in any order, of which some pairs are not written together. */
 export const notTogether = (

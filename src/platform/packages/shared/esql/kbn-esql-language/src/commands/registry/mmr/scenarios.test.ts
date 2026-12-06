@@ -46,4 +46,11 @@ describe('MMR in the editor', () => {
       'lambda',
     ]);
   });
+  it('leaves the numbers of the vector it proposes to type over, in their order', async () => {
+    expect((await editor.at('FROM articles | MMR ▮')).places('query vector')).toEqual([
+      'FROM articles | MMR [▮0.1, 0.2]::dense_vector ',
+      'FROM articles | MMR [0.1, ▮0.2]::dense_vector ',
+      'FROM articles | MMR [0.1, 0.2]::dense_vector ▮',
+    ]);
+  });
 });

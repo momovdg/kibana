@@ -68,15 +68,19 @@ const readListed = (
  * Something once, then again right after it, with nothing between the two: the next one
  * starts where this one ends.
  */
-const readSeveral = (nodes: readonly SpecNode[], reading: Reading): Reading[] =>
+const readSeveral = (
+  nodes: readonly SpecNode[],
+  reading: Reading,
+  left: number = Infinity
+): Reading[] =>
   readNodes(nodes, reading).flatMap((read) => {
     // One that is not all written is where the text ends. So is one that took nothing of
-    // the text: another would take nothing either.
-    if (read.outcome !== 'written' || read.index === reading.index) {
+    // the text: another would take nothing either. And so is the last one there can be.
+    if (read.outcome !== 'written' || read.index === reading.index || left <= 1) {
       return [read];
     }
 
-    const next = readSeveral(nodes, read);
+    const next = readSeveral(nodes, read, left - 1);
 
     // At the cursor another can come, and so can what is after them all.
     if (isAtCursor(read)) {
@@ -108,7 +112,7 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
       return readChoice(node, reading);
     case 'repeat':
       return node.unseparated
-        ? readSeveral(node.nodes, reading)
+        ? readSeveral(node.nodes, reading, node.atMost)
         : readListed((item) => readNodes(node.nodes, item), reading, startsOf(node.nodes));
     case 'anyOrder':
       return readAnyOrder(node, node.clauses, reading);

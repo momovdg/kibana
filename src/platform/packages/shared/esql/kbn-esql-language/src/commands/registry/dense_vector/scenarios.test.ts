@@ -11,7 +11,7 @@ import { createEditor } from '../../../__tests__/editor/editor';
 describe('DENSE_VECTOR in the editor', () => {
   const editor = createEditor();
 
-  it('is written from its name to the value of its options by choosing suggestions', async () => {
+  it('is written from its name to its end by choosing suggestions', async () => {
     expect(
       await editor.choose(
         'FROM articles | ▮',
@@ -21,9 +21,11 @@ describe('DENSE_VECTOR in the editor', () => {
         'body',
         'WITH',
         'inference_id',
-        'my_embedding'
+        'my_embedding',
+        '}',
+        '|'
       )
-    ).toBe('FROM articles | DENSE_VECTOR title, body WITH { "inference_id": "my_embedding"▮ }');
+    ).toBe('FROM articles | DENSE_VECTOR title, body WITH { "inference_id": "my_embedding" } | ▮');
   });
 
   it('starts in one of its three forms: fields, a name for one, or a suffix for all', async () => {

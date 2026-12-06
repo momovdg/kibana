@@ -43,12 +43,16 @@ export const QUALIFIER_END = ':';
  * The name of an entity that is written: without what can be written before a name of its
  * kind, and without the quotes it can be written in.
  */
-export const nameOf = (kind: EntityKind, written: string): string => {
+export const nameOf = (kind: EntityKind, written: string): string =>
+  written.slice(qualifierOf(kind, written).length).replace(/"/g, '');
+
+/** What is written before the name of an entity, with the symbol that ends it; none: ''. */
+export const qualifierOf = (kind: EntityKind, written: string): string => {
   const { qualifiers } = entityOf(kind);
   const end = written.indexOf(QUALIFIER_END);
   const isQualified = end > 0 && qualifiers?.names.includes(written.slice(0, end).toLowerCase());
 
-  return (isQualified ? written.slice(end + 1) : written).replace(/"/g, '');
+  return isQualified ? written.slice(0, end + 1) : '';
 };
 
 type Asked = Pick<OfferContext, 'references' | 'context'>;

@@ -79,4 +79,9 @@ describe('EVAL in the editor', () => {
     expect(shown).toEqual(['h']);
     expect(accept('h')).toBe('FROM logs | EVAL hour = DATE_TRUNC(1 h, ▮');
   });
+
+  it('does not offer to give a name inside an operation', async () => {
+    expect((await editor.at('FROM logs | EVAL x = message + 1 ▮')).labels).not.toContain('=');
+    expect((await editor.at('FROM logs | EVAL x = NOW() - 1 ▮')).labels).not.toContain('=');
+  });
 });

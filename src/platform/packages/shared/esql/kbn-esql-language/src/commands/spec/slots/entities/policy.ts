@@ -25,6 +25,7 @@ const buildPolicy = ({ name, sourceIndices }: ESQLPolicy): ISuggestionItem => ({
     defaultMessage: `Policy defined on {count, plural, one {index} other {indices}}: {indices}`,
     values: { count: sourceIndices.length, indices: sourceIndices.join(', ') },
   }),
+  category: SuggestionCategory.VALUE,
 });
 
 const buildCreatePolicy = (): ISuggestionItem => ({
@@ -55,6 +56,8 @@ const buildModes = (): ISuggestionItem[] =>
       defaultMessage: 'Cross-cluster query mode - ${description}',
       values: { description },
     }),
+    // Listed after the policies.
+    category: SuggestionCategory.COMMAND_MODIFIER,
   }));
 
 /** An enrich policy: its fields are the ones it adds, and it is matched on its match field. */

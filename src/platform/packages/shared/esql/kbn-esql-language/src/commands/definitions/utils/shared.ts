@@ -18,6 +18,15 @@ export const techPreviewLabel = i18n.translate('esqlLanguage.esql.autocomplete.t
   defaultMessage: `Technical Preview`,
 });
 
+const WORD_CHARACTER = /\w/;
+
+/** Whether a word starts at a place of a text: no character of a word is right before it. */
+const startsWord = (text: string, at: number): boolean =>
+  at === 0 ||
+  at >= text.length ||
+  !WORD_CHARACTER.test(text[at - 1]) ||
+  !WORD_CHARACTER.test(text[at]);
+
 /**
  * Checks the suggestion text for overlap with the current query.
  *
@@ -46,7 +55,9 @@ export function getOverlapRange(
 
   for (let i = 0; i <= lowerSuggestionText.length; i++) {
     const substr = lowerSuggestionText.substring(0, i);
-    if (lowerQuery.endsWith(substr)) {
+    // What is shared starts a word of the query: the end of a longer word is not a start of
+    // the suggestion ("LI" does not hold the "I" of "IN").
+    if (lowerQuery.endsWith(substr) && startsWord(lowerQuery, lowerQuery.length - i)) {
       overlapLength = i;
     }
   }
@@ -80,6 +91,17 @@ function characterPrecedesCurrentWord(text: string, char: string) {
 
 export function pipePrecedesCurrentWord(text: string) {
   return characterPrecedesCurrentWord(text, '|');
+}
+
+// A pipe and the start of a word right against it, with no space between them.
+const PIPE_AGAINST_WORD = /\|\w*$/;
+
+/**
+ * Whether a text ends with a pipe, or with a word written right against one. Only the
+ * characters say so: a pipe inside a text in quotes is one too.
+ */
+export function pipeTouchesCurrentWord(text: string): boolean {
+  return PIPE_AGAINST_WORD.test(text);
 }
 
 export function findPipeOutsideQuotes(text: string, start: number = 0): number {

@@ -51,7 +51,11 @@ describe('FILLNULL autocomplete', () => {
   it.each(['doubleField', 'double*', '*', '`any#Char$Field`'])(
     'suggests continuation after %s',
     async (field) => {
-      await complete(`FROM index | FILLNULL DEFAULT ON ${field} `, ['| ', '\n', ', ']);
+      // Once `*` stands for every column, no other is listed after it.
+      await complete(
+        `FROM index | FILLNULL DEFAULT ON ${field} `,
+        field === '*' ? ['| ', '\n'] : ['| ', '\n', ', ']
+      );
     }
   );
 

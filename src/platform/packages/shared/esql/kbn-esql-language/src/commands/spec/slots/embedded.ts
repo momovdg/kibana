@@ -61,7 +61,7 @@ export const offerEmbedded = async (
   // it. A word that is more than a name is the start of the query already.
   const isTypingName = cursor.word !== undefined && PLAIN_NAME.test(cursor.word.text);
   const start = startOfWritten ?? (isTypingName ? undefined : cursor.word?.start);
-  const { offer, isWholeName } = languageOf(language);
+  const { offer, isWholeName, replaces } = languageOf(language);
   const end = endOfCommand(query, cursorPosition, context.command, cursor);
   const from = start === undefined ? undefined : startInside(context, start, end);
 
@@ -86,14 +86,29 @@ export const offerEmbedded = async (
   }
 
   const text = query.slice(from, end).trimEnd();
+  const items = await offer({
+    text,
+    cursor: Math.max(0, Math.min(cursorPosition - from, text.length)),
+    isPastText: cursorPosition - from > text.length,
+    opensBrackets: false,
+    context: known,
+    callbacks,
+  });
+  const written = query.slice(from, cursorPosition);
 
   return {
-    items: await offer({
-      text,
-      cursor: Math.max(0, Math.min(cursorPosition - from, text.length)),
-      opensBrackets: false,
-      context: known,
-      callbacks,
-    }),
+    // The words of the query are the language's, not the ones the query around it is read
+    // in: each item takes the place of what the language says it does.
+    items: items.map((item) =>
+      item.rangeToReplace || item.replacementRangeStrategy
+        ? item
+        : {
+            ...item,
+            rangeToReplace: {
+              start: cursorPosition - replaces(item, written),
+              end: cursorPosition,
+            },
+          }
+    ),
   };
 };

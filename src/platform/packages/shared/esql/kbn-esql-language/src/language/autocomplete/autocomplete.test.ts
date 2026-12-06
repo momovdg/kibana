@@ -1024,7 +1024,13 @@ describe('autocomplete', () => {
     describe('ENRICH', () => {
       testSuggestions(
         'FROM a | ENRICH /',
-        policies.map((p) => `${getSafeInsertText(p.name)} `).map(attachTriggerCommand)
+        [
+          ...policies.map((p) => `${getSafeInsertText(p.name)} `),
+          // The modes of a policy, listed after the policies.
+          '_any:$0',
+          '_coordinator:$0',
+          '_remote:$0',
+        ].map(attachTriggerCommand)
       );
       testSuggestions(
         'FROM a | ENRICH pol/',

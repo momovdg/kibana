@@ -85,6 +85,16 @@ export function parseAutocompleteQuery(fullText: string, offset: number): Parsed
     }
   }
 
+  // The first word of a name of several words, with nothing after it, leaves the parser with
+  // no command at all, the ones before it included. With a word after it the query is read.
+  if (!root.commands.length && innerText.trim().length > 0) {
+    const named = parseCorrectedQuery(correctQuerySyntax(`${innerText} ${EDITOR_MARKER}`));
+
+    if (named.commands.length) {
+      root = named;
+    }
+  }
+
   return {
     innerText,
     root,

@@ -35,7 +35,7 @@ describe('ENRICH in the editor', () => {
   it('offers the policies of the cluster', async () => {
     const { labels } = await editor.at('FROM logs | ENRICH ▮');
 
-    expect(labels).toEqual(['hosts_policy']);
+    expect(labels.slice(0, 1)).toEqual(['hosts_policy']);
   });
 
   it('offers what follows a policy, and no field of one that does not exist', async () => {
@@ -120,11 +120,17 @@ describe('ENRICH in the editor', () => {
     ).toEqual((await editor.at('FROM logs | ENRICH hosts_policy WITH ▮')).labels);
   });
   it('reads a policy written with where it is to run', async () => {
-    expect((await editor.at('FROM logs | ENRICH _▮')).shown).toEqual([
-      '_any',
-      '_coordinator',
-      '_remote',
-    ]);
+    const modes = ['_any', '_coordinator', '_remote'];
+
+    expect((await editor.at('FROM logs | ENRICH ▮')).labels).toEqual(['hosts_policy', ...modes]);
+    expect((await editor.typing('FROM logs | ENRICH _▮')).shown).toEqual(modes);
+    expect((await editor.typing('FROM logs | ENRICH h▮')).shown).toEqual(['hosts_policy']);
+    expect(
+      await editor.choose('FROM logs | ENRICH ▮', '_any', 'hosts_policy', 'ON', 'host.name', '|')
+    ).toBe('FROM logs | ENRICH _any:hosts_policy ON host.name | ▮');
+    expect((await editor.typing('FROM logs | ENRICH _any:ho▮')).accept('hosts_policy')).toBe(
+      'FROM logs | ENRICH _any:hosts_policy ▮'
+    );
     expect((await editor.at('FROM logs | ENRICH _any:hosts_policy ▮')).labels).toEqual([
       'ON',
       'WITH',

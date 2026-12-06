@@ -8,7 +8,10 @@
  */
 
 import { i18n } from '@kbn/i18n';
-import { several, slot, type CommandSpec } from '../../spec/types';
+import { atMost, several, slot, type CommandSpec } from '../../spec/types';
+
+/** How many branches Elasticsearch runs for one query. */
+export const MAX_BRANCHES = 8;
 
 const branch = slot('subquery', {
   continues: {
@@ -25,4 +28,4 @@ const branch = slot('subquery', {
 });
 
 /** `FORK (commands) (commands) …` */
-export const forkSpec: CommandSpec = [several(branch)];
+export const forkSpec: CommandSpec = [atMost(MAX_BRANCHES, several(branch))];

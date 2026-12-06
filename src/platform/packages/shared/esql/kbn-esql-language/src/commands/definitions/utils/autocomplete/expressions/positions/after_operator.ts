@@ -7,12 +7,14 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { isLiteral } from '@elastic/esql';
 import type { ESQLAstItem, ESQLFunction } from '@elastic/esql/types';
 import type { ISuggestionItem } from '../../../../../registry/types';
 import { listCompleteItem } from '../../../../../registry/complete_items';
 import type { FunctionDefinition, SupportedDataType } from '../../../../types';
-import { FunctionDefinitionTypes, isArrayType } from '../../../../types';
-import { getExpressionType } from '../../../expressions';
+import { FunctionDefinitionTypes, isArrayType, isNumericType } from '../../../../types';
+import { getBinaryExpressionOperand, getExpressionType } from '../../../expressions';
+import { getTimeUnitLiterals } from '../../../literals';
 import {
   hasArbitraryExpressionSignature,
   doesParamAcceptType,
@@ -32,6 +34,32 @@ import {
   removeFinalUnknownIdentiferArg,
   type IncompleteOperatorReason,
 } from '../utils';
+
+// What a span of time is added to or taken from.
+const TAKES_SPAN_OF_TIME = ['date', 'date_nanos', 'date_period', 'time_duration'];
+const ADDS_OR_TAKES = ['+', '-'];
+
+/**
+ * Whether an operation is a number added to a moment or a span of time, or taken from one
+ * (e.g., NOW() - 1 |): the number is the start of a span of time, and its unit comes next.
+ */
+function isStartOfSpanOfTime(
+  operator: ESQLFunction,
+  getExprType: (expression: ESQLAstItem) => SupportedDataType | 'unknown'
+): boolean {
+  const [left, right] = (['left', 'right'] as const).map(
+    (side) => [getBinaryExpressionOperand(operator, side)].flat()[0]
+  );
+
+  return (
+    ADDS_OR_TAKES.includes(operator.name) &&
+    left !== undefined &&
+    right !== undefined &&
+    isLiteral(right) &&
+    isNumericType(right.literalType) &&
+    TAKES_SPAN_OF_TIME.includes(getExprType(left))
+  );
+}
 
 /**
  * Suggests completions after an operator (e.g., field = |, field IN |)
@@ -65,6 +93,10 @@ export async function suggestAfterOperator(ctx: ExpressionContext): Promise<ISug
     if (specialSuggestions) {
       return specialSuggestions;
     }
+  }
+
+  if (reason === 'wrongTypes' && isStartOfSpanOfTime(rightmostOperator, getExprType)) {
+    return getTimeUnitLiterals(false, false);
   }
 
   if (reason !== undefined) {
@@ -220,6 +252,7 @@ async function handleIncompleteOperator(
         builder.addOperators({
           leftParamType: leftArgType,
           returnTypes: preferredTypes,
+          ignored: ['='],
         });
       }
     }

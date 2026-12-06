@@ -62,4 +62,12 @@ describe('FILLNULL in the editor', () => {
     expect(accept('Insert value placeholder')).toBe('FROM logs | FILLNULL "▮value"');
     expect(accept('DEFAULT')).toBe('FROM logs | FILLNULL DEFAULT ▮');
   });
+  it('lists no other column once all of them are filled', async () => {
+    expect((await editor.at('FROM logs | FILLNULL 0 ON * ▮')).labels).toEqual(['New line ⏎', '|']);
+    expect((await editor.at('FROM logs | FILLNULL 0 ON bytes ▮')).labels).toEqual([
+      'New line ⏎',
+      '|',
+      ',',
+    ]);
+  });
 });

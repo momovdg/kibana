@@ -11,7 +11,7 @@ import { createEditor } from '../../../__tests__/editor/editor';
 describe('COMPLETION in the editor', () => {
   const editor = createEditor();
 
-  it('is written from its name to the value of its options by choosing suggestions', async () => {
+  it('is written from its name to its end by choosing suggestions', async () => {
     expect(
       await editor.choose(
         'FROM articles | ▮',
@@ -19,9 +19,11 @@ describe('COMPLETION in the editor', () => {
         'title',
         'WITH',
         'inference_id',
-        'my_completion'
+        'my_completion',
+        '}',
+        '|'
       )
-    ).toBe('FROM articles | COMPLETION title WITH { "inference_id": "my_completion"▮ }');
+    ).toBe('FROM articles | COMPLETION title WITH { "inference_id": "my_completion" } | ▮');
   });
 
   it('starts with a prompt to type over, a name, or a text to send as it is', async () => {

@@ -55,6 +55,24 @@ describe('the commands of a query', () => {
       expect(accept('LIMIT')).toBe('FROM logs | LIMIT ▮');
     });
 
+    it('can start right after a pipe, with no space, but not after one that is in a text', async () => {
+      const { labels: afterSpace } = await editor.at('FROM logs | ▮');
+
+      expect((await editor.at('FROM logs |▮')).labels).toEqual(afterSpace);
+      expect((await editor.at('FROM logs|▮')).labels).toEqual(afterSpace);
+      expect((await editor.typing('FROM logs |WHE▮')).shown).toEqual(['WHERE']);
+      expect((await editor.at('FROM logs | WHERE message RLIKE "a|b▮')).labels).not.toContain(
+        'WHERE'
+      );
+    });
+
+    it('leave the rest of the query as it is where the name of one is chosen', async () => {
+      expect((await editor.at('FR▮ logs | LIMIT 1')).accept('FROM')).toBe('FROM ▮ logs | LIMIT 1');
+      expect((await editor.at('FROM logs | WH▮ status > 1 | LIMIT 1')).accept('WHERE')).toBe(
+        'FROM logs | WHERE ▮ status > 1 | LIMIT 1'
+      );
+    });
+
     it('include those for time series only after a source of them', async () => {
       const { labels } = await editor.at('TS metrics | ▮');
 

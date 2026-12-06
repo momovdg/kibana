@@ -65,7 +65,7 @@ describe('MMR Autocomplete', () => {
 
   it('suggests query vector, dense-vector functions and ON after MMR keyword', async () => {
     await expectMmrSuggestionsContains('FROM a | MMR ', [
-      '[${0:0.1}, ${1:0.2}]::dense_vector ',
+      '[${1:0.1}, ${2:0.2}]::dense_vector ',
       onCompleteItem.text,
       ...getFunctionSignaturesByReturnType(Location.MMR, 'dense_vector', { scalar: true }),
     ]);

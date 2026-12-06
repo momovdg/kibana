@@ -23,7 +23,7 @@ import type { ValueToFill } from '../slot_types';
  * typed over, one after the other.
  */
 export const buildVectorToFill = (label: string, position: CursorPosition): ISuggestionItem => {
-  const text = write('[${0:0.1}, ${1:0.2}]::dense_vector', 'value');
+  const text = write('[${1:0.1}, ${2:0.2}]::dense_vector', 'value');
 
   return {
     label,
