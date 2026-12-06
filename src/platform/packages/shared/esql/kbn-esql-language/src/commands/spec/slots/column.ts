@@ -30,7 +30,12 @@ const getColumns = async (
   context: OfferContext
 ): Promise<ISuggestionItem[]> => {
   if (of) {
-    return buildFieldsDefinitions(fieldsOfWritten(of, context) ?? [], false);
+    const fields = fieldsOfWritten(of, context) ?? [];
+
+    return buildFieldsDefinitions(
+      fields.filter((field) => !used.includes(field)),
+      false
+    );
   }
 
   const columns = (await context.callbacks?.getByType?.(types ? [...types] : 'any', used)) ?? [];
@@ -56,10 +61,27 @@ export const isKnownColumn = (
     : columnExists(name, asked.context);
 
 /** The columns written for a slot where each is listed once, wherever they are in the command. */
-const listedColumns = (slot: ColumnSlot, { references }: OfferContext): string[] =>
-  slot.list?.unique
-    ? references.writtenFor(slot).map(({ expression }) => unquoted(expression))
-    : [];
+/**
+ * The columns that are not offered again: those of a list that takes each once, and of the
+ * fields of an entity, those written under their own name, where no other name is given.
+ */
+const listedColumns = (
+  slot: ColumnSlot,
+  { references }: OfferContext,
+  isNamed?: boolean
+): string[] => {
+  const written = references.writtenFor(slot);
+
+  if (slot.of) {
+    return isNamed
+      ? []
+      : written
+          .filter(({ name }) => name === undefined)
+          .map(({ expression }) => unquoted(expression));
+  }
+
+  return slot.list?.unique ? written.map(({ expression }) => unquoted(expression)) : [];
+};
 
 /**
  * The columns of a slot. In a list where each is listed once, the ones already listed are
@@ -68,11 +90,11 @@ const listedColumns = (slot: ColumnSlot, { references }: OfferContext): string[]
  */
 export const offerColumns = async (
   slot: ColumnSlot,
-  { listed, afterWord, endsItem }: ExpectedSlot,
+  { listed, afterWord, endsItem, isNamed }: ExpectedSlot,
   context: OfferContext
 ): Promise<SlotOffer> => {
   const { word, position } = context.cursor;
-  const columns = await getColumns(slot, listedColumns(slot, context), context);
+  const columns = await getColumns(slot, listedColumns(slot, context, isNamed), context);
   // Where `*` is all of a list, it is offered while nothing is listed.
   const { wildcard } = slot.list ?? {};
   const takesWildcard = wildcard === true || (wildcard === 'alone' && !listed.length);

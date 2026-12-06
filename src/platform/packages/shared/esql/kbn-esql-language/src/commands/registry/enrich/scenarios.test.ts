@@ -69,6 +69,35 @@ describe('ENRICH in the editor', () => {
     ]);
   });
 
+  it('adds a field under its own name once, and under other names as often as asked', async () => {
+    expect((await editor.at('FROM logs | ENRICH hosts_policy WITH os, ▮')).labels).toEqual([
+      'col0',
+      'region',
+    ]);
+    expect((await editor.at('FROM logs | ENRICH hosts_policy WITH ▮, os')).labels).toEqual([
+      'col0',
+      'region',
+    ]);
+    expect((await editor.at('FROM logs | ENRICH hosts_policy WITH os, name = ▮')).labels).toEqual([
+      'os',
+      'region',
+    ]);
+    expect((await editor.at('FROM logs | ENRICH hosts_policy WITH name = os, ▮')).labels).toEqual([
+      'col0',
+      'os',
+      'region',
+    ]);
+    expect((await editor.at('FROM logs | ENRICH hosts_policy WITH os, region, ▮')).labels).toEqual([
+      'col0',
+    ]);
+  });
+
+  it('still goes on from a field that is typed in full', async () => {
+    expect((await editor.at('FROM logs | ENRICH hosts_policy WITH os▮')).labels).toEqual(
+      expect.arrayContaining(['|', ','])
+    );
+  });
+
   it('gives the next commands the fields it added', async () => {
     const { labels } = await editor.at(
       'FROM logs | ENRICH hosts_policy WITH os, where = region | KEEP ▮'

@@ -90,4 +90,11 @@ describe('WHERE in the editor', () => {
 
     expect(accept('status')).toBe('FROM logs | WHERE status ▮ | LIMIT 10');
   });
+
+  it('shows the operator that is being typed after a number, which reads as its unit', async () => {
+    const { shown, accept } = await editor.at('FROM logs | WHERE status == 200 a▮ | LIMIT 10');
+
+    expect(shown).toEqual(['AND']);
+    expect(accept('AND')).toBe('FROM logs | WHERE status == 200 AND ▮ | LIMIT 10');
+  });
 });

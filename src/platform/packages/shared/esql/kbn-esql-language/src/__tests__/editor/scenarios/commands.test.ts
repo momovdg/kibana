@@ -47,7 +47,7 @@ describe('the commands of a query', () => {
     it('are narrowed down by what is typed of a name', async () => {
       const { shown, accept } = await editor.at('FROM logs | LI▮');
 
-      expect(shown).toEqual(['LIMIT', 'IP_LOCATION', 'LOOKUP JOIN']);
+      expect(shown).toEqual(['IP_LOCATION', 'LIMIT', 'LOOKUP JOIN']);
       expect(accept('LIMIT')).toBe('FROM logs | LIMIT ▮');
     });
 
@@ -65,12 +65,11 @@ describe('the commands of a query', () => {
       expect((await onBasic.at('FROM logs | FORK (▮')).labels).not.toContain('CHANGE_POINT');
     });
 
-    it('are the same in a branch, but for branching again', async () => {
-      const sorted = (labels: string[]) => [...labels].sort();
+    it('are the same in a branch, in the same order, but for branching again', async () => {
       const afterPipe = (await editor.at('FROM logs | ▮')).labels;
       const inBranch = (await editor.at('FROM logs | FORK (▮')).labels;
 
-      expect(sorted(inBranch)).toEqual(sorted(afterPipe.filter((name) => name !== 'FORK')));
+      expect(inBranch).toEqual(afterPipe.filter((name) => name !== 'FORK'));
     });
   });
 

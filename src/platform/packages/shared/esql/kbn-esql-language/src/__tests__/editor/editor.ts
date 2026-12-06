@@ -133,7 +133,8 @@ export interface Offered {
   labels: string[];
   /**
    * The labels the popover is left with while a word is typed: the editor keeps the items
-   * whose filter text, or label, the text they would replace is found in.
+   * whose filter text, or label, the text they would replace is found in. They are in the
+   * order of the whole list: the editor then puts first the ones that match best.
    */
   shown: string[];
   /** The labels of those of one kind, and of all but those of one kind, in the same order. */
@@ -185,8 +186,11 @@ const offered = (items: ISuggestionItem[], text: string, offset: number): Offere
   const word = /\w*$/.exec(text.slice(0, offset))?.[0] ?? '';
   const rangeOf = ({ rangeToReplace }: ISuggestionItem) =>
     rangeToReplace ?? { start: offset - word.length, end: offset };
-  // The editor lists by sort text, and keeps the order given where two are the same.
-  const listed = [...items].sort((a, b) => (a.sortText ?? '').localeCompare(b.sortText ?? ''));
+  // The editor lists by sort text, and by label where an item has none.
+  const sortKey = ({ sortText, label }: ISuggestionItem) => (sortText ?? label).toLowerCase();
+  const listed = [...items].sort((a, b) =>
+    sortKey(a) < sortKey(b) ? -1 : sortKey(a) > sortKey(b) ? 1 : 0
+  );
   const item = (label: string): ISuggestionItem => {
     const found = listed.find((candidate) => candidate.label === label);
 

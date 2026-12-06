@@ -102,4 +102,13 @@ describe('STATS in the editor', () => {
     expect((await editor.at('TS metrics | STATS AVG(RATE(▮')).labels).toContain('requests');
     expect(labels).toContain('cpu');
   });
+
+  it('offers each operator once after an aggregation', async () => {
+    const operators = (await editor.at('FROM logs | STATS total = SUM(bytes) ▮')).ofKind(
+      'Operator'
+    );
+
+    expect(operators).toEqual([...new Set(operators)]);
+    expect(operators).toContain('-');
+  });
 });

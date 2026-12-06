@@ -5625,7 +5625,7 @@ const negDefinition: FunctionDefinition = {
       returnType: 'time_duration',
     },
   ],
-  locationsAvailable: [Location.STATS],
+  locationsAvailable: [],
   examples: [],
 };
 

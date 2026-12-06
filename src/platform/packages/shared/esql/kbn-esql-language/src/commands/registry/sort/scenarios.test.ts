@@ -95,4 +95,8 @@ describe('SORT in the editor', () => {
 
     expect(labels.slice(0, 2)).toEqual(['host.name', 'total']);
   });
+
+  it('shows the order that is being typed after a number', async () => {
+    expect((await editor.at('FROM logs | SORT status + 1 d▮')).shown).toEqual(['DESC']);
+  });
 });

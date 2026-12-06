@@ -72,4 +72,11 @@ describe('EVAL in the editor', () => {
 
     expect(labels).toContain('LIKE');
   });
+
+  it('shows the unit of time that is being typed after a number, and goes on to the next argument', async () => {
+    const { shown, accept } = await editor.at('FROM logs | EVAL hour = DATE_TRUNC(1 h▮');
+
+    expect(shown).toEqual(['h']);
+    expect(accept('h')).toBe('FROM logs | EVAL hour = DATE_TRUNC(1 h, ▮');
+  });
 });

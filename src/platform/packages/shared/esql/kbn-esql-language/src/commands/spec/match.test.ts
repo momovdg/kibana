@@ -163,7 +163,10 @@ describe('matchSpec', () => {
         { text: '=', start: 6, end: 7 },
       ];
 
-      expect(matchSpec(assigned, tokens)).toEqual([{ kind: 'slot', slot: column, listed: [] }]);
+      // The column is given the name written before the symbol.
+      expect(matchSpec(assigned, tokens)).toEqual([
+        { kind: 'slot', slot: column, listed: [], isNamed: true },
+      ]);
     });
 
     it('can be a comma between two parts that are not a list', () => {

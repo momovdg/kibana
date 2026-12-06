@@ -239,6 +239,11 @@ const enrichOperators = (
         Location.JOIN,
       ];
     }
+    // The minus that negates is written in front of its value: no place offers it after one,
+    // where the minus that subtracts is offered already.
+    if (op.name === 'neg') {
+      locationsAvailable = [];
+    }
     if (isInOperator) {
       // Override the signatures to be array types instead of singular
       // i.e. right: 'keyword' -> right: 'keyword[]'

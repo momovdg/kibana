@@ -67,6 +67,7 @@ export const readValue = (slot: SlotNode, reading: Reading): Reading => {
       listed: listedFor(slot, reading),
       followedBy: reading.followedBy,
       ...(reading.endsItem && { endsItem: true }),
+      ...(reading.isNamed && { isNamed: true }),
       ...(slot.role === 'newName' && { naming: reading.naming }),
     });
   }

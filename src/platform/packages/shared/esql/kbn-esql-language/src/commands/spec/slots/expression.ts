@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { isColumn, Walker } from '@elastic/esql';
+import { isColumn, isLiteral, Walker } from '@elastic/esql';
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { ESQLVariableType } from '@kbn/esql-types';
 import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
@@ -50,41 +50,46 @@ const buildDateHistogram = async ({
   )(bars);
 };
 
-type Asked = Awaited<ReturnType<typeof suggestForExpression>>;
+// The kinds of literal that are a number and a unit of time.
+const SPANS_OF_TIME = ['date_period', 'time_duration'];
+
+/** Whether what is written of a command ends, at a place, with a number and its unit of time. */
+const endsWithSpanOfTime = (command: ESQLAstAllCommands, at: number): boolean =>
+  Walker.find(
+    command,
+    (node) =>
+      isLiteral(node) && SPANS_OF_TIME.includes(node.literalType) && node.location.max === at - 1
+  ) !== undefined;
+
+/** An expression as it reads up to a place: the command it is in, and where it starts there. */
+interface ExpressionRead {
+  command: ESQLAstAllCommands;
+  root: ReturnType<typeof findExpressionRoot>;
+  upTo: number;
+}
 
 /**
- * What an expression is offered in front of the word being typed, where more of it is written
- * before that word: the command is read again as it is up to the word. Nothing where the
- * word is all of the expression: what it can be is offered already then.
+ * The expression as it reads in front of the word being typed, where more of it is written
+ * before that word: the command is read again as it is up to the word. None where the word
+ * is all of the expression.
  */
-const offerInFrontOfWord = async (
+const readInFrontOfWord = (
   { query, command, cursor: { word } }: OfferContext,
-  start: number | undefined,
-  ask: (
-    written: ESQLAstAllCommands,
-    root: ReturnType<typeof findExpressionRoot>,
-    upTo: number
-  ) => Promise<Asked>
-): Promise<ISuggestionItem[]> => {
+  start: number | undefined
+): ExpressionRead | undefined => {
   if (!word || start === undefined || start >= word.start) {
-    return [];
+    return undefined;
   }
 
   const { root: tree } = parseAutocompleteQuery(query, word.start);
   const written = Walker.find(
     tree,
     (node) => node.type === 'command' && node.location.min === command.location.min
-  );
+  ) as ESQLAstAllCommands | undefined;
 
-  return written
-    ? (
-        await ask(
-          written as ESQLAstAllCommands,
-          findExpressionRoot(written as ESQLAstAllCommands, start),
-          word.start
-        )
-      ).suggestions
-    : [];
+  return (
+    written && { command: written, root: findExpressionRoot(written, start), upTo: word.start }
+  );
 };
 
 /**
@@ -128,7 +133,7 @@ export const offerExpression = async (
   // The word being typed is a part of the expression, though it is not read as written yet.
   const root = findExpressionRoot(command, start ?? cursor.word?.start);
   // What the code the commands share offers for the expression, as it is written up to a place.
-  const ask = (written: ESQLAstAllCommands, expressionRoot: typeof root, upTo: number) =>
+  const ask = ({ command: written, root: expressionRoot, upTo }: ExpressionRead) =>
     suggestForExpression({
       query,
       expressionRoot,
@@ -146,7 +151,13 @@ export const offerExpression = async (
         ...(aggregates && { controlType: ESQLVariableType.FUNCTIONS }),
       },
     });
-  const { suggestions, computed: found } = await ask(command, root, cursorPosition);
+  const inFrontOfWord = readInFrontOfWord(context, start);
+  // A number and a word after it read as one span of time. While that word is typed, the
+  // expression is what is written before it: what can come there, the word narrows down.
+  const isUnitOrNext = cursor.word !== undefined && endsWithSpanOfTime(command, cursorPosition);
+  const { suggestions, computed: found } = await ask(
+    (isUnitOrNext && inFrontOfWord) || { command, root, upTo: cursorPosition }
+  );
   const { expressionType, isComplete, insideFunction } = found;
   const hasItsType = !type || expressionType === type;
   // Where a value is computed, a column on its own is whole only once it is given a name.
@@ -189,11 +200,12 @@ export const offerExpression = async (
   // among what it offers in front of the word, of the types that can come there: it is asked
   // again with the expression as it is written up to the word.
   const offered = new Set(items.map(({ label }) => label));
-  const columnsToGoOn = isColumnWhole
-    ? (await offerInFrontOfWord(context, start, ask))
-        .filter(({ label }) => !offered.has(label))
-        .map((item) => formatExpressionItem(item, cursor))
-    : [];
+  const columnsToGoOn =
+    isColumnWhole && inFrontOfWord
+      ? (await ask(inFrontOfWord)).suggestions
+          .filter(({ label }) => !offered.has(label))
+          .map((item) => formatExpressionItem(item, cursor))
+      : [];
 
   return {
     ...offerAround([...items, ...columnsToGoOn], typed, isColumnWhole, afterWord),
