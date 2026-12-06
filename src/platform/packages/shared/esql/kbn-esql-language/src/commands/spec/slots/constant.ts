@@ -22,7 +22,7 @@ import type { NamedValues } from '../slot_types';
 import type { ConstantSlot } from '../types';
 import { controlsOf } from './controls';
 import { writtenKey } from './entity';
-import { buildTextToFill, buildValueToFill } from './fill';
+import { buildValueToFill } from './fill';
 import { offerAround } from './typed_word';
 
 /** A control for the value, where the editor can make one, and the controls that exist. */
@@ -121,7 +121,7 @@ export const offerConstants = (
   { listed, followedBy, afterWord, endsItem }: ExpectedSlot,
   context: OfferContext
 ): SlotOffer => {
-  const { suggestedValues = [], detail = '', placeholders = [], control, textToFill } = slot;
+  const { suggestedValues = [], detail = '', placeholders = [], control } = slot;
   const { list, words = {}, valueToFill, pointInTime } = slot;
   const { word, position } = context.cursor;
   const values = (listed.length && list?.suggestedNextValues) || suggestedValues;
@@ -157,7 +157,6 @@ export const offerConstants = (
     : [
         ...placeholders.map((placeholder) => buildAddValuePlaceholder(placeholder)),
         ...(control ? offerControls(control, context) : []),
-        ...(textToFill ? [buildTextToFill(textToFill, position)] : []),
         ...(valueToFill ? [buildValueToFill(valueToFill, position)] : []),
       ];
 

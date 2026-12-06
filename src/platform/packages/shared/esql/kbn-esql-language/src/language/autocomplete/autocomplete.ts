@@ -11,6 +11,7 @@ import type { LicenseType } from '@kbn/licensing-types';
 import { EsqlQuery, isHeaderCommand, Walker } from '@elastic/esql';
 import type { ESQLColumn, ESQLCommandOption, ESQLAstAllCommands } from '@elastic/esql/types';
 import { esqlCommandRegistry } from '../../commands';
+import { isCommandAllowed } from '../../commands/registry/gates';
 import { getCommandAutocompleteDefinitions } from '../../commands/registry/complete_items';
 import { SuggestionOrderingEngine, SuggestionCategory } from './utils';
 import { ESQL_VARIABLES_PREFIX } from '../../commands/registry/constants';
@@ -95,38 +96,14 @@ export async function suggest(
         isStartingSubquery,
         queryContainsSubqueries: astContext.queryContainsSubqueries,
       })
-      .filter((command) => {
-        const license = command.metadata?.license;
-        const observabilityTier = command.metadata?.observabilityTier;
-
-        // Check license requirements
-        const hasLicenseAccess =
-          !license || hasMinimumLicenseRequired?.(license.toLocaleLowerCase() as LicenseType);
-
-        // Check observability tier requirements
-        const hasObservabilityAccess =
-          !observabilityTier ||
-          !activeProduct ||
-          activeProduct.type !== 'observability' ||
-          activeProduct.tier === observabilityTier.toLocaleLowerCase();
-
-        return hasLicenseAccess && hasObservabilityAccess;
-      })
-      .filter((command) => {
-        // Commands that require a TS source are only suggested when the source command is TS
-        if (command.metadata?.requiresTimeseriesSource) {
-          return (
-            astContext.astForContext.commands.length > 0 &&
-            isTimeseriesSourceCommand(astContext.astForContext.commands)
-          );
-        }
-        return true;
-      })
-      .filter((command) => {
-        // Check completed header commands as well as commands in the current pipeline.
-        const hiddenAfter = command.metadata?.hiddenAfterCommands;
-        return !hiddenAfter?.some((name) => precedingCommandNames.has(name));
-      })
+      .filter((command) =>
+        isCommandAllowed(command, {
+          hasMinimumLicenseRequired,
+          activeProduct,
+          readsTimeSeries: isTimeseriesSourceCommand(astContext.astForContext.commands),
+          precedingCommandNames,
+        })
+      )
       .map((command) => command.name);
 
     const suggestions = getCommandAutocompleteDefinitions(commands);
@@ -239,10 +216,7 @@ export async function suggest(
       ? commandsSpecificSuggestions.filter((s) => s.category !== SuggestionCategory.NEW_LINE)
       : commandsSpecificSuggestions;
 
-    return attachReplacementRanges(innerText, visibleSuggestions, {
-      commandContext: { columns: await getColumnMapOnce() },
-      tokens,
-    });
+    return attachReplacementRanges(innerText, visibleSuggestions, { tokens });
   }
   return [];
 }
@@ -307,6 +281,10 @@ async function getSuggestionsWithinCommandExpression(
     isFieldsBrowserEnabled: canSuggestResourceBrowser && !isInsideSubquery,
     unmappedFieldsStrategy,
     isTimeseriesSource: isTimeseriesSourceCommand(commands.filter((cmd) => cmd.type === 'command')),
+    // The commands written before this one: what can start in its brackets comes after them.
+    precedingCommandNames: commands
+      .filter(({ location }) => location.max < astContext.command.location.min)
+      .map(({ name }) => name),
     namedSubqueries,
   };
 

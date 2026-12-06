@@ -35,7 +35,7 @@ const SHARED_FOLDERS = ['options'];
 
 // The files of the registry that are no command's, and that the code that reads specs uses:
 // the registry itself, asked what commands there are, and what every command shares.
-const SHARED_FILES = ['index', 'registry', 'types', 'constants', 'complete_items'];
+const SHARED_FILES = ['index', 'registry', 'types', 'constants', 'complete_items', 'gates'];
 
 // The keywords of the language a spec can have: some are also the name of a command.
 const KEYWORD_LIST = /export type Keyword =[^;]*;/;

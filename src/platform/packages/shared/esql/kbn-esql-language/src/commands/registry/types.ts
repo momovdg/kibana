@@ -114,11 +114,6 @@ export interface ISuggestionItem {
    * to this suggestion's text before insertion.
    */
   preserveTypedPrefix?: boolean;
-  /**
-   * Instructs the centralized replacement-range resolver to keep this suggestion only when the
-   * currently typed prefix resolves to an existing column in the current command context.
-   */
-  requiresExistingColumnMatch?: boolean;
 }
 
 export type GetColumnsByTypeFn = (
@@ -260,6 +255,8 @@ export interface ICommandContext {
   isFieldsBrowserEnabled?: boolean;
   unmappedFieldsStrategy?: UnmappedFieldsStrategy;
   isTimeseriesSource?: boolean;
+  /** The commands written before the one the cursor is in: in its query, and in the header. */
+  precedingCommandNames?: string[];
   /** LET bindings that the sources of the current pipeline can reference. */
   namedSubqueries?: readonly NamedSubquery[];
 }

@@ -7,8 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { ICommandContext, ISuggestionItem } from '../../../commands/registry/types';
-import { SuggestionCategory } from './sorting/types';
+import type { ISuggestionItem } from '../../../commands/registry/types';
 import { getOverlapRange } from '../../../commands/definitions/utils/shared';
 import { getEsqlLexerTokens, isVisibleToken, type EsqlLexerToken } from '../../shared/lexer_scope';
 import {
@@ -78,8 +77,6 @@ interface ScopedReplacementRangeOptions {
 export interface AttachReplacementRangesOptions {
   /** Lexer tokens for `innerText`. */
   tokens: EsqlLexerToken[];
-  /** Command context used to look up existing columns and resolve column-match rules. */
-  commandContext?: ICommandContext;
   /** Full query text — required when a suggestion declares a `ROOT_QUERY` strategy. */
   fullText?: string;
   /** Cursor offset into `fullText` — required alongside `fullText` for `ROOT_QUERY`. */
@@ -125,7 +122,7 @@ function computePrefixRangeFromTokens(query: string, tokens: EsqlLexerToken[]): 
 // Replacement Range Resolver
 // =============================================
 
-/** Attaches replacement ranges, preserveTypedPrefix and requiresExistingColumnMatch. */
+/** Attaches replacement ranges and preserveTypedPrefix. */
 export function attachReplacementRanges(
   innerText: string,
   suggestions: ISuggestionItem[],
@@ -135,34 +132,12 @@ export function attachReplacementRanges(
     return suggestions;
   }
 
-  const { commandContext, fullText, offset, tokens } = options;
+  const { fullText, offset, tokens } = options;
   const prefixResult = computePrefixRangeFromTokens(innerText, tokens);
   const { prefix, range } = prefixResult;
-  const hasExistingColumnMatch = Boolean(prefix && commandContext?.columns.has(prefix));
-  const prefixMatchesExistingColumn =
-    hasExistingColumnMatch &&
-    suggestions.some((suggestion) => suggestion.requiresExistingColumnMatch);
-
   return suggestions.flatMap((suggestion) => {
-    const {
-      requiresExistingColumnMatch,
-      preserveTypedPrefix,
-      rangeToReplace,
-      replacementRangeStrategy,
-      filterText,
-    } = suggestion;
-
-    if (requiresExistingColumnMatch && !hasExistingColumnMatch) {
-      return [];
-    }
-
-    const isStructural =
-      suggestion.category === SuggestionCategory.NEW_LINE ||
-      suggestion.category === SuggestionCategory.PIPE;
-
-    if (!isStructural && prefixMatchesExistingColumn && !requiresExistingColumnMatch) {
-      return [];
-    }
+    const { preserveTypedPrefix, rangeToReplace, replacementRangeStrategy, filterText } =
+      suggestion;
 
     const suggestionWithPreservedPrefix =
       preserveTypedPrefix && prefix

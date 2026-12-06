@@ -35,4 +35,6 @@ export const offerAround = (
   isWhole: boolean,
   afterWord: Expected[] = []
 ): SlotOffer =>
-  word && isWhole ? { items: items.filter(goesOnFrom(word)), afterWord } : { items };
+  word && isWhole
+    ? { items: items.filter(goesOnFrom(word)), afterWord, isWordWhole: true }
+    : { items };

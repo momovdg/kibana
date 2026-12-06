@@ -327,7 +327,7 @@ describe('the specs of the commands', () => {
             symbol?.kind === 'symbol' &&
             value?.kind === 'slot' &&
             value.role === 'constant' &&
-            value.textToFill !== undefined;
+            value.valueToFill?.quoted === true;
 
           return node.kind === 'word' && node.opensClause && !hasItsShape ? [name] : [];
         })
@@ -347,7 +347,6 @@ describe('the specs of the commands', () => {
             [
               slot.suggestedValues,
               slot.valuesBy,
-              slot.textToFill,
               slot.placeholders,
               slot.valueToFill,
               slot.pointInTime,
@@ -366,10 +365,9 @@ describe('the specs of the commands', () => {
         .filter(
           (slot) =>
             slot.role === 'constant' &&
-            // One thing to fill in: a text, a value of another kind, or what stands for one.
-            ([slot.textToFill, slot.valueToFill, slot.placeholders].filter(
-              (toFill) => toFill !== undefined
-            ).length > 1 ||
+            // One thing to fill in: a value to type over, or what stands for one.
+            ([slot.valueToFill, slot.placeholders].filter((toFill) => toFill !== undefined).length >
+              1 ||
               // A point in time is no number with a unit, nor a value to type over.
               (slot.pointInTime === true &&
                 (slot.withUnit === true || slot.valueToFill !== undefined)))

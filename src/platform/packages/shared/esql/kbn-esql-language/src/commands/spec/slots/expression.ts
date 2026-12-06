@@ -7,9 +7,11 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { isColumn } from '@elastic/esql';
+import { isColumn, Walker } from '@elastic/esql';
+import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { ESQLVariableType } from '@kbn/esql-types';
 import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
+import { parseAutocompleteQuery } from '../../../language/shared/parse_for_autocomplete_query';
 import {
   getDateHistogramCompletionItem,
   getTimeseriesDateHistogramCompletionItem,
@@ -24,7 +26,8 @@ import { formatExpressionItem } from './expression_format';
 import { functionsAt, getFunctionsToIgnore, isInCall } from './expression_functions';
 import { findExpressionRoot } from './expression_root';
 import { scopeOf } from './expression_scope';
-import { buildTextToFill, buildVectorToFill } from './fill';
+import { offerAround } from './typed_word';
+import { buildValueToFill, buildVectorToFill } from './fill';
 
 // The number of bars a histogram aims for, where the editor says none.
 const BARS = 50;
@@ -47,6 +50,43 @@ const buildDateHistogram = async ({
   )(bars);
 };
 
+type Asked = Awaited<ReturnType<typeof suggestForExpression>>;
+
+/**
+ * What an expression is offered in front of the word being typed, where more of it is written
+ * before that word: the command is read again as it is up to the word. Nothing where the
+ * word is all of the expression: what it can be is offered already then.
+ */
+const offerInFrontOfWord = async (
+  { query, command, cursor: { word } }: OfferContext,
+  start: number | undefined,
+  ask: (
+    written: ESQLAstAllCommands,
+    root: ReturnType<typeof findExpressionRoot>,
+    upTo: number
+  ) => Promise<Asked>
+): Promise<ISuggestionItem[]> => {
+  if (!word || start === undefined || start >= word.start) {
+    return [];
+  }
+
+  const { root: tree } = parseAutocompleteQuery(query, word.start);
+  const written = Walker.find(
+    tree,
+    (node) => node.type === 'command' && node.location.min === command.location.min
+  );
+
+  return written
+    ? (
+        await ask(
+          written as ESQLAstAllCommands,
+          findExpressionRoot(written as ESQLAstAllCommands, start),
+          word.start
+        )
+      ).suggestions
+    : [];
+};
+
 /**
  * What starts or continues an expression, from the code the commands share for expressions.
  * Once it is whole, and of the type the slot asks for, what the spec has after it can come.
@@ -59,7 +99,7 @@ export const offerExpression = async (
   // Only a slot that says so takes a control, whatever the editor knows of them.
   const context = slot.control ? withControls(asked) : withoutControls(asked);
   const { type, subqueries, unique, columns, computed, aggregates, dateHistogram } = slot;
-  const { prefers, control, textToFill, vectorToFill, single } = slot;
+  const { prefers, control, valueToFill, vectorToFill, single } = slot;
   const { query, command, cursorPosition, cursor } = context;
   const scope = await scopeOf(slot, context);
   // A column that is written on its own is one of the expressions written, wherever it is in
@@ -87,23 +127,26 @@ export const offerExpression = async (
     : scope.callbacks;
   // The word being typed is a part of the expression, though it is not read as written yet.
   const root = findExpressionRoot(command, start ?? cursor.word?.start);
-  const { suggestions, computed: found } = await suggestForExpression({
-    query,
-    expressionRoot: root,
-    command,
-    cursorPosition,
-    location: functionsAt(slot, cursor.open, scope.context?.isTimeseriesSource),
-    context: scope.context,
-    callbacks,
-    options: {
-      preferredExpressionType: prefers ? [...prefers] : type,
-      allowSubquery: subqueries,
-      ignoredColumnsForEmptyExpression: listed,
-      getFunctionsToIgnore: getFunctionsToIgnore(slot, cursor.open),
-      ...(control && control !== true && { controlType: control }),
-      ...(aggregates && { controlType: ESQLVariableType.FUNCTIONS }),
-    },
-  });
+  // What the code the commands share offers for the expression, as it is written up to a place.
+  const ask = (written: ESQLAstAllCommands, expressionRoot: typeof root, upTo: number) =>
+    suggestForExpression({
+      query,
+      expressionRoot,
+      command: written,
+      cursorPosition: upTo,
+      location: functionsAt(slot, cursor.open, scope.context?.isTimeseriesSource),
+      context: scope.context,
+      callbacks,
+      options: {
+        preferredExpressionType: prefers ? [...prefers] : type,
+        allowSubquery: subqueries,
+        ignoredColumnsForEmptyExpression: listed,
+        getFunctionsToIgnore: getFunctionsToIgnore(slot, cursor.open),
+        ...(control && control !== true && { controlType: control }),
+        ...(aggregates && { controlType: ESQLVariableType.FUNCTIONS }),
+      },
+    });
+  const { suggestions, computed: found } = await ask(command, root, cursorPosition);
   const { expressionType, isComplete, insideFunction } = found;
   const hasItsType = !type || expressionType === type;
   // Where a value is computed, a column on its own is whole only once it is given a name.
@@ -119,23 +162,42 @@ export const offerExpression = async (
   // One value takes no operator after it; inside its brackets, what is written is not it.
   const takesNoOperator = single && cursor.open.length === 0;
 
+  const items = [
+    ...suggestions
+      .filter(({ kind }) => !takesNoOperator || kind !== 'Operator')
+      .map((item) =>
+        formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
+      ),
+    ...histogram,
+    // A text to fill in is offered where nothing is typed: it takes the place of nothing.
+    ...(valueToFill && isStarting && !cursor.word
+      ? [buildValueToFill(valueToFill, cursor.position)]
+      : []),
+    ...(vectorToFill && isStarting && !cursor.word
+      ? [buildVectorToFill(vectorToFill, cursor.position)]
+      : []),
+  ];
+  // A word is all of the expression where it is a column the expression can read: what
+  // follows it comes with it then, next to the longer names it can still go on to be.
+  const typed = cursor.word?.text;
+  const columnsRead = scope.context?.columns;
+  const isColumnTyped =
+    typed !== undefined && (columnsRead?.has(typed) || columnsRead?.has(unquoted(typed))) === true;
+
+  const isColumnWhole = isWhole && isColumnTyped;
+  // The code the commands share proposes no value once one is written. The longer names are
+  // among what it offers in front of the word, of the types that can come there: it is asked
+  // again with the expression as it is written up to the word.
+  const offered = new Set(items.map(({ label }) => label));
+  const columnsToGoOn = isColumnWhole
+    ? (await offerInFrontOfWord(context, start, ask))
+        .filter(({ label }) => !offered.has(label))
+        .map((item) => formatExpressionItem(item, cursor))
+    : [];
+
   return {
-    items: [
-      ...suggestions
-        .filter(({ kind }) => !takesNoOperator || kind !== 'Operator')
-        .map((item) =>
-          formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
-        ),
-      ...histogram,
-      // A text to fill in is offered where nothing is typed: it takes the place of nothing.
-      ...(textToFill && isStarting && !cursor.word
-        ? [buildTextToFill(textToFill, cursor.position)]
-        : []),
-      ...(vectorToFill && isStarting && !cursor.word
-        ? [buildVectorToFill(vectorToFill, cursor.position)]
-        : []),
-    ],
-    // Whether the word being typed is all of it is for the editor to tell: it knows the columns.
-    ...(isWhole && { then, afterWord, afterWordIfColumn: true }),
+    ...offerAround([...items, ...columnsToGoOn], typed, isColumnWhole, afterWord),
+    // What follows it comes on its own where no word is typed that it would take the place of.
+    ...(isWhole && !isColumnWhole && { then }),
   };
 };

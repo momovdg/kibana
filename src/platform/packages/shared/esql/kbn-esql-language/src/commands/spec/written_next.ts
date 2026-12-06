@@ -43,6 +43,24 @@ export const isWrittenNext = (
     .trimStart()
     .startsWith(text);
 
+/**
+ * Whether a keyword, or a word that acts as one, is the next thing written after the cursor:
+ * all of it, in small letters or capitals, and not as the start of a longer name.
+ */
+export const isKeywordWrittenNext = (
+  text: string,
+  { query, cursorPosition }: Pick<OfferContext, 'query' | 'cursorPosition'>
+): boolean => {
+  const next = query
+    .slice(cursorPosition + restOfWord({ query, cursorPosition }).length)
+    .trimStart();
+
+  return (
+    next.slice(0, text.length).toUpperCase() === text.toUpperCase() &&
+    !/^\w/.test(next.slice(text.length))
+  );
+};
+
 /** The symbol after what is expected, where it is written right after the cursor already. */
 export const symbolWrittenAfter = (
   expected: Expected,

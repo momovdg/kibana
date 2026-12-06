@@ -82,7 +82,7 @@ export const denseVectorSpec: CommandSpec = [
         ),
       }),
       symbol('='),
-      slot('constant', { textToFill: DENSE_VECTOR_DEFAULT_SUFFIX }),
+      slot('constant', { valueToFill: { value: DENSE_VECTOR_DEFAULT_SUFFIX, quoted: true } }),
       keyword('ON'),
       fields,
       options,

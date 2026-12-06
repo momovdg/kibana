@@ -36,7 +36,7 @@ const prefix = optional(
     }),
   }),
   symbol('='),
-  slot('constant', { textToFill: HIGHLIGHT_DEFAULT_PREFIX })
+  slot('constant', { valueToFill: { value: HIGHLIGHT_DEFAULT_PREFIX, quoted: true } })
 );
 
 // The query is a text, or what a function that searches gives: a column is read only inside
@@ -46,9 +46,12 @@ const queryExpression = slot('expression', {
   prefers: ['boolean'],
   columns: 'insideCalls',
   single: true,
-  textToFill: i18n.translate('esqlLanguage.commands.highlight.autocomplete.queryTextPlaceholder', {
-    defaultMessage: 'The text to highlight',
-  }),
+  valueToFill: {
+    value: i18n.translate('esqlLanguage.commands.highlight.autocomplete.queryTextPlaceholder', {
+      defaultMessage: 'The text to highlight',
+    }),
+    quoted: true,
+  },
 });
 
 const rest = [

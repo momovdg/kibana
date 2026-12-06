@@ -154,7 +154,6 @@ describe('STATS Autocomplete', () => {
       cursorPosition
     );
     return attachReplacementRanges(innerText, suggestions, {
-      commandContext: contextWithRoot,
       tokens,
     });
   };

@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { setup } from '../../language/autocomplete/__tests__/helpers';
+import { createCustomCallbackMocks, setup } from '../../language/autocomplete/__tests__/helpers';
 
 const CURSOR = '^';
 
@@ -36,6 +36,34 @@ describe('what every command read from a spec offers', () => {
 
       expect(texts).toEqual(expect.arrayContaining(['keywordField | ', 'keywordField\n']));
     });
+    it('holds inside an expression: a column comes with what follows it, and its longer names', async () => {
+      const { suggest } = await setup(CURSOR);
+      const callbacks = createCustomCallbackMocks([
+        { name: 'bytes', type: 'double', userDefined: false },
+        { name: 'bytesTotal', type: 'double', userDefined: false },
+        { name: 'bytesLabel', type: 'keyword', userDefined: false },
+      ]);
+      // The columns of a source are kept by its query: this one is no other test's.
+      const textsWith = async (query: string) =>
+        (await suggest(query, { callbacks })).map(({ text }) => text);
+
+      const afterName = await textsWith(`FROM with_bytes | EVAL x = bytes${CURSOR}`);
+
+      expect(afterName).toEqual(expect.arrayContaining(['bytes, ', 'bytes | ', 'bytesTotal ']));
+      // Nothing that would take the place of the word: no other column, nor a function.
+      expect(afterName.filter((text) => !text.startsWith('bytes'))).toEqual([]);
+
+      const afterOperator = await textsWith(`FROM with_bytes | WHERE 1 < bytes${CURSOR}`);
+
+      expect(afterOperator).toEqual(expect.arrayContaining(['bytes | ', 'bytesTotal ']));
+      expect(afterOperator.filter((text) => !text.startsWith('bytes'))).toEqual([]);
+      // Of the longer names, the ones of a type that can come there.
+      expect(afterOperator).not.toContain('bytesLabel ');
+      expect(afterName).toContain('bytesLabel ');
+      // A word that is no column yet is a part of one: everything can still come.
+      expect(await textsWith(`FROM with_bytes | EVAL x = byt${CURSOR}`)).toContain('ABS($0)');
+    });
+
     it('is offered once: an item that comes with a symbol is still that name', async () => {
       const texts = await textsAt(`SET approximation${CURSOR}`);
 
@@ -159,6 +187,17 @@ describe('what every command read from a spec offers', () => {
       expect(texts.filter((text) => text.includes('='))).toEqual([]);
     });
 
+    it('does not write again the keyword that is written next', async () => {
+      expect(await textsAt(`FROM a | LIMIT 10 ${CURSOR}BY keywordField`)).not.toContain('BY ');
+      expect(await textsAt(`FROM a | RENAME keywordField ${CURSOR} as x`)).not.toContain('AS ');
+      expect(await textsAt(`FROM index ${CURSOR} METADATA _id`)).not.toContain('METADATA ');
+      // The others that can come there still do.
+      expect(await textsAt(`FROM a | SORT keywordField ${CURSOR} DESC`)).toContain('ASC ');
+      expect(await textsAt(`FROM a | SORT keywordField ${CURSOR} DESC`)).not.toContain('DESC ');
+      // A name that starts as the keyword does is not the keyword.
+      expect(await textsAt(`FROM a | LIMIT 10 ${CURSOR}BYTES`)).toContain('BY ');
+    });
+
     it('offers no query in brackets right before one that is written', async () => {
       const texts = await textsAt(`FROM index, ${CURSOR}(FROM other)`);
 
@@ -229,6 +268,18 @@ describe('what every command read from a spec offers', () => {
       expect(await textsAt(`FROM a | LIMIT 10k${CURSOR}`)).not.toContain('10k | ');
       expect(await textsAt(`PROMQL step=5m${CURSOR}`)).toContain('5m index = ');
       expect(await textsAt(`PROMQL buckets=10k${CURSOR}`)).not.toContain('10k index = ');
+    });
+  });
+
+  describe('a number with a sign', () => {
+    it('is a value like any number: what follows it comes after it', async () => {
+      expect(await textsAt(`FROM a | FILLNULL -1 ${CURSOR}`)).toContain('ON ');
+      expect(await textsAt(`PROMQL buckets=-1 ${CURSOR}`)).toContain('index = ');
+    });
+
+    it('is no value while only its sign is written', async () => {
+      expect(await textsAt(`FROM a | LIMIT -${CURSOR}`)).toEqual([]);
+      expect(await textsAt(`FROM a | LIMIT - ${CURSOR}`)).toEqual([]);
     });
   });
 

@@ -109,6 +109,17 @@ export interface NewNameSlot {
   suggestedName?: string;
 }
 
+/**
+ * A value for the user to type over. It is named by itself where it has no other name, and
+ * written in quotes where it is a text.
+ */
+export interface ValueToFill {
+  value: string;
+  label?: string;
+  detail?: string;
+  quoted?: true;
+}
+
 /** A slot that takes a literal value, as a number. */
 export interface ConstantSlot {
   kind: 'slot';
@@ -136,15 +147,11 @@ export interface ConstantSlot {
   /** The kind of control the editor proposes for the value, with the ones that exist. */
   control?: ESQLVariableType;
   /**
-   * A text in quotes that the editor proposes to fill in, by what it stands for, as
-   * `"Your search query"`: the value is a text the user writes.
+   * A value the editor proposes to type over: any value of the kind is valid, and the one
+   * proposed shows the kind, as a duration, or says what the value stands for, as
+   * `"Your search query"`.
    */
-  textToFill?: string;
-  /**
-   * A value the editor proposes to type over, with how it names it and what it says about
-   * it, as a duration: any value of the kind is valid, and the one proposed shows the kind.
-   */
-  valueToFill?: { value: string; label: string; detail: string; quoted?: true };
+  valueToFill?: ValueToFill;
   /** The value is a point in time: the editor proposes the ways it has to give one. */
   pointInTime?: true;
   /** The value is a number with a unit, as the `5m` of a duration: written so, it is whole. */
@@ -194,10 +201,10 @@ export interface ExpressionSlot {
    */
   control?: true | ESQLVariableType;
   /**
-   * A text in quotes that the editor proposes to fill in where the expression starts, by
-   * what it stands for, as `"Your prompt to the LLM."`.
+   * A value that the editor proposes to type over where the expression starts, by what it
+   * stands for, as `"Your prompt to the LLM."`.
    */
-  textToFill?: string;
+  valueToFill?: ValueToFill;
   /**
    * A vector that the editor proposes to fill in where the expression starts, by what it
    * stands for, as `query vector`: the value is most often written out.

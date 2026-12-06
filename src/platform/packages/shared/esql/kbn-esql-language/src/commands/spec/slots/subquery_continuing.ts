@@ -10,6 +10,7 @@
 import { Walker, isSubQuery } from '@elastic/esql';
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { esqlCommandRegistry } from '../../registry';
+import { isCommandAllowed } from '../../registry/gates';
 import { withAutoSuggest } from '../../definitions/utils/autocomplete/helpers';
 import { pipePrecedesCurrentWord } from '../../definitions/utils/shared';
 import { getCommandAutocompleteDefinitions } from '../../registry/complete_items';
@@ -37,12 +38,41 @@ const buildOpening = (
     followedBy
   );
 
-/** The command the cursor is in, in the brackets that open at an offset, as they are parsed. */
-const commandIn = ({ command }: OfferContext, start: number): ESQLAstAllCommands | undefined => {
+/** The commands in the brackets that open at an offset, as they are parsed. */
+const commandsIn = ({ command }: OfferContext, start: number): ESQLAstAllCommands[] => {
   const brackets = Walker.find(command, (node) => isSubQuery(node) && node.location.min === start);
-  const commands = brackets && isSubQuery(brackets) ? brackets.child.commands : [];
 
-  return commands[commands.length - 1];
+  return brackets && isSubQuery(brackets) ? brackets.child.commands : [];
+};
+
+/**
+ * The commands that can start at the cursor, in the brackets: those that work on rows and can
+ * come next where the query is, after what is written before the brackets and in them.
+ */
+const offerCommands = (
+  { notInItself }: Continuing,
+  written: ESQLAstAllCommands[],
+  { command, callbacks, context }: OfferContext
+): ISuggestionItem[] => {
+  const gates = {
+    hasMinimumLicenseRequired: callbacks?.hasMinimumLicenseRequired,
+    activeProduct: context?.activeProduct,
+    readsTimeSeries: context?.isTimeseriesSource,
+    precedingCommandNames: [
+      ...(context?.precedingCommandNames ?? []),
+      ...written.map(({ name }) => name),
+    ],
+  };
+  const names = esqlCommandRegistry
+    .getProcessingCommandNames()
+    .filter((name) => !notInItself || name !== command.name)
+    .filter((name) => {
+      const known = esqlCommandRegistry.getCommandByName(name);
+
+      return known !== undefined && isCommandAllowed(known, gates);
+    });
+
+  return getCommandAutocompleteDefinitions(names);
 };
 
 /**
@@ -63,21 +93,18 @@ export const offerContinuing = async (
   expected: ExpectedSlot,
   context: OfferContext
 ): Promise<ISuggestionItem[]> => {
-  const { query, command, callbacks, cursor, cursorPosition } = context;
+  const { query, callbacks, cursor, cursorPosition } = context;
   const { start } = expected;
 
   if (start === undefined) {
     return cursor.word ? [] : [buildOpening(continues, expected, context)];
   }
 
-  const current = commandIn(context, start);
+  const written = commandsIn(context, start);
+  const current = written[written.length - 1];
 
   if (!current || isAfterPipe(context)) {
-    const names = esqlCommandRegistry.getProcessingCommandNames();
-
-    return getCommandAutocompleteDefinitions(
-      continues.notInItself ? names.filter((name) => name !== command.name) : names
-    );
+    return offerCommands(continues, written, context);
   }
 
   // The command reads the whole query: what is written after the cursor counts for it.

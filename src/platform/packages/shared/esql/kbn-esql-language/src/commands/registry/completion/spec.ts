@@ -18,7 +18,7 @@ export const completionSpec: CommandSpec = [
       functions: Location.COMPLETION,
       // A parameter has no type the editor knows: it is `unknown`.
       prefers: ['text', 'keyword', 'unknown'],
-      textToFill: 'Your prompt to the LLM.',
+      valueToFill: { value: 'Your prompt to the LLM.', quoted: true },
       single: true,
     })
   ),

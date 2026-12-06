@@ -13,6 +13,12 @@ import type { ConstantSlot } from './types';
 
 const text = (tokens: SpecToken[]): string => tokens.map((token) => token.text).join('');
 
+// A sign with nothing after it.
+const SIGN = /^[-+]$/;
+
+// How a number, with its sign where it has one, or a text starts.
+const LITERAL_START = /^(?:[-+]?\d|')/;
+
 /*
  * What the value of a slot can be made of, by what the slot takes. It tells apart two parts of
  * a spec that can stand in the same place, as a name and a text.
@@ -38,10 +44,12 @@ export const canBeColumn = ([first]: SpecToken[]): boolean => !isText(first.text
  * though the grammar reads it as a name; and where it is one of a few words, no other value
  * is one. Otherwise it is a literal: no name is one, nor what a bracket opens. What starts
  * with a digit is a number, with its unit where it has one, and what starts with a quote is a
- * text, whatever the grammar reads them as where they are written.
+ * text, whatever the grammar reads them as where they are written. A number can have a sign.
  */
 export const canBeConstant = ({ words }: ConstantSlot, tokens: SpecToken[]): boolean =>
   words
     ? Object.keys(words).includes(text(tokens).toLowerCase())
     : depthOf(tokens[0]) === 0 &&
-      !tokens.some(({ isName, text: part }) => isName && part !== '.' && !/^[\d']/.test(part));
+      // A sign alone is no number yet.
+      !SIGN.test(text(tokens)) &&
+      !tokens.some(({ isName, text: part }) => isName && part !== '.' && !LITERAL_START.test(part));

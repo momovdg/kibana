@@ -162,13 +162,77 @@ describe('FORK Autocomplete', () => {
     });
 
     describe('(COMMAND ... | COMMAND ...)', () => {
+      const textsOf = (names: string[]) =>
+        getCommandAutocompleteDefinitions(names).map((item) => item.text);
+      const metadataOf = (name: string) => esqlCommandRegistry.getCommandByName(name)?.metadata;
       const forkCommands = esqlCommandRegistry
         .getProcessingCommandNames()
         .filter((cmd) => cmd !== 'fork');
-
-      const FORK_SUBCOMMANDS = getCommandAutocompleteDefinitions(forkCommands).map(
-        (item) => item.text
+      // The commands that need a time series to read are for a query that reads one.
+      const overTimeSeries = forkCommands.filter(
+        (name) => metadataOf(name)?.requiresTimeseriesSource
       );
+      const licensed = forkCommands.filter((name) => metadataOf(name)?.license);
+
+      const FORK_SUBCOMMANDS = textsOf(
+        forkCommands.filter((name) => !overTimeSeries.includes(name))
+      );
+
+      describe('the commands a branch can start with, as after a pipe', () => {
+        const textsAt = async (
+          query: string,
+          callbacks: ICommandCallbacks = getMockCallbacks(),
+          context = mockContext
+        ) =>
+          (await suggest(query, context, 'fork', callbacks, autocomplete)).map(({ text }) => text);
+
+        it('has the ones over time series where the query reads time series', async () => {
+          expect(overTimeSeries).not.toEqual([]);
+
+          const texts = await textsAt('TS a | FORK (', undefined, {
+            ...mockContext,
+            isTimeseriesSource: true,
+          });
+
+          expect(texts).toEqual(expect.arrayContaining(textsOf(overTimeSeries)));
+        });
+
+        it('leaves out the ones that do not come after a command that is written', async () => {
+          const context = { ...mockContext, isTimeseriesSource: true };
+          const hidden = overTimeSeries.filter((name) =>
+            metadataOf(name)?.hiddenAfterCommands?.includes('stats')
+          );
+
+          expect(hidden).not.toEqual([]);
+
+          const afterOuter = await textsAt('TS a | FORK (', undefined, {
+            ...context,
+            precedingCommandNames: ['ts', 'stats'],
+          });
+          const afterInner = await textsAt(
+            'TS a | FORK (STATS AVG(doubleField) | ',
+            undefined,
+            context
+          );
+
+          textsOf(hidden).forEach((text) => {
+            expect(afterOuter).not.toContain(text);
+            expect(afterInner).not.toContain(text);
+          });
+        });
+
+        it('leaves out the ones the license does not cover', async () => {
+          expect(licensed).not.toEqual([]);
+
+          const texts = await textsAt('FROM a | FORK (', {
+            ...getMockCallbacks(),
+            hasMinimumLicenseRequired: () => false,
+          });
+
+          textsOf(licensed).forEach((text) => expect(texts).not.toContain(text));
+          expect(texts).toContain(textsOf(['limit'])[0]);
+        });
+      });
 
       it('suggests FORK sub commands in an open branch', async () => {
         await forkExpectSuggestions('FROM a | FORK (', FORK_SUBCOMMANDS);

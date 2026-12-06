@@ -22,8 +22,11 @@ export type Follows = Pick<Reading, 'followedBy' | 'opensMap' | 'filledWith'>;
 
 /** The text to fill in that comes after a symbol, with the keyword that closes the clause. */
 const filledWith = ([value, closing]: readonly SpecNode[]): Follows['filledWith'] =>
-  value?.kind === 'slot' && value.role === 'constant' && value.textToFill
-    ? { text: value.textToFill, ...(closing?.kind === 'keyword' && { closedBy: closing.text }) }
+  value?.kind === 'slot' && value.role === 'constant' && value.valueToFill?.quoted
+    ? {
+        text: value.valueToFill.value,
+        ...(closing?.kind === 'keyword' && { closedBy: closing.text }),
+      }
     : undefined;
 
 /** What comes right after the part at a position, among the parts it is written with. */

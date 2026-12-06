@@ -16,7 +16,7 @@ import type { Expected } from './reading';
 import type { References } from './references';
 import { offerEnd, offerSeparator, offerSymbol } from './punctuation';
 import { offerSlot } from './slots/roles';
-import { symbolWrittenAfter } from './written_next';
+import { isKeywordWrittenNext, symbolWrittenAfter } from './written_next';
 
 /** The cursor, as an offer reads it. */
 type OfferCursor = Omit<Cursor, 'hasUnreadText'> & Partial<Pick<Cursor, 'hasUnreadText'>>;
@@ -43,11 +43,8 @@ export interface SlotOffer {
   items: ISuggestionItem[];
   then?: Expected[];
   afterWord?: Expected[];
-  /**
-   * The slot cannot tell whether the word is all of a value: the editor shows what follows
-   * it once the word is a column it knows.
-   */
-  afterWordIfColumn?: true;
+  /** The word being typed is all of a value of the slot. */
+  isWordWhole?: true;
 }
 
 export const offerAll = async (
@@ -62,8 +59,7 @@ export const offerAll = async (
  */
 const offerAfterWord = async (
   expected: Expected[],
-  context: OfferContext,
-  ifColumn = false
+  context: OfferContext
 ): Promise<ISuggestionItem[]> => {
   const { word, tokens } = context.cursor;
 
@@ -82,12 +78,36 @@ const offerAfterWord = async (
   return (await offerAll(expected, afterIt)).map((item) => ({
     ...item,
     preserveTypedPrefix: true,
-    ...(ifColumn && { requiresExistingColumnMatch: true }),
   }));
+};
+
+/** What one thing the spec allows at the cursor offers, and whether the word typed is all of it. */
+interface Offered {
+  items: ISuggestionItem[];
+  isWordWhole?: true;
+}
+
+/**
+ * What is offered at the cursor, of all the spec allows there. Where the word being typed is
+ * all of a value, it is what its slot offers alone: what follows the word, with it, and the
+ * longer names it can still go on to be. Anything else would take the place of the word.
+ */
+export const offerAtCursor = async (
+  expected: Expected[],
+  context: OfferContext
+): Promise<ISuggestionItem[]> => {
+  const offered = await Promise.all(expected.map((item) => offerOne(item, context)));
+  const whole = offered.filter(({ isWordWhole }) => isWordWhole);
+
+  return (whole.length ? whole : offered).flatMap(({ items }) => items);
 };
 
 /** The suggestions for one thing the spec allows at the cursor, by what kind of thing it is. */
 export async function offer(given: Expected, context: OfferContext): Promise<ISuggestionItem[]> {
+  return (await offerOne(given, context)).items;
+}
+
+async function offerOne(given: Expected, context: OfferContext): Promise<Offered> {
   const { position } = context.cursor;
   // What comes with a symbol does not write it again where it is written already.
   const written = symbolWrittenAfter(given, context);
@@ -95,27 +115,31 @@ export async function offer(given: Expected, context: OfferContext): Promise<ISu
 
   switch (expected.kind) {
     case 'slot': {
-      const {
-        items,
-        then = [],
-        afterWord = [],
-        afterWordIfColumn,
-      } = await offerSlot(expected, context);
+      const offered = await offerSlot(expected, context);
+      const { items, then = [], afterWord = [], isWordWhole } = offered;
 
-      return [
-        ...(written ? items.map((item) => beforeSymbol(item, written)) : items),
-        ...(await offerAll(then, context)),
-        ...(await offerAfterWord(afterWord, context, afterWordIfColumn)),
-      ];
+      return {
+        items: [
+          ...(written ? items.map((item) => beforeSymbol(item, written)) : items),
+          ...(await offerAll(then, context)),
+          ...(await offerAfterWord(afterWord, context)),
+        ],
+        isWordWhole,
+      };
     }
     case 'keyword':
     case 'word':
-      return [buildKeywordItem(expected, position)];
+      // One that is written right after the cursor is not written again.
+      return {
+        items: isKeywordWrittenNext(expected.rest ?? expected.text, context)
+          ? []
+          : [buildKeywordItem(expected, position)],
+      };
     case 'symbol':
-      return offerSymbol(expected, context);
+      return { items: await offerSymbol(expected, context) };
     case 'separator':
-      return offerSeparator(expected, context);
+      return { items: await offerSeparator(expected, context) };
     case 'end':
-      return offerEnd(expected, context);
+      return { items: await offerEnd(expected, context) };
   }
 }

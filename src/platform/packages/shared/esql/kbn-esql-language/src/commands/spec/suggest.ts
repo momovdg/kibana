@@ -12,7 +12,7 @@ import type { ICommandContext } from '../registry/types';
 import { offerRestOfName } from './command_name';
 import { readCursor, type Cursor } from './cursor';
 import { matchSpec } from './match';
-import { offerAll } from './offer';
+import { offerAtCursor } from './offer';
 import { createReferences } from './references';
 import { loadEntities } from './slots/entity_load';
 import { fitsSlot } from './slots/roles';
@@ -44,7 +44,7 @@ export function createSpecAutocomplete(
     const { after } = references;
     const expected = matchSpec(spec, tokens, { word, hasUnreadText, fits, after });
 
-    return offerAll(expected, {
+    return offerAtCursor(expected, {
       query,
       command,
       callbacks,

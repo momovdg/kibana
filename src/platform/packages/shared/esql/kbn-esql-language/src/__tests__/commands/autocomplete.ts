@@ -106,7 +106,6 @@ export const suggest = async (
   );
 
   return attachReplacementRanges(innerText, suggestions, {
-    commandContext: contextWithRoot,
     tokens,
   });
 };

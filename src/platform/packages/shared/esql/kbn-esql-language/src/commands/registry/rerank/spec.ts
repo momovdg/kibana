@@ -14,7 +14,7 @@ import { Location } from '../types';
  * `RERANK [column =] query ON field1[, ..., fieldN] [WITH { "inference_id": "<endpoint>" }]`
  */
 export const rerankSpec: CommandSpec = [
-  named(slot('constant', { textToFill: 'Your search query' })),
+  named(slot('constant', { valueToFill: { value: 'Your search query', quoted: true } })),
   keyword('ON'),
   repeat(named(slot('expression', { functions: Location.RERANK, prefers: ['text', 'keyword'] }))),
   optional(

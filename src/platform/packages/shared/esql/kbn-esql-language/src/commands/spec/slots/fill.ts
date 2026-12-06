@@ -8,33 +8,15 @@
  */
 
 import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
-import { buildConstantsDefinitions } from '../../definitions/utils/literals';
-import { buildAddValuePlaceholder } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import type { CursorPosition } from '../cursor';
 import { afterWritten, quoted, write } from '../format';
-import type { ConstantSlot } from '../slot_types';
+import type { ValueToFill } from '../slot_types';
 
 /*
  * What the editor proposes for the user to fill in: the cursor is left on it, so what is
  * typed takes its place.
  */
-
-/**
- * A text in quotes for the user to fill in, named by what it stands for: the cursor is left
- * on it, so what is typed takes its place.
- */
-export const buildTextToFill = (label: string, position: CursorPosition): ISuggestionItem => {
-  const [item] = buildConstantsDefinitions(
-    [quoted(`$\{0:${label}}`)],
-    '',
-    undefined,
-    undefined,
-    SuggestionCategory.CONSTANT_VALUE
-  );
-
-  return { ...item, text: afterWritten(item.text, 'filled', position), label, asSnippet: true };
-};
 
 /**
  * A vector for the user to fill in, named by what it stands for: its numbers are there to be
@@ -53,17 +35,22 @@ export const buildVectorToFill = (label: string, position: CursorPosition): ISug
   };
 };
 
-/** A value to type over, shown as one of its kind: in quotes where it is a text. */
+/**
+ * A value to type over, named by itself where it has no other name: in quotes where it is a
+ * text. The cursor is left on it, so what is typed takes its place.
+ */
 export const buildValueToFill = (
-  { value, label, detail, quoted: isQuoted }: NonNullable<ConstantSlot['valueToFill']>,
+  { value, label = value, detail = '', quoted: isQuoted }: ValueToFill,
   position: CursorPosition
 ): ISuggestionItem => {
   const snippet = `$\{0:${value}}`;
 
   return {
-    ...buildAddValuePlaceholder('value'),
     label,
-    detail,
     text: afterWritten(isQuoted ? quoted(snippet) : snippet, 'filled', position),
+    asSnippet: true,
+    kind: 'Value',
+    detail,
+    category: isQuoted ? SuggestionCategory.CONSTANT_VALUE : SuggestionCategory.VALUE,
   };
 };

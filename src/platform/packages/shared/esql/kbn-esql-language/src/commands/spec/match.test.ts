@@ -572,7 +572,7 @@ describe('matchSpec', () => {
   });
 
   describe('a word that opens a clause', () => {
-    const suffix = slot('constant', { textToFill: '_dense_vector' });
+    const suffix = slot('constant', { valueToFill: { value: '_dense_vector', quoted: true } });
     const clause: CommandSpec = [
       choice(
         [word('suffix', { opensClause: true }), symbol('='), suffix, keyword('ON'), column],
