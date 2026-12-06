@@ -35,7 +35,7 @@ describe('DROP in the editor', () => {
   });
 
   it('shows the columns that what is typed can still be', async () => {
-    const { shown, accept } = await editor.at('FROM logs | DROP by▮ | LIMIT 5');
+    const { shown, accept } = await editor.typing('FROM logs | DROP by▮ | LIMIT 5');
 
     expect(shown).toEqual(['bytes']);
     expect(accept('bytes')).toBe('FROM logs | DROP bytes▮ | LIMIT 5');

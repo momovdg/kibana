@@ -52,7 +52,7 @@ describe('STATS in the editor', () => {
   });
 
   it('shows the keyword that is being typed after an aggregation', async () => {
-    const { shown, accept } = await editor.at('FROM logs | STATS total = SUM(bytes) b▮');
+    const { shown, accept } = await editor.typing('FROM logs | STATS total = SUM(bytes) b▮');
 
     expect(shown).toEqual(['BY']);
     expect(accept('BY')).toBe('FROM logs | STATS total = SUM(bytes) BY ▮');
@@ -110,5 +110,36 @@ describe('STATS in the editor', () => {
 
     expect(operators).toEqual([...new Set(operators)]);
     expect(operators).toContain('-');
+  });
+  it('filters the rows of one aggregation, after which the next one or the grouping comes', async () => {
+    const filtered = 'FROM logs | STATS total = SUM(bytes) WHERE status == 200';
+
+    expect(
+      (await editor.at('FROM logs | STATS total = SUM(bytes) WHERE ▮')).ofKind('Variable')
+    ).toEqual(LOGS);
+    expect((await editor.at(`${filtered} ▮`)).labels).toEqual([
+      'BY',
+      'New line ⏎',
+      '|',
+      ',',
+      'AND',
+      'OR',
+    ]);
+    expect((await editor.at(`${filtered}, ▮`)).labels[0]).toBe('col0');
+    expect((await editor.at(`${filtered}, ▮`)).ofKind('Variable')).toEqual(['col0']);
+  });
+
+  it('groups with no aggregation at all', async () => {
+    expect((await editor.at('FROM logs | STATS BY host.name ▮')).labels).toEqual([
+      'New line ⏎',
+      '|',
+      ',',
+    ]);
+    expect(await editor.choose('FROM logs | STATS ▮', 'BY', 'host.name', '|', 'KEEP')).toBe(
+      'FROM logs | STATS BY host.name | KEEP ▮'
+    );
+    expect((await editor.at('FROM logs | STATS BY host.name | KEEP ▮')).labels).toEqual([
+      'host.name',
+    ]);
   });
 });

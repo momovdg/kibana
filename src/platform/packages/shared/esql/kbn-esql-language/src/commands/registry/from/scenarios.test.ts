@@ -1,0 +1,124 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the "Elastic License
+ * 2.0", the "GNU Affero General Public License v3.0 only", and the "Server Side
+ * Public License v 1"; you may not use this file except in compliance with, at
+ * your election, the "Elastic License 2.0", the "GNU Affero General Public
+ * License v3.0 only", or the "Server Side Public License, v 1".
+ */
+import { fieldsOf } from '../../../__tests__/editor/cluster';
+import { createEditor } from '../../../__tests__/editor/editor';
+
+const SOURCES = [
+  'all_logs',
+  'articles',
+  'hosts',
+  'hosts_source',
+  'logs',
+  'logs-archive',
+  'metrics',
+];
+const SUBQUERIES = ['(FROM ...)', '(ROW ...)', '(TS ...)'];
+
+describe('FROM in the editor', () => {
+  const editor = createEditor();
+
+  it('is written from nothing to its end by choosing suggestions', async () => {
+    expect(
+      await editor.choose('▮', 'FROM', 'logs', ',', 'logs-archive', 'METADATA', '_id', '|')
+    ).toBe('FROM logs, logs-archive METADATA _id | ▮');
+  });
+
+  it('lists the sources there are, whatever their kind, but for a hidden index', async () => {
+    expect((await editor.at('FROM ▮')).labels).toEqual([...SUBQUERIES, ...SOURCES]);
+  });
+
+  it('shows the sources that what is typed can still be', async () => {
+    expect((await editor.typing('FROM l▮')).shown).toEqual(['logs', 'logs-archive', 'all_logs']);
+    expect((await editor.typing('FROM logs-▮')).shown).toEqual(['logs-archive']);
+  });
+
+  it('reads a source once', async () => {
+    expect((await editor.at('FROM logs, ▮')).labels).toEqual([
+      ...SUBQUERIES,
+      ...SOURCES.filter((name) => name !== 'logs'),
+    ]);
+  });
+
+  it('goes on after a source: its metadata, the end, another source, a query to start from', async () => {
+    const { labels } = await editor.at('FROM logs ▮');
+
+    expect(labels.slice(0, 4)).toEqual(['METADATA', 'New line ⏎', '|', ',']);
+    expect(labels).toContain('Aggregate with STATS');
+  });
+
+  it('keeps a longer name on offer next to what follows a shorter one', async () => {
+    const { labels } = await editor.at('FROM logs▮');
+
+    expect(labels).toEqual(expect.arrayContaining(['logs-archive', '|', ',', 'METADATA']));
+  });
+
+  it('writes a query to start from on the line after the source', async () => {
+    const started = (await editor.at('FROM logs▮')).accept('Aggregate with STATS');
+
+    expect(started.startsWith('FROM logs\n| STATS count = COUNT(*')).toBe(true);
+  });
+
+  it('lists the fields kept about each document, each once', async () => {
+    const { labels } = await editor.at('FROM logs METADATA ▮');
+
+    expect(labels).toEqual([
+      '_class',
+      '_id',
+      '_ignored',
+      '_index',
+      '_index_mode',
+      '_name',
+      '_score',
+      '_size',
+      '_slice',
+      '_source',
+      '_version',
+    ]);
+    expect((await editor.at('FROM logs METADATA _id, ▮')).labels).toEqual(
+      labels.filter((name) => name !== '_id')
+    );
+    expect((await editor.at('FROM logs METADATA _id ▮')).labels).toEqual(['New line ⏎', '|', ',']);
+  });
+
+  it('reads from a query in brackets, which is offered what any query is', async () => {
+    expect((await editor.at('FROM (▮')).labels).toEqual(['FROM', 'ROW', 'TS']);
+    expect((await editor.at('FROM logs, (FROM logs-archive | KEEP ▮')).labels).toEqual(
+      fieldsOf('logs-archive')
+    );
+    expect(
+      (await editor.at('FROM (FROM logs | WHERE status == 200) ▮')).labels.slice(0, 4)
+    ).toEqual(['METADATA', 'New line ⏎', '|', ',']);
+  });
+
+  it('offers nothing inside a name in quotes', async () => {
+    expect((await editor.at('FROM "▮')).labels).toEqual([]);
+  });
+
+  it('offers the queries Kibana recommends for the source', async () => {
+    const recommending = createEditor({
+      recommendedQueries: {
+        logs: [{ name: 'Slow requests', query: 'FROM logs | WHERE duration > 1' }],
+      },
+    });
+
+    expect((await recommending.at('FROM logs ▮')).labels).toContain('Slow requests');
+    expect((await recommending.at('FROM articles ▮')).labels).not.toContain('Slow requests');
+  });
+  it('reads a query in brackets as a source, among others', async () => {
+    expect((await editor.at('FROM ▮')).accept('(FROM ...)')).toBe('FROM (FROM ▮)');
+    expect((await editor.at('FROM (FROM logs | WHERE status == 200), ▮')).labels).toEqual([
+      ...SUBQUERIES,
+      ...SOURCES,
+    ]);
+  });
+
+  it('does not offer again what is written after the cursor', async () => {
+    expect((await editor.at('FROM logs ▮METADATA _id')).labels).not.toContain('METADATA');
+  });
+});

@@ -35,7 +35,7 @@ describe('KEEP in the editor', () => {
   });
 
   it('shows the columns that what is typed can still be', async () => {
-    const { shown, accept } = await editor.at('FROM logs | KEEP message, st▮');
+    const { shown, accept } = await editor.typing('FROM logs | KEEP message, st▮');
 
     expect(shown).toEqual(['status']);
     expect(accept('status')).toBe('FROM logs | KEEP message, status▮');

@@ -38,10 +38,35 @@ describe('WHERE in the editor', () => {
     const afterNumber = (await editor.at('FROM logs | WHERE status ▮')).labels;
     const afterText = (await editor.at('FROM logs | WHERE host.name ▮')).labels;
 
-    expect(afterNumber).toEqual(expect.arrayContaining(['==', '>', '+', 'IN', 'IS NULL']));
-    expect(afterNumber).not.toContain('LIKE');
-    expect(afterText).toEqual(expect.arrayContaining(['==', 'LIKE', 'RLIKE', 'IN']));
-    expect(afterText).not.toContain('+');
+    const comparisons = ['!=', '<', '<=', '==', '>', '>='];
+    const always = ['IN', 'IS NOT NULL', 'IS NULL'];
+
+    expect(afterNumber).toEqual([
+      '-',
+      ':',
+      '!=',
+      '*',
+      '/',
+      '%',
+      '+',
+      '<',
+      '<=',
+      '==',
+      '>',
+      '>=',
+      ...always,
+      'NOT IN',
+    ]);
+    expect(afterText).toEqual([
+      ':',
+      ...comparisons,
+      ...always,
+      'LIKE',
+      'NOT IN',
+      'NOT LIKE',
+      'NOT RLIKE',
+      'RLIKE',
+    ]);
   });
 
   it('offers what a number can be compared with', async () => {
@@ -65,14 +90,14 @@ describe('WHERE in the editor', () => {
   });
 
   it('shows the operator that is being typed after a column', async () => {
-    const { shown, accept } = await editor.at('FROM logs | WHERE success a▮');
+    const { shown, accept } = await editor.typing('FROM logs | WHERE success a▮');
 
     expect(shown).toEqual(['AND']);
     expect(accept('AND')).toBe('FROM logs | WHERE success AND ▮');
   });
 
   it('reads the columns the commands before it made', async () => {
-    const { shown } = await editor.at('FROM logs | EVAL kb = bytes / 1024 | WHERE k▮');
+    const { shown } = await editor.typing('FROM logs | EVAL kb = bytes / 1024 | WHERE k▮');
 
     expect(shown[0]).toBe('kb');
   });
@@ -92,9 +117,40 @@ describe('WHERE in the editor', () => {
   });
 
   it('shows the operator that is being typed after a number, which reads as its unit', async () => {
-    const { shown, accept } = await editor.at('FROM logs | WHERE status == 200 a▮ | LIMIT 10');
+    const { shown, accept } = await editor.typing('FROM logs | WHERE status == 200 a▮ | LIMIT 10');
 
     expect(shown).toEqual(['AND']);
     expect(accept('AND')).toBe('FROM logs | WHERE status == 200 AND ▮ | LIMIT 10');
+  });
+  it('goes on after the operators that take more than a value', async () => {
+    const list = await editor.at('FROM logs | WHERE status IN ▮');
+    const pattern = await editor.at('FROM logs | WHERE message LIKE ▮');
+
+    expect(list.labels).toEqual(['(FROM ...)', '(ROW ...)', '(TS ...)', '( ... )']);
+    expect(list.accept('( ... )')).toBe('FROM logs | WHERE status IN (▮)');
+    expect((await editor.at('FROM logs | WHERE status IN (▮')).ofKind('Variable')).toEqual([
+      'status',
+    ]);
+    expect((await editor.at('FROM logs | WHERE status IS ▮')).labels).toEqual([
+      'IS NOT NULL',
+      'IS NULL',
+    ]);
+    expect((await editor.at('FROM logs | WHERE NOT ▮')).ofKind('Variable')).toEqual(['success']);
+    expect(pattern.labels).toEqual(['?', '*']);
+    expect(pattern.accept('*')).toBe('FROM logs | WHERE message LIKE "▮*"');
+  });
+
+  it('lists the types a value can be turned into', async () => {
+    const { labels } = await editor.at('FROM logs | WHERE status::▮');
+
+    expect(labels).toEqual(expect.arrayContaining(['boolean', 'double', 'keyword', 'long']));
+    expect(labels).not.toContain('status');
+  });
+
+  it('compares a date with the time range of the dashboard', async () => {
+    const { labels, ofKind } = await editor.at('FROM logs | WHERE @timestamp > ▮');
+
+    expect(labels.slice(0, 3)).toEqual(['Choose from the time picker', '?_tend', '?_tstart']);
+    expect(ofKind('Variable')).toEqual(['@timestamp']);
   });
 });

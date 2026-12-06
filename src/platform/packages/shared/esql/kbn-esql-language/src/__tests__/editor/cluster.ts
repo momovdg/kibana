@@ -68,6 +68,17 @@ export const cluster: Cluster = {
     'logs-archive': {
       mapping: { '@timestamp': 'date', message: 'text', archived_by: 'keyword' },
     },
+    articles: {
+      mapping: {
+        title: 'text',
+        body: 'text',
+        author: 'keyword',
+        url: 'keyword',
+        agent: 'keyword',
+        published: 'date',
+        embedding: 'dense_vector',
+      },
+    },
     '.internal': { mapping: { secret: 'keyword' }, hidden: true },
     metrics: {
       mode: 'time_series',

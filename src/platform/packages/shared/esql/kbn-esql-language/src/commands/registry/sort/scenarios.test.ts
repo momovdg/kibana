@@ -76,7 +76,7 @@ describe('SORT in the editor', () => {
   });
 
   it('shows the keyword that is being typed', async () => {
-    const { shown, accept } = await editor.at('FROM logs | SORT bytes de▮');
+    const { shown, accept } = await editor.typing('FROM logs | SORT bytes de▮');
 
     expect(shown).toEqual(['DESC']);
     expect(accept('DESC')).toBe('FROM logs | SORT bytes DESC ▮');
@@ -97,6 +97,6 @@ describe('SORT in the editor', () => {
   });
 
   it('shows the order that is being typed after a number', async () => {
-    expect((await editor.at('FROM logs | SORT status + 1 d▮')).shown).toEqual(['DESC']);
+    expect((await editor.typing('FROM logs | SORT status + 1 d▮')).shown).toEqual(['DESC']);
   });
 });

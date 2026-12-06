@@ -7,6 +7,10 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { ESQLVariableType } from '@kbn/esql-types';
+import { aggFunctionDefinitions } from '../../../commands/definitions/generated/aggregation_functions';
+import { groupingFunctionDefinitions } from '../../../commands/definitions/generated/grouping_functions';
+import { timeSeriesAggFunctionDefinitions } from '../../../commands/definitions/generated/time_series_agg_functions';
 import { createEditor } from '../editor';
 
 /** What is written of a command up to the cursor, for the places every command is tried in. */
@@ -45,9 +49,9 @@ describe('the commands of a query', () => {
     });
 
     it('are narrowed down by what is typed of a name', async () => {
-      const { shown, accept } = await editor.at('FROM logs | LI▮');
+      const { shown, accept } = await editor.typing('FROM logs | LI▮');
 
-      expect(shown).toEqual(['IP_LOCATION', 'LIMIT', 'LOOKUP JOIN']);
+      expect(shown).toEqual(['LIMIT', 'IP_LOCATION', 'LOOKUP JOIN']);
       expect(accept('LIMIT')).toBe('FROM logs | LIMIT ▮');
     });
 
@@ -63,6 +67,35 @@ describe('the commands of a query', () => {
       expect((await editor.at('FROM logs | ▮')).labels).toContain('CHANGE_POINT');
       expect((await onBasic.at('FROM logs | ▮')).labels).not.toContain('CHANGE_POINT');
       expect((await onBasic.at('FROM logs | FORK (▮')).labels).not.toContain('CHANGE_POINT');
+    });
+
+    it('leave out those the tier of the product does not cover', async () => {
+      const essentials = createEditor({
+        product: { type: 'observability', tier: 'logs_essentials' },
+      });
+
+      expect((await essentials.at('FROM logs | ▮')).labels).not.toContain('CHANGE_POINT');
+      expect((await essentials.at('FROM logs | FORK (▮')).labels).not.toContain('CHANGE_POINT');
+    });
+
+    it('leave out the setting of a query once a query is bound to a name', async () => {
+      expect((await editor.at('SET unmapped_fields = "LOAD"; ▮')).ofKind('Method')).toEqual([
+        'FROM',
+        'LET',
+        'PROMQL',
+        'ROW',
+        'SET',
+        'SHOW',
+        'TS',
+      ]);
+      expect((await editor.at('LET a = (FROM logs); ▮')).ofKind('Method')).toEqual([
+        'FROM',
+        'LET',
+        'PROMQL',
+        'ROW',
+        'SHOW',
+        'TS',
+      ]);
     });
 
     it('are the same in a branch, in the same order, but for branching again', async () => {
@@ -104,6 +137,110 @@ describe('the commands of a query', () => {
       expect((await editor.at(`FROM logs\n  | ${written}`)).labels).toEqual(
         (await editor.at(`FROM logs | ${written}`)).labels
       );
+    });
+  });
+
+  describe('what a command reads a value from', () => {
+    const aggregating = [...aggFunctionDefinitions, ...timeSeriesAggFunctionDefinitions].map(
+      ({ name }) => name.toUpperCase()
+    );
+    const grouping = groupingFunctionDefinitions.map(({ name }) => name.toUpperCase());
+
+    it.each([
+      'FROM logs | WHERE ▮',
+      'FROM logs | EVAL x = ▮',
+      'FROM logs | SORT ▮',
+      'FROM logs | LIMIT 10 BY ▮',
+      'FROM logs | LOOKUP JOIN hosts ON ▮',
+      'ROW a = ▮',
+    ])('offers no function that aggregates or groups at %s', async (query) => {
+      const functions = (await editor.at(query)).ofKind('Function');
+
+      expect(functions.length).toBeGreaterThan(20);
+      expect(functions.filter((name) => [...aggregating, ...grouping].includes(name))).toEqual([]);
+    });
+
+    it('offers the functions that aggregate where rows are aggregated, and none inside one', async () => {
+      const aggregates = (name: string) => aggregating.includes(name);
+      const atStart = (await editor.at('FROM logs | STATS total = ▮')).ofKind('Function');
+      const inside = (await editor.at('FROM logs | STATS total = SUM(▮')).ofKind('Function');
+
+      expect(atStart.filter(aggregates)).toEqual(
+        expect.arrayContaining(['AVG', 'COUNT', 'MAX', 'SUM'])
+      );
+      expect(inside.length).toBeGreaterThan(20);
+      expect(inside.filter(aggregates)).toEqual([]);
+    });
+
+    it('offers the functions that group where rows are grouped, and none that aggregates', async () => {
+      const functions = (await editor.at('FROM logs | STATS c = COUNT(*) BY ▮')).ofKind('Function');
+
+      expect(functions).toEqual(expect.arrayContaining(['BUCKET', 'CATEGORIZE']));
+      expect(functions.filter((name) => aggregating.includes(name))).toEqual([]);
+    });
+
+    it('leaves out the functions the license does not cover', async () => {
+      const onBasic = createEditor({ license: 'basic' });
+      const at = 'FROM logs | STATS c = COUNT(*) BY ▮';
+
+      expect((await editor.at(at)).ofKind('Function')).toContain('CATEGORIZE');
+      expect((await onBasic.at(at)).ofKind('Function')).not.toContain('CATEGORIZE');
+    });
+  });
+
+  describe('in a dashboard, with its controls', () => {
+    const inDashboard = createEditor({
+      controls: [
+        { key: 'st', value: 200, type: ESQLVariableType.VALUES },
+        { key: 'fld', value: 'bytes', type: ESQLVariableType.FIELDS },
+        { key: 'fn', value: 'AVG', type: ESQLVariableType.FUNCTIONS },
+      ],
+    });
+
+    it('offers the controls of the kind a place takes, first', async () => {
+      const value = (await inDashboard.at('FROM logs | WHERE status == ▮')).labels;
+      const field = (await inDashboard.at('FROM logs | KEEP ▮')).labels;
+      const aggregation = (await inDashboard.at('FROM logs | STATS ▮')).labels;
+
+      expect(value.slice(0, 2)).toEqual(['Create control', '?st']);
+      expect(field.slice(0, 2)).toEqual(['Create control', '??fld']);
+      expect(aggregation.slice(0, 3)).toEqual(['Create control', 'BY', '??fn']);
+    });
+
+    it('offers them by name once the question mark is typed', async () => {
+      expect((await inDashboard.at('FROM logs | WHERE status == ?▮')).labels).toEqual([
+        'Create control',
+        'st',
+      ]);
+      expect((await inDashboard.at('FROM logs | STATS ??▮')).labels).toEqual([
+        'Create control',
+        'fld',
+      ]);
+    });
+
+    it('offers none outside a dashboard', async () => {
+      expect((await editor.at('FROM logs | KEEP ▮')).labels).not.toContain('Create control');
+      expect((await editor.at('FROM logs | WHERE status == ▮')).labels).not.toContain(
+        'Create control'
+      );
+    });
+  });
+
+  describe('where there are projects', () => {
+    const serverless = createEditor({ isServerless: true });
+
+    it('reads what is kept about the project of each document', async () => {
+      const project = (name: string) => name.startsWith('_project.');
+
+      expect((await serverless.at('FROM logs METADATA ▮')).labels.filter(project)).toEqual([
+        '_project._alias',
+        '_project._csp',
+        '_project._id',
+        '_project._organization',
+        '_project._region',
+        '_project._type',
+      ]);
+      expect((await editor.at('FROM logs METADATA ▮')).labels.filter(project)).toEqual([]);
     });
   });
 });

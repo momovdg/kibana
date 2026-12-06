@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { fieldsOf } from '../../../__tests__/editor/cluster';
 import { createEditor } from '../../../__tests__/editor/editor';
 
 describe('LIMIT in the editor', () => {
@@ -49,5 +50,10 @@ describe('LIMIT in the editor', () => {
 
     expect(labels).toEqual(expect.arrayContaining(['host.name', 'status']));
     expect(ofKind('Function')).not.toContain('AVG');
+  });
+  it('limits by several columns, each once', async () => {
+    expect((await editor.at('FROM logs | LIMIT 10 BY host.name, ▮')).ofKind('Variable')).toEqual(
+      fieldsOf('logs').filter((name) => name !== 'host.name')
+    );
   });
 });

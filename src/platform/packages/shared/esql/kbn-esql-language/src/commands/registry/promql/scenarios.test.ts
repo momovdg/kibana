@@ -1,0 +1,120 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the "Elastic License
+ * 2.0", the "GNU Affero General Public License v3.0 only", and the "Server Side
+ * Public License v 1"; you may not use this file except in compliance with, at
+ * your election, the "Elastic License 2.0", the "GNU Affero General Public
+ * License v3.0 only", or the "Server Side Public License, v 1".
+ */
+import { createEditor } from '../../../__tests__/editor/editor';
+
+const OPTIONS = ['buckets', 'end', 'index', 'scrape_interval', 'start', 'step', 'time'];
+
+describe('PROMQL in the editor', () => {
+  const editor = createEditor();
+
+  it('is written from nothing by choosing suggestions, the step typed', async () => {
+    const indexed = await editor.choose('▮', 'PROMQL', 'index', 'metrics');
+
+    expect(indexed).toBe('PROMQL index = metrics▮');
+    expect(await editor.choose(`${indexed.replace('▮', '')} step = 5m ▮`, 'rate', 'requests')).toBe(
+      'PROMQL index = metrics step = 5m rate(requests ▮) '
+    );
+  });
+
+  it('starts with its options, a name for the result, or the query itself', async () => {
+    const { labels } = await editor.at('PROMQL ▮');
+
+    expect(labels.slice(0, OPTIONS.length + 1)).toEqual([...OPTIONS, 'col0']);
+    expect(labels).toEqual(expect.arrayContaining(['rate', 'sum']));
+  });
+
+  it('shows the option that is being typed, and writes it with its symbol', async () => {
+    const { shown, accept } = await editor.typing('PROMQL ind▮');
+
+    expect(shown).toEqual(['index']);
+    expect(accept('index')).toBe('PROMQL index = ▮');
+    expect((await editor.at('PROMQL index ▮')).labels).toEqual(['=']);
+  });
+
+  it('reads the indices that hold time series', async () => {
+    expect((await editor.at('PROMQL index=▮')).labels).toEqual(['metrics']);
+  });
+
+  it('takes an option once, and leaves out the ones that do not go with one written', async () => {
+    const afterStep = (await editor.at('PROMQL index=metrics step=5m ▮')).labels;
+
+    expect(afterStep.slice(0, 4)).toEqual(['end', 'scrape_interval', 'start', 'col0']);
+    expect((await editor.typing('PROMQL index=metrics step=5m bu▮')).shown).toEqual([]);
+  });
+
+  it('proposes a value to type over for a step, and the time picker for a time', async () => {
+    expect((await editor.at('PROMQL index=metrics step=▮')).labels).toEqual(['Insert duration']);
+    expect((await editor.at('PROMQL index=metrics time=▮')).labels).toEqual([
+      'Choose from the time picker',
+      '?_tend',
+      '?_tstart',
+    ]);
+  });
+
+  it('offers the metrics of the index it reads, in the query', async () => {
+    const { labels } = await editor.at('PROMQL index=metrics step=5m ▮');
+
+    expect(labels).toEqual(expect.arrayContaining(['cpu', 'requests']));
+    expect((await editor.at('PROMQL index=metrics step=5m rate(▮')).labels).toEqual([
+      'cpu',
+      'requests',
+    ]);
+  });
+
+  it('groups by the labels of the index', async () => {
+    expect((await editor.at('PROMQL index=metrics step=5m sum by (▮')).labels).toEqual([
+      'host.name',
+    ]);
+  });
+
+  it('goes on after a query that is whole: an operator, or the next command', async () => {
+    const after = ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'];
+
+    expect((await editor.at('PROMQL index=metrics step=5m rate(requests[5m]) ▮')).labels).toEqual(
+      after
+    );
+    expect((await editor.at('PROMQL index=metrics step=5m (rate(requests[5m])) ▮')).labels).toEqual(
+      after
+    );
+  });
+
+  it('takes the query alone after the name of the result', async () => {
+    const { labels } = await editor.at('PROMQL index=metrics step=5m col0 = ▮');
+
+    expect(labels.slice(0, 2)).toEqual(['cpu', 'requests']);
+    expect(labels).not.toContain('end');
+  });
+  it('proposes a value for each option', async () => {
+    const range = ['Choose from the time picker', '?_tend', '?_tstart'];
+    const buckets = await editor.at('PROMQL index=metrics buckets=▮');
+    const interval = await editor.at('PROMQL index=metrics scrape_interval=▮');
+
+    expect((await editor.at('PROMQL index=metrics start=▮')).labels).toEqual(range);
+    expect((await editor.at('PROMQL index=metrics time=▮')).labels).toEqual(range);
+    expect(buckets.labels).toEqual(['Insert number of buckets']);
+    expect(buckets.accept('Insert number of buckets')).toBe('PROMQL index=metrics buckets= ▮100');
+    expect(interval.labels).toEqual(['Insert duration']);
+    expect(interval.accept('Insert duration')).toBe('PROMQL index=metrics scrape_interval= "▮1m"');
+  });
+
+  it('leaves out the options that cannot be written with one that is', async () => {
+    const options = async (query: string) =>
+      (await editor.at(query)).ofKind('Reference').filter((label) => OPTIONS.includes(label));
+
+    expect(await options('PROMQL index=metrics ▮')).toEqual(
+      OPTIONS.filter((name) => name !== 'index')
+    );
+    expect(await options('PROMQL index=metrics time=?_tstart ▮')).toEqual(['scrape_interval']);
+    expect(await options('PROMQL index=metrics buckets=10 ▮')).toEqual([
+      'end',
+      'scrape_interval',
+      'start',
+    ]);
+  });
+});

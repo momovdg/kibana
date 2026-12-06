@@ -7,9 +7,10 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { fieldsOf } from '../../../__tests__/editor/cluster';
 import { createEditor } from '../../../__tests__/editor/editor';
 
-const LOGS = ['@timestamp', 'bytes', 'client.ip', 'duration', 'host.name', 'message', 'status'];
+const LOGS = fieldsOf('logs');
 
 describe('ENRICH in the editor', () => {
   const editor = createEditor();
@@ -117,5 +118,18 @@ describe('ENRICH in the editor', () => {
     expect(
       (await editor.at('FROM logs | FORK (ENRICH hosts_policy WITH ▮) (LIMIT 1)')).labels
     ).toEqual((await editor.at('FROM logs | ENRICH hosts_policy WITH ▮')).labels);
+  });
+  it('reads a policy written with where it is to run', async () => {
+    expect((await editor.at('FROM logs | ENRICH _▮')).shown).toEqual([
+      '_any',
+      '_coordinator',
+      '_remote',
+    ]);
+    expect((await editor.at('FROM logs | ENRICH _any:hosts_policy ▮')).labels).toEqual([
+      'ON',
+      'WITH',
+      'New line ⏎',
+      '|',
+    ]);
   });
 });

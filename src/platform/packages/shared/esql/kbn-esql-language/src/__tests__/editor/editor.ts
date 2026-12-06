@@ -8,7 +8,7 @@
  */
 
 import { isColumn, isOptionNode, isSource, Parser } from '@elastic/esql';
-import type { ESQLCallbacks, ESQLFieldWithMetadata } from '@kbn/esql-types';
+import { SOURCES_TYPES, type ESQLCallbacks, type ESQLFieldWithMetadata } from '@kbn/esql-types';
 import { LICENSE_TYPE } from '@kbn/licensing-types';
 import { suggest } from '../../language';
 import type { ISuggestionItem, ItemKind } from '../../commands/registry/types';
@@ -16,6 +16,15 @@ import { cluster as defaultCluster, type Cluster, type Mapping } from './cluster
 
 /** Where the cursor is, in the query of a scenario. */
 export const CURSOR = '▮';
+
+/** The key that moves the cursor to the next place a chosen suggestion left to fill in. */
+export const TAB = Symbol('Tab');
+
+// The characters that open the suggestions when typed, as the editor registers them.
+const OPENING_CHARACTERS = ['(', ' ', '[', '?'];
+
+const OPEN_SUGGESTIONS = 'editor.action.triggerSuggest';
+const SEVERAL_COMMANDS = 'esql.multiCommands';
 
 const METADATA_TYPES: Mapping = { _version: 'long', _score: 'double' };
 
@@ -48,7 +57,7 @@ const columnsOf = ({ indices }: Cluster, query: string): ESQLFieldWithMetadata[]
   // The fields Elasticsearch keeps about each document come only where the query asks for them.
   for (const arg of reading?.args ?? []) {
     for (const field of isOptionNode(arg) && arg.name === 'metadata' ? arg.args : []) {
-      if (isColumn(field)) {
+      if (isColumn(field) && !field.incomplete) {
         mapping[field.name] = METADATA_TYPES[field.name] ?? 'keyword';
       }
     }
@@ -59,8 +68,15 @@ const columnsOf = ({ indices }: Cluster, query: string): ESQLFieldWithMetadata[]
       ? next.args.flatMap((arg) => (isColumn(arg) ? [arg.parts.join('.')] : []))
       : [];
 
-  return fieldsOf(mapping).filter(({ name }) => !kept.length || kept.includes(name));
+  return fieldsOf(mapping).filter(
+    ({ name }) => !kept.length || kept.some((pattern) => matches(pattern, name))
+  );
 };
+
+const SOURCE_TYPES = {
+  time_series: SOURCES_TYPES.TIMESERIES,
+  lookup: SOURCES_TYPES.LOOKUP,
+} as const;
 
 /** What Kibana hands the editor to ask about the world outside it, answered from a cluster. */
 export const callbacksOf = (cluster: Cluster): ESQLCallbacks => {
@@ -72,13 +88,12 @@ export const callbacksOf = (cluster: Cluster): ESQLCallbacks => {
 
   return {
     getColumnsFor: async ({ query } = { query: '' }) => columnsOf(cluster, query),
+    // Every index is a source, of the type its mode gives it, and so is each of its aliases.
     getSources: async () =>
-      indices
-        .filter(([, { mode }]) => mode !== 'lookup')
-        .flatMap(([name, { hidden = false, aliases = [] }]) => [
-          { name, hidden, type: 'Index' },
-          ...aliases.map((alias) => ({ name: alias, hidden, type: 'Alias' })),
-        ]),
+      indices.flatMap(([name, { mode, hidden = false, aliases = [] }]) => [
+        { name, hidden, type: mode ? SOURCE_TYPES[mode] : SOURCES_TYPES.INDEX },
+        ...aliases.map((alias) => ({ name: alias, hidden, type: SOURCES_TYPES.ALIAS })),
+      ]),
     getTimeseriesIndices: async () => ({ indices: withMode('time_series') }),
     getJoinIndices: async () => ({ indices: withMode('lookup') }),
     getPolicies: async () =>
@@ -113,37 +128,78 @@ export const callbacksOf = (cluster: Cluster): ESQLCallbacks => {
   };
 };
 
-/** The text an item writes, with the cursor where it is left: tab stops other than the last go. */
-const written = ({ text, asSnippet }: ISuggestionItem): string => {
+/**
+ * The text an item writes, once for each place it leaves to fill in, with the cursor at that
+ * place: the editor goes through them in their order, the last being where the item ends or
+ * the place it marks as the last. What an item proposes for a place stays written after the
+ * cursor: the editor selects it, to be typed over.
+ */
+const written = ({ text, asSnippet }: ISuggestionItem): string[] => {
   if (!asSnippet) {
-    return `${text}${CURSOR}`;
+    return [`${text}${CURSOR}`];
   }
 
-  const filled = text.replace(/\$\{[1-9]\d*:([^}]*)\}/g, '$1').replace(/\$[1-9]\d*/g, '');
-  const withCursor = filled.replace(/\$\{0:([^}]*)\}|\$0/, (_, selected = '') => CURSOR + selected);
+  const places = new Map<number, number>();
+  let filled = '';
+  let read = 0;
 
-  return withCursor.includes(CURSOR) ? withCursor : `${withCursor}${CURSOR}`;
+  for (const stop of text.matchAll(/\$\{(\d+):([^}]*)\}|\$(\d+)/g)) {
+    const [whole, numbered, proposed = '', bare] = stop;
+    const place = Number(numbered ?? bare);
+
+    filled += text.slice(read, stop.index);
+    read = stop.index + whole.length;
+
+    if (!places.has(place)) {
+      places.set(place, filled.length);
+    }
+
+    filled += proposed;
+  }
+
+  filled += text.slice(read);
+
+  const last = places.get(0) ?? filled.length;
+  const inOrder = [...places]
+    .filter(([place]) => place > 0)
+    .sort(([a], [b]) => a - b)
+    .map(([, at]) => at);
+
+  return [...inOrder, last].map((at) => `${filled.slice(0, at)}${CURSOR}${filled.slice(at)}`);
+};
+
+/** Whether choosing an item opens the suggestions again, on its own or among what it runs. */
+const opensSuggestions = ({ command }: ISuggestionItem): boolean => {
+  if (command?.id !== SEVERAL_COMMANDS) {
+    return command?.id === OPEN_SUGGESTIONS;
+  }
+
+  const [{ commands = '[]' } = {}] = (command.arguments ?? []) as Array<{ commands?: string }>;
+
+  return (JSON.parse(commands) as Array<{ id?: string }>).some(({ id }) => id === OPEN_SUGGESTIONS);
 };
 
 /** What the editor shows at the cursor of a query. */
 export interface Offered {
   /** The suggestions as the package returns them. */
   items: ISuggestionItem[];
-  /** Their labels, in the order the editor lists them. */
+  /** Their labels, in the order the editor lists them where no word narrows them down. */
   labels: string[];
   /**
-   * The labels the popover is left with while a word is typed: the editor keeps the items
-   * whose filter text, or label, the text they would replace is found in. They are in the
-   * order of the whole list: the editor then puts first the ones that match best.
+   * The labels the popover is left with by the word at the cursor: the editor keeps the items
+   * whose filter text, or label, the text they would replace is found in, and puts first the
+   * ones that match best. Here those the text starts come first, the others in their order.
    */
   shown: string[];
-  /** The labels of those of one kind, and of all but those of one kind, in the same order. */
+  /** The labels of those of one kind, in the order of the whole list. */
   ofKind: (kind: ItemKind) => string[];
-  except: (kind: ItemKind) => string[];
-  /** One of them, by its label. */
-  item: (label: string) => ISuggestionItem;
-  /** The query after one of them is chosen, with the cursor where it is left. */
+  /** The query after one of them is chosen, with the cursor where it is left first. */
   accept: (label: string) => string;
+  /**
+   * The same query once for each place the chosen one leaves to fill in, in the order Tab
+   * goes through them.
+   */
+  places: (label: string) => string[];
   /** Whether choosing one of them opens the suggestions again. */
   reopens: (label: string) => boolean;
 }
@@ -181,17 +237,37 @@ const isKeptFor = (typed: string, text: string): boolean => {
   });
 };
 
-const offered = (items: ISuggestionItem[], text: string, offset: number): Offered => {
-  // Where an item says nothing of it, the editor replaces the word the cursor is at the end of.
-  const word = /\w*$/.exec(text.slice(0, offset))?.[0] ?? '';
-  const rangeOf = ({ rangeToReplace }: ISuggestionItem) =>
-    rangeToReplace ?? { start: offset - word.length, end: offset };
+const wordBefore = (text: string, offset: number): string =>
+  /\w*$/.exec(text.slice(0, offset))?.[0] ?? '';
+
+/**
+ * What the editor shows at a cursor from the suggestions it was given at a place: that
+ * cursor, or the place before it where the popover opened and has stayed since.
+ */
+const offered = (
+  items: ISuggestionItem[],
+  text: string,
+  opened: number,
+  cursor: number
+): Offered => {
+  // Where an item says nothing of it, the editor replaces the word the cursor was at the end
+  // of. What is typed since is replaced with it.
+  const word = wordBefore(text, opened);
+  const startOf = ({ rangeToReplace }: ISuggestionItem) =>
+    rangeToReplace?.start ?? opened - word.length;
+  const endOf = ({ rangeToReplace }: ISuggestionItem) =>
+    (rangeToReplace?.end ?? opened) + cursor - opened;
   // The editor lists by sort text, and by label where an item has none.
   const sortKey = ({ sortText, label }: ISuggestionItem) => (sortText ?? label).toLowerCase();
   const listed = [...items].sort((a, b) =>
     sortKey(a) < sortKey(b) ? -1 : sortKey(a) > sortKey(b) ? 1 : 0
   );
-  const item = (label: string): ISuggestionItem => {
+  const typedFor = (candidate: ISuggestionItem) => text.slice(startOf(candidate), cursor);
+  const filterText = ({ filterText: given, label }: ISuggestionItem) => given ?? label;
+  const kept = listed.filter((candidate) => isKeptFor(typedFor(candidate), filterText(candidate)));
+  const isStarted = (candidate: ISuggestionItem) =>
+    filterText(candidate).toLowerCase().startsWith(typedFor(candidate).trimStart().toLowerCase());
+  const find = (label: string): ISuggestionItem => {
     const found = listed.find((candidate) => candidate.label === label);
 
     if (!found) {
@@ -202,30 +278,25 @@ const offered = (items: ISuggestionItem[], text: string, offset: number): Offere
 
     return found;
   };
+  const places = (label: string): string[] => {
+    const chosen = find(label);
+
+    return written(chosen).map(
+      (inserted) => `${text.slice(0, startOf(chosen))}${inserted}${text.slice(endOf(chosen))}`
+    );
+  };
 
   return {
     items,
     labels: listed.map(({ label }) => label),
-    shown: listed
-      .filter((candidate) =>
-        isKeptFor(
-          text.slice(rangeOf(candidate).start, offset),
-          candidate.filterText ?? candidate.label
-        )
-      )
-      .map(({ label }) => label),
+    shown: [...kept.filter(isStarted), ...kept.filter((candidate) => !isStarted(candidate))].map(
+      ({ label }) => label
+    ),
     ofKind: (kind) =>
       listed.filter((candidate) => candidate.kind === kind).map(({ label }) => label),
-    except: (kind) =>
-      listed.filter((candidate) => candidate.kind !== kind).map(({ label }) => label),
-    item,
-    accept: (label) => {
-      const chosen = item(label);
-      const { start, end } = rangeOf(chosen);
-
-      return `${text.slice(0, start)}${written(chosen)}${text.slice(end)}`;
-    },
-    reopens: (label) => item(label).command?.id === 'editor.action.triggerSuggest',
+    places,
+    accept: (label) => places(label)[0],
+    reopens: (label) => opensSuggestions(find(label)),
   };
 };
 
@@ -233,34 +304,92 @@ const offered = (items: ISuggestionItem[], text: string, offset: number): Offere
  * The editor, as a scenario uses it: the package is entered where the editor enters it, with
  * the query, where the cursor is, and what Kibana hands it. Nothing inside the package is
  * replaced; only the cluster is made up.
+ *
+ * The package remembers the columns of a query by its text, as it does in the editor. A
+ * scenario that needs other fields gives them to an index of another name.
  */
 export const createEditor = (changes: Partial<Cluster> = {}) => {
-  const callbacks = callbacksOf({ ...defaultCluster, ...changes });
-  const at = async (query: string): Promise<Offered> => {
-    const offset = query.indexOf(CURSOR);
+  for (const [name, index] of Object.entries(changes.indices ?? {})) {
+    if (name in defaultCluster.indices && index !== defaultCluster.indices[name]) {
+      throw new Error(`The columns of "${name}" are remembered: give the index another name.`);
+    }
+  }
 
-    if (offset < 0 || query.indexOf(CURSOR, offset + 1) >= 0) {
+  const callbacks = callbacksOf({ ...defaultCluster, ...changes });
+  const read = (query: string) => {
+    const cursor = query.indexOf(CURSOR);
+
+    if (cursor < 0 || query.indexOf(CURSOR, cursor + 1) >= 0) {
       throw new Error(`The query marks the cursor once, with ${CURSOR}: ${query}`);
     }
 
-    const text = query.replace(CURSOR, '');
+    return { text: query.replace(CURSOR, ''), cursor };
+  };
+  const at = async (query: string): Promise<Offered> => {
+    const { text, cursor } = read(query);
 
-    return offered(await suggest(text, offset, callbacks), text, offset);
+    return offered(await suggest(text, cursor, callbacks), text, cursor, cursor);
   };
 
   return {
-    callbacks,
-    /** What is offered where the cursor is marked in the query. */
+    /** What is offered where the cursor is marked, to one who asks for the suggestions there. */
     at,
     /**
-     * The query a user ends with by choosing one suggestion after another, from where the
-     * cursor is marked: each is chosen among what is offered after the one before it.
+     * What is offered while the word the cursor ends is typed, letter by letter. The editor
+     * asks once, where the popover opens: before the word where what is typed there opens it,
+     * else at the first letter. The letters typed since narrow that list down and ask for no
+     * other; where they leave nothing of it the popover closes, and the next letter opens one.
      */
-    choose: async (query: string, ...labels: string[]): Promise<string> => {
-      let current = query;
+    typing: async (query: string): Promise<Offered> => {
+      const { text, cursor } = read(query);
+      const start = cursor - wordBefore(text, cursor).length;
+      // The editor hands the package the text as it is when it asks: no later letter is in it.
+      const openAt = async (opened: number, typedTo: number) =>
+        offered(
+          await suggest(`${text.slice(0, opened)}${text.slice(cursor)}`, opened, callbacks),
+          `${text.slice(0, typedTo)}${text.slice(cursor)}`,
+          opened,
+          typedTo
+        );
+      const opensBefore = start > 0 && OPENING_CHARACTERS.includes(text[start - 1]);
+      let opened = opensBefore || start === cursor ? start : undefined;
+      let popover = await openAt(opened ?? start, opened ?? start);
 
-      for (const label of labels) {
-        current = (await at(current)).accept(label);
+      for (let typedTo = start + 1; typedTo <= cursor; typedTo++) {
+        opened ??= typedTo;
+        popover = await openAt(opened, typedTo);
+        opened = popover.shown.length ? opened : undefined;
+      }
+
+      return popover;
+    },
+    /**
+     * The query a user ends with by choosing one suggestion after another, from where the
+     * cursor is marked: each is chosen in the popover the one before it opened, so one that
+     * opens none cannot be followed by another. `TAB` moves to the next place the last one
+     * chosen left to fill in, where the suggestions are then asked for.
+     */
+    choose: async (query: string, ...steps: Array<string | typeof TAB>): Promise<string> => {
+      let current = query;
+      let left: string[] = [];
+
+      for (const [index, step] of steps.entries()) {
+        if (step === TAB) {
+          if (!left.length) {
+            throw new Error(`Nothing is left to fill in: ${current}`);
+          }
+
+          [current, ...left] = left;
+          continue;
+        }
+
+        const popover = await at(current);
+
+        if (typeof steps[index + 1] === 'string' && !popover.reopens(step)) {
+          throw new Error(`"${step}" does not open the suggestions again: ${current}`);
+        }
+
+        [current, ...left] = popover.places(step);
       }
 
       return current;
