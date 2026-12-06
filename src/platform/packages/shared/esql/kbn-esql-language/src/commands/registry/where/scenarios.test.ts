@@ -1,0 +1,93 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the "Elastic License
+ * 2.0", the "GNU Affero General Public License v3.0 only", and the "Server Side
+ * Public License v 1"; you may not use this file except in compliance with, at
+ * your election, the "Elastic License 2.0", the "GNU Affero General Public
+ * License v3.0 only", or the "Server Side Public License, v 1".
+ */
+import { fieldsOf } from '../../../__tests__/editor/cluster';
+import { createEditor } from '../../../__tests__/editor/editor';
+
+const LOGS = fieldsOf('logs');
+
+describe('WHERE in the editor', () => {
+  const editor = createEditor();
+
+  it('is written from its name to its end by choosing suggestions, the value typed', async () => {
+    const compared = (await editor.choose('FROM logs | ▮', 'WHERE', 'status', '==')).replace(
+      '▮',
+      '200 ▮'
+    );
+
+    expect(compared).toBe('FROM logs | WHERE status == 200 ▮');
+    expect(await editor.choose(compared, 'AND', 'success', '|')).toBe(
+      'FROM logs | WHERE status == 200 AND success | ▮'
+    );
+  });
+
+  it('starts with a column or a function, columns first', async () => {
+    const { labels, ofKind } = await editor.at('FROM logs | WHERE ▮');
+
+    expect(labels.slice(0, LOGS.length)).toEqual(LOGS);
+    expect(ofKind('Function')).toEqual(expect.arrayContaining(['STARTS_WITH', 'MATCH']));
+    expect(ofKind('Function')).not.toContain('AVG');
+  });
+
+  it('offers the operators the type of a column takes', async () => {
+    const afterNumber = (await editor.at('FROM logs | WHERE status ▮')).labels;
+    const afterText = (await editor.at('FROM logs | WHERE host.name ▮')).labels;
+
+    expect(afterNumber).toEqual(expect.arrayContaining(['==', '>', '+', 'IN', 'IS NULL']));
+    expect(afterNumber).not.toContain('LIKE');
+    expect(afterText).toEqual(expect.arrayContaining(['==', 'LIKE', 'RLIKE', 'IN']));
+    expect(afterText).not.toContain('+');
+  });
+
+  it('offers what a number can be compared with', async () => {
+    const { labels } = await editor.at('FROM logs | WHERE status == ▮');
+
+    expect(labels.slice(0, 3)).toEqual(['bytes', 'duration', 'status']);
+    expect(labels).not.toContain('message');
+  });
+
+  it('ends, or goes on, only once it is a condition', async () => {
+    expect((await editor.at('FROM logs | WHERE status ▮')).labels).not.toContain('|');
+    expect((await editor.at('FROM logs | WHERE status == 200 ▮')).labels).toEqual([
+      'New line ⏎',
+      '|',
+      'AND',
+      'OR',
+    ]);
+    expect((await editor.at('FROM logs | WHERE success ▮')).labels).toEqual(
+      expect.arrayContaining(['|', 'AND', 'OR', 'NOT'])
+    );
+  });
+
+  it('shows the operator that is being typed after a column', async () => {
+    const { shown, accept } = await editor.at('FROM logs | WHERE success a▮');
+
+    expect(shown).toEqual(['AND']);
+    expect(accept('AND')).toBe('FROM logs | WHERE success AND ▮');
+  });
+
+  it('reads the columns the commands before it made', async () => {
+    const { shown } = await editor.at('FROM logs | EVAL kb = bytes / 1024 | WHERE k▮');
+
+    expect(shown[0]).toBe('kb');
+  });
+
+  it('fills the arguments of a function by their type, and goes on to the next one', async () => {
+    const { labels, accept } = await editor.at('FROM logs | WHERE STARTS_WITH(▮');
+
+    expect(labels).toEqual(expect.arrayContaining(['host.name', 'message']));
+    expect(labels).not.toContain('bytes');
+    expect(accept('host.name')).toBe('FROM logs | WHERE STARTS_WITH(host.name, ▮');
+  });
+
+  it('leaves the rest of the query alone', async () => {
+    const { accept } = await editor.at('FROM logs | WHERE st▮ | LIMIT 10');
+
+    expect(accept('status')).toBe('FROM logs | WHERE status ▮ | LIMIT 10');
+  });
+});
