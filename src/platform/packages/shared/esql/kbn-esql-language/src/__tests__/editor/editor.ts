@@ -120,7 +120,9 @@ export const callbacksOf = (cluster: Cluster): ESQLCallbacks => {
       recommendedQueries: Object.entries(cluster.recommendedQueries ?? {})
         .filter(([source]) => query.includes(source))
         .flatMap(([, queries]) => queries),
-      recommendedFields: [],
+      recommendedFields: (cluster.recommendedFields ?? []).filter(({ pattern }) =>
+        query.includes(pattern)
+      ),
     }),
     ...(cluster.histogramBars !== undefined && {
       getPreferences: async () => ({ histogramBarTarget: cluster.histogramBars as number }),
@@ -202,7 +204,31 @@ export interface Offered {
   places: (label: string) => string[];
   /** Whether choosing one of them opens the suggestions again. */
   reopens: (label: string) => boolean;
+  /** One of them as the package returns it: its kind, detail, sort text, range and command. */
+  item: (label: string) => ISuggestionItem;
+  /**
+   * All of them, one to a line, as the editor would list them: for a scenario that is being
+   * written, to see what is offered. Print it with `console.log`; nothing is written to a file.
+   */
+  dump: () => string;
 }
+
+const dumpOf = (listed: ISuggestionItem[]): string =>
+  listed
+    .map(({ label, kind, text, sortText, detail, rangeToReplace, command }) =>
+      [
+        label,
+        kind,
+        `text=${JSON.stringify(text)}`,
+        rangeToReplace && `range=${rangeToReplace.start}-${rangeToReplace.end}`,
+        sortText && `sort=${sortText}`,
+        command && `command=${command.id}`,
+        detail && `detail=${JSON.stringify(detail)}`,
+      ]
+        .filter(Boolean)
+        .join(' | ')
+    )
+    .join('\n');
 
 /**
  * Whether the editor keeps a text for what is typed, as its filter does in short: the first
@@ -297,7 +323,36 @@ const offered = (
     places,
     accept: (label) => places(label)[0],
     reopens: (label) => opensSuggestions(find(label)),
+    item: find,
+    dump: () => dumpOf(listed),
   };
+};
+
+/**
+ * What can go wrong with what Kibana hands the editor: it hands none at all, or some of what
+ * it is asked for fails, as a service does that is down.
+ */
+export type Outage = 'no callbacks' | { failing: Array<keyof ESQLCallbacks> };
+
+const withOutage = (callbacks: ESQLCallbacks, outage?: Outage): ESQLCallbacks | undefined => {
+  if (outage === undefined) {
+    return callbacks;
+  }
+
+  if (outage === 'no callbacks') {
+    return undefined;
+  }
+
+  const failing = Object.fromEntries(
+    outage.failing.map((name) => [
+      name,
+      async () => {
+        throw new Error(`${name} is down`);
+      },
+    ])
+  );
+
+  return { ...callbacks, ...failing };
 };
 
 /**
@@ -307,15 +362,19 @@ const offered = (
  *
  * The package remembers the columns of a query by its text, as it does in the editor. A
  * scenario that needs other fields gives them to an index of another name.
+ *
+ * To see what is offered at a place while a scenario is being written, `console.log(await
+ * editor.dump('FROM logs | KEEP ▮'))` lists each item with its kind, text, range, sort text,
+ * command and detail. An `outage` makes Kibana hand nothing, or some of what is asked fail.
  */
-export const createEditor = (changes: Partial<Cluster> = {}) => {
+export const createEditor = (changes: Partial<Cluster> = {}, outage?: Outage) => {
   for (const [name, index] of Object.entries(changes.indices ?? {})) {
     if (name in defaultCluster.indices && index !== defaultCluster.indices[name]) {
       throw new Error(`The columns of "${name}" are remembered: give the index another name.`);
     }
   }
 
-  const callbacks = callbacksOf({ ...defaultCluster, ...changes });
+  const callbacks = withOutage(callbacksOf({ ...defaultCluster, ...changes }), outage);
   const read = (query: string) => {
     const cursor = query.indexOf(CURSOR);
 
@@ -334,6 +393,8 @@ export const createEditor = (changes: Partial<Cluster> = {}) => {
   return {
     /** What is offered where the cursor is marked, to one who asks for the suggestions there. */
     at,
+    /** What is offered where the cursor is marked, one to a line: see `Offered.dump`. */
+    dump: async (query: string): Promise<string> => (await at(query)).dump(),
     /**
      * What is offered while the word the cursor ends is typed, letter by letter. The editor
      * asks once, where the popover opens: before the word where what is typed there opens it,

@@ -94,9 +94,11 @@ describe('ENRICH in the editor', () => {
   });
 
   it('still goes on from a field that is typed in full', async () => {
-    expect((await editor.at('FROM logs | ENRICH hosts_policy WITH os▮')).labels).toEqual(
-      expect.arrayContaining(['|', ','])
-    );
+    expect((await editor.at('FROM logs | ENRICH hosts_policy WITH os▮')).labels).toEqual([
+      'New line ⏎',
+      '|',
+      ',',
+    ]);
   });
 
   it('gives the next commands the fields it added', async () => {
@@ -104,7 +106,7 @@ describe('ENRICH in the editor', () => {
       'FROM logs | ENRICH hosts_policy WITH os, where = region | KEEP ▮'
     );
 
-    expect(labels).toEqual(expect.arrayContaining(['os', 'where', ...LOGS]));
+    expect(labels).toEqual([...LOGS, 'os', 'where'].sort((a, b) => a.localeCompare(b)));
     expect(labels).not.toContain('region');
   });
 

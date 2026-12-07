@@ -9,6 +9,20 @@
 import { fieldsOf } from '../../../__tests__/editor/cluster';
 import { createEditor } from '../../../__tests__/editor/editor';
 
+// The queries Kibana recommends for any source, offered where the query is only a source.
+const RECOMMENDED = [
+  'Search all fields',
+  'Aggregate with STATS',
+  'Calculate the event rate',
+  'Create 5 minute time buckets with EVAL',
+  'Create a conditional with CASE',
+  'Create a date histogram',
+  'Detect change points',
+  'Identify patterns',
+  'Sort by time',
+  'Total count vs count last hour',
+];
+
 const SOURCES = [
   'all_logs',
   'articles',
@@ -55,7 +69,14 @@ describe('FROM in the editor', () => {
   it('keeps a longer name on offer next to what follows a shorter one', async () => {
     const { labels } = await editor.at('FROM logs▮');
 
-    expect(labels).toEqual(expect.arrayContaining(['logs-archive', '|', ',', 'METADATA']));
+    // The end, and what follows `logs`, in front of the longer name; then Kibana's queries.
+    expect(labels.filter((label) => !RECOMMENDED.includes(label))).toEqual([
+      'METADATA',
+      'New line ⏎',
+      '|',
+      ',',
+      'logs-archive',
+    ]);
   });
 
   it('writes a query to start from on the line after the source', async () => {

@@ -52,9 +52,26 @@ describe('LOOKUP JOIN in the editor', () => {
   });
 
   it('takes a shared column as a whole condition, and any other only once compared', async () => {
-    expect((await editor.at('FROM logs | LOOKUP JOIN hosts ON host.name ▮')).labels).toEqual(
-      expect.arrayContaining(['|', ',', '=='])
-    );
+    expect((await editor.at('FROM logs | LOOKUP JOIN hosts ON host.name ▮')).labels).toEqual([
+      'New line ⏎',
+      '|',
+      ',',
+      ':',
+      '!=',
+      '<',
+      '<=',
+      '==',
+      '>',
+      '>=',
+      'IN',
+      'IS NOT NULL',
+      'IS NULL',
+      'LIKE',
+      'NOT IN',
+      'NOT LIKE',
+      'NOT RLIKE',
+      'RLIKE',
+    ]);
     expect((await editor.at('FROM logs | LOOKUP JOIN hosts ON status ▮')).labels).not.toContain(
       '|'
     );

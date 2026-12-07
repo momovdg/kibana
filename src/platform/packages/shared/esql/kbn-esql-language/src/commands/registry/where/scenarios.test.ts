@@ -84,9 +84,20 @@ describe('WHERE in the editor', () => {
       'AND',
       'OR',
     ]);
-    expect((await editor.at('FROM logs | WHERE success ▮')).labels).toEqual(
-      expect.arrayContaining(['|', 'AND', 'OR', 'NOT'])
-    );
+    expect((await editor.at('FROM logs | WHERE success ▮')).labels).toEqual([
+      'New line ⏎',
+      '|',
+      ':',
+      '!=',
+      '==',
+      'AND',
+      'IN',
+      'IS NOT NULL',
+      'IS NULL',
+      'NOT',
+      'NOT IN',
+      'OR',
+    ]);
   });
 
   it('shows the operator that is being typed after a column', async () => {

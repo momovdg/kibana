@@ -7,7 +7,12 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { ESQLControlVariable, EsqlFieldType, RecommendedQuery } from '@kbn/esql-types';
+import type {
+  ESQLControlVariable,
+  EsqlFieldType,
+  RecommendedField,
+  RecommendedQuery,
+} from '@kbn/esql-types';
 import type { LicenseType } from '@kbn/licensing-types';
 import type { PricingProduct } from '@kbn/core-pricing-common/src/types';
 
@@ -46,6 +51,8 @@ export interface Cluster {
   controls?: ESQLControlVariable[];
   /** The queries Kibana recommends for a source. */
   recommendedQueries?: Record<string, RecommendedQuery[]>;
+  /** The fields Kibana recommends, each for the indices it names a pattern of. */
+  recommendedFields?: RecommendedField[];
   /** How many bars the user wants a histogram to have. */
   histogramBars?: number;
 }
