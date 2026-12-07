@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
 import { changePointCommand } from '.';
 import {
@@ -19,7 +20,7 @@ import { Location } from '../types';
 import { ESQL_NUMBER_TYPES } from '../../definitions/types';
 import { commaCompleteItem } from '../complete_items';
 
-const { autocomplete } = changePointCommand.methods;
+const autocomplete = createSpecAutocomplete(changePointCommand.spec);
 
 const BY = 'BY ';
 const ON = 'ON ';

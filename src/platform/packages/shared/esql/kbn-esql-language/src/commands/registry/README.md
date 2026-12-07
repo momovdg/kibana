@@ -13,7 +13,7 @@ This registry provides a centralized system for managing and interacting with ES
 The ESQL Command Registry offers the following key features:
 
 * **Command Registration**: Easily register new ES|QL commands with their associated methods and metadata.
-* **Method Retrieval**: Retrieve specific methods (e.g., `validate`, `autocomplete`, `columnsAfter`) for any registered command.
+* **Method Retrieval**: Retrieve specific methods (e.g., `validate`, `columnsAfter`) for any registered command.
 * **Command Discovery**: Get a list of all registered command names or retrieve full command objects by name.
 
 ---
@@ -27,7 +27,6 @@ This interface defines the essential methods that each ES|QL command should impl
 | Method | Description |
 | :----- | :---------- |
 | `validate?` | (Optional) Validates a given query string or Abstract Syntax Tree (AST) snippet specific to the command, returning an array of messages (errors/warnings). |
-| `autocomplete` | Provides suggestions for autocompletion based on the current query context and the command's syntax. |
 | `columnsAfter?` | (Optional) Determines the columns available or expected after this command, vital for chaining commands and ensuring type compatibility. |
 
 ### `ICommandMetadata`
@@ -68,13 +67,17 @@ This interface defines the public API for the ESQL Command Registry.
 
 ## Autocomplete from a spec
 
-The `autocomplete` method of a command is not written by hand. Each command describes its syntax
-in `registry/<command>/spec.ts`, and `createSpecAutocomplete(spec)` builds the method from it:
+The autocomplete of a command is not written by hand, and is not one of its methods. Each
+command describes its syntax in `registry/<command>/spec.ts` and declares it as its `spec`; the
+editor's entry point reads it with `createSpecAutocomplete(spec)`:
 
 ```typescript
 // registry/limit/index.ts
-const limitCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(limitSpec),
+export const limitCommand = {
+  name: Commands.LIMIT,
+  spec: limitSpec,
+  methods: limitCommandMethods,
+  metadata: { … },
 };
 ```
 
@@ -96,10 +99,6 @@ const registry = new CommandRegistry();
 
 // Define a simple command
 const myCommandMethods: ICommandMethods = {
-  autocomplete: async (query, command, callbacks, context) => {
-    // Implement autocompletion logic
-    return [{ text: 'my_suggestion', type: 'field' }];
-  },
   validate: (command, ast, context) => {
     // Implement validation logic
     return [];
@@ -118,6 +117,8 @@ const myCommandMetadata: ICommandMetadata = {
 
 const myCommand: ICommand = {
   name: 'MY_COMMAND',
+  // The syntax after the name, read for autocomplete (see the spec README)
+  spec: [slot('constant'), optional(keyword('BY'), slot('column'))],
   methods: myCommandMethods,
   metadata: myCommandMetadata,
 };
@@ -128,7 +129,7 @@ registry.registerCommand(myCommand);
 // Get command methods
 const methods = registry.getCommandMethods('MY_COMMAND');
 if (methods) {
-  console.log('Autocomplete method:', methods.autocomplete);
+  console.log('Validate method:', methods.validate);
 }
 
 // Get all command names

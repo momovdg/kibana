@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
 import { enrichCommand } from '.';
 import {
@@ -20,7 +21,7 @@ import { ESQL_STRING_TYPES } from '../../definitions/types';
 import { camelCase } from 'lodash';
 
 // Helper function to check for special characters
-const { autocomplete } = enrichCommand.methods;
+const autocomplete = createSpecAutocomplete(enrichCommand.spec);
 
 function needsEscaping(name: string): boolean {
   const specialCharsRegex = /[^\w\s@]/; // Matches any non-word character (not a-z, A-Z, 0-9, _) and non-whitespace character and non-@ character

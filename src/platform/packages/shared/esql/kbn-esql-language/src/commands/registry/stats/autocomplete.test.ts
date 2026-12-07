@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import type { EsqlFieldType } from '@kbn/esql-types';
 import {
   mockContext,
@@ -43,7 +44,7 @@ import {
 } from '../complete_items';
 import { attachReplacementRanges } from '../../../language/autocomplete/utils/prefix_range';
 
-const { autocomplete } = statsCommand.methods;
+const autocomplete = createSpecAutocomplete(statsCommand.spec);
 
 const roundParameterTypes = ['double', 'integer', 'long', 'unsigned_long'] as const;
 const allAggFunctions = getFunctionSignaturesByReturnType(Location.STATS, 'any', {

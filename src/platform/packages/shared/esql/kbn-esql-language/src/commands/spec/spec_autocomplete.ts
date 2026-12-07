@@ -7,8 +7,8 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import type { ICommandMethods } from '../registry/registry';
-import type { ICommandContext } from '../registry/types';
+import type { ESQLAstAllCommands } from '@elastic/esql/types';
+import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../registry/types';
 import { readCursor, type Cursor } from './cursor';
 import { matchSpec } from './match';
 import { offerAtCursor } from './offer';
@@ -17,6 +17,15 @@ import { isPastEnd } from './rest';
 import { loadEntities } from './slots/entity_load';
 import { fitsSlot } from './slots/roles';
 import type { CommandSpec } from './types';
+
+/** What a command offers at the cursor, given the query, what is known of it and what can be asked. */
+export type SpecAutocomplete = (
+  query: string,
+  command: ESQLAstAllCommands,
+  callbacks?: ICommandCallbacks,
+  context?: ICommandContext,
+  cursorPosition?: number
+) => Promise<ISuggestionItem[]>;
 
 /**
  * The autocomplete of a command, from the spec of its syntax. This is the command's level:
@@ -31,9 +40,7 @@ import type { CommandSpec } from './types';
  * The name of the command is written by then: a name of several words is finished by the
  * entry point, before the command is asked.
  */
-export function createSpecAutocomplete(
-  spec: CommandSpec
-): ICommandMethods<ICommandContext>['autocomplete'] {
+export function createSpecAutocomplete(spec: CommandSpec): SpecAutocomplete {
   return async (query, command, callbacks, known, cursorPosition = query.length) => {
     const cursor = readCursor(query.substring(0, cursorPosition), command);
     const { tokens, word, hasUnreadText } = cursor;

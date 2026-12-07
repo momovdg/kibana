@@ -10,14 +10,12 @@
 import { i18n } from '@kbn/i18n';
 import type { ICommand, ICommandMethods } from '../registry';
 import type { ICommandContext } from '../types';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { denseVectorSpec } from './spec';
 import { validate } from './validate';
 import { columnsAfter } from './columns_after';
 import { summary } from './summary';
 
 const denseVectorCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(denseVectorSpec),
   validate,
   columnsAfter,
   summary,
@@ -27,6 +25,7 @@ export const denseVectorCommand: ICommand = {
   // Elasticsearch ships no command definition for snapshot-only commands, so `dense_vector` is
   // absent from the generated `Commands` enum. Switch to `Commands.DENSE_VECTOR` once it lands.
   name: 'dense_vector',
+  spec: denseVectorSpec,
   methods: denseVectorCommandMethods,
   metadata: {
     docPreserving: true,

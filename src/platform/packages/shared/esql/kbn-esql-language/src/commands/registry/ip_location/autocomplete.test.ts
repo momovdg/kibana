@@ -7,12 +7,13 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
 import { suggest } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 import { ipLocationCommand } from '.';
 
-const { autocomplete } = ipLocationCommand.methods;
+const autocomplete = createSpecAutocomplete(ipLocationCommand.spec);
 
 interface ExpectedIpLocationSuggestions {
   contains?: string[];

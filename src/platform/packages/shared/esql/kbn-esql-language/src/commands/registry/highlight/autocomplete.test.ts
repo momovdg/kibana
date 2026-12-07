@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import {
   mockContext,
   lookupIndexFields,
@@ -13,7 +14,7 @@ import {
 } from '../../../__tests__/commands/context_fixtures';
 import { highlightCommand } from '.';
 
-const { autocomplete } = highlightCommand.methods;
+const autocomplete = createSpecAutocomplete(highlightCommand.spec);
 
 const getQueryTextSnippet = () => '"${0:The text to highlight}"';
 import { withCompleteItem, newLineCompleteItem } from '../complete_items';

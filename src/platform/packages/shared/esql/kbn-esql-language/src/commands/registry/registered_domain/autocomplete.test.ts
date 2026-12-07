@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
 import { registeredDomainCommand } from '.';
 import {
@@ -16,7 +17,7 @@ import {
 import type { ICommandCallbacks } from '../types';
 import { ESQL_STRING_TYPES } from '../../definitions/types';
 
-const { autocomplete } = registeredDomainCommand.methods;
+const autocomplete = createSpecAutocomplete(registeredDomainCommand.spec);
 
 const registeredDomainExpectSuggestions = (
   query: string,

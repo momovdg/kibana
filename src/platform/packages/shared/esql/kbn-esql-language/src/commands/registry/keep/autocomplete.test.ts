@@ -6,12 +6,13 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
 import { keepCommand } from '.';
 import { expectSuggestions } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 
-const { autocomplete } = keepCommand.methods;
+const autocomplete = createSpecAutocomplete(keepCommand.spec);
 
 const keepExpectSuggestions = (
   query: string,

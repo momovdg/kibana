@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { grokSpec } from './spec';
 import { columnsAfter } from './columns_after';
 import { validate } from './validate';
@@ -18,13 +17,13 @@ import { Commands } from '../../definitions/keywords';
 
 const grokCommandMethods: ICommandMethods<ICommandContext> = {
   validate,
-  autocomplete: createSpecAutocomplete(grokSpec),
   columnsAfter,
   summary,
 };
 
 export const grokCommand = {
   name: Commands.GROK,
+  spec: grokSpec,
   methods: grokCommandMethods,
   metadata: {
     docPreserving: true,

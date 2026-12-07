@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { getMockCallbacks, mockContext } from '../../../__tests__/commands/context_fixtures';
 import { timeseriesCommand } from '.';
 import { expectSuggestions } from '../../../__tests__/commands/autocomplete';
@@ -14,7 +15,7 @@ import { findAutocompleteAstPosition } from '../../../language/shared/parse_for_
 import { METADATA_FIELDS } from '../options/metadata';
 import { getRecommendedQueriesTemplatesFromExtensions } from '../options/recommended_queries';
 
-const { autocomplete } = timeseriesCommand.methods;
+const autocomplete = createSpecAutocomplete(timeseriesCommand.spec);
 
 const metadataFields = [...METADATA_FIELDS].sort();
 

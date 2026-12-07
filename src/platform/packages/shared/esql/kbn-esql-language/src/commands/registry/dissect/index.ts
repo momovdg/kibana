@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { dissectSpec } from './spec';
 import { columnsAfter } from './columns_after';
 import { validate } from './validate';
@@ -18,13 +17,13 @@ import { Commands } from '../../definitions/keywords';
 
 const dissectCommandMethods: ICommandMethods<ICommandContext> = {
   validate,
-  autocomplete: createSpecAutocomplete(dissectSpec),
   columnsAfter,
   summary,
 };
 
 export const dissectCommand = {
   name: Commands.DISSECT,
+  spec: dissectSpec,
   methods: dissectCommandMethods,
   metadata: {
     docPreserving: true,

@@ -9,7 +9,6 @@
 
 import { i18n } from '@kbn/i18n';
 import type { ICommand, ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { highlightSpec } from './spec';
 import { validate } from './validate';
 import { columnsAfter } from './columns_after';
@@ -18,7 +17,6 @@ import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
 
 const highlightCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(highlightSpec),
   validate,
   columnsAfter,
   summary,
@@ -26,6 +24,7 @@ const highlightCommandMethods: ICommandMethods<ICommandContext> = {
 
 export const highlightCommand: ICommand = {
   name: Commands.HIGHLIGHT,
+  spec: highlightSpec,
   methods: highlightCommandMethods,
   metadata: {
     docPreserving: true,

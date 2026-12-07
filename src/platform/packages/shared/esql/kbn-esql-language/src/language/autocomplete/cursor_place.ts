@@ -46,6 +46,26 @@ export type CursorPlace =
     };
 
 /**
+ * The place of a cursor that is in the name of a command of several words, in the query or in
+ * brackets that hold commands. While the first word is typed, a command starts, as with any
+ * other name; after it, the name is finished before anything else. None once it is written.
+ */
+export const placeInName = (
+  text: string,
+  command: ESQLAstAllCommands,
+  offset: number,
+  commandStart: () => CursorPlace
+): CursorPlace | undefined => {
+  const name = nameBeingWritten(text, command, offset);
+
+  if (!name) {
+    return undefined;
+  }
+
+  return name.wholeWords === 0 ? commandStart() : { kind: 'commandName', command };
+};
+
+/**
  * The place of the cursor in a query. It reads the query only: what Kibana provides changes what is
  * offered at a place, not which place it is.
  */
@@ -84,15 +104,10 @@ export const locateCursor = ({
   }
 
   const { command, option, isCursorInSubquery } = astContext;
-  const name = nameBeingWritten(innerText, command, innerText.length);
 
-  // While the first word of a name of several words is typed, a command starts, as with any
-  // other name; after it, the name is finished before anything else.
-  if (name) {
-    return name.wholeWords === 0
-      ? commandStartAfter(commands.filter((written) => written.location.min < command.location.min))
-      : { kind: 'commandName', command };
-  }
-
-  return { kind: 'inCommand', command, option, isCursorInSubquery };
+  return (
+    placeInName(innerText, command, innerText.length, () =>
+      commandStartAfter(commands.filter((written) => written.location.min < command.location.min))
+    ) ?? { kind: 'inCommand', command, option, isCursorInSubquery }
+  );
 };

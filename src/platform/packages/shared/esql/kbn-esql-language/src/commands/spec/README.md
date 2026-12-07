@@ -23,8 +23,10 @@ export const limitSpec: CommandSpec = [
 ];
 
 // commands/registry/limit/index.ts
-const limitCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(limitSpec),
+export const limitCommand = {
+  name: Commands.LIMIT,
+  spec: limitSpec,
+  …
 };
 ```
 
@@ -92,7 +94,8 @@ second level and is described here. A name of several words (`LOOKUP JOIN`, `INL
 is finished at the first level, before the command is asked; so is what is written in the
 brackets of a branch, which the command hands back (`suggestInBrackets`).
 
-`createSpecAutocomplete(spec)` in `spec_autocomplete.ts` runs these steps for every request:
+The entry point reads the `spec` the command declares: `createSpecAutocomplete(spec)` in
+`spec_autocomplete.ts` runs these steps for every request:
 
 1. **The cursor** (`cursor.ts`, `tokens.ts`). The text from the command name to the cursor is
    lexed with the ES|QL lexer. The result is the tokens written, the word being typed (if
@@ -146,8 +149,7 @@ engine decides only where the expression starts and ends and how its items are s
 ### A command
 
 1. Write `registry/<command>/spec.ts`. Put the declaration in a doc comment above the spec.
-2. In the command's `index.ts`, set `autocomplete: createSpecAutocomplete(spec)` in its
-   methods.
+2. In the command's `index.ts`, declare it: `spec: <command>Spec`.
 3. Add `registry/<command>/scenarios.test.ts` (see Tests).
 4. Run `registry/specs.test.ts` and `registry/specs_parse.test.ts`: they pick the spec up by
    its folder.

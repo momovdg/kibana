@@ -10,7 +10,6 @@ import type { LicenseType } from '@kbn/licensing-types';
 import type { ESQLFieldWithMetadata } from '@kbn/esql-types';
 import type { ESQLCommand, ESQLAstAllCommands } from '@elastic/esql/types';
 import type {
-  ISuggestionItem,
   ICommandCallbacks,
   ICommandContext,
   ESQLColumnData,
@@ -19,6 +18,7 @@ import type {
   UnmappedFieldsStrategy,
 } from './types';
 import type { ESQLMessage } from '../definitions/types';
+import type { CommandSpec } from '../spec/types';
 import type { NamedSubquery } from '../definitions/utils/named_subqueries';
 
 /**
@@ -44,24 +44,6 @@ export interface ICommandMethods<TContext = ICommandContext> {
     callbacks?: ICommandCallbacks,
     query?: string
   ) => ESQLMessage[];
-
-  /**
-   * Provides suggestions for autocompletion based on the current query context
-   * and the command's syntax.
-   * @param query The ESQL query string.
-   * @param command The parsed Abstract Syntax Tree.
-   * @param cursorPosition The current cursor position in the query string.
-   * @param context Additional context for suggestions (e.g., available functions, field types).
-   * @param callbacks Optional callbacks for handling specific events during autocompletion.
-   * @returns An array of suggested completion items.
-   */
-  autocomplete: (
-    query: string,
-    command: ESQLAstAllCommands,
-    callbacks?: ICommandCallbacks,
-    context?: TContext,
-    cursorPosition?: number
-  ) => Promise<ISuggestionItem[]>;
 
   /**
    * Determines the columns available or expected after this command in a query pipeline.
@@ -119,6 +101,8 @@ export interface ICommandMetadata {
  */
 export interface ICommand {
   name: string;
+  /** The syntax of the command after its name: its autocomplete is read from it. */
+  spec: CommandSpec;
   methods: ICommandMethods;
   metadata: ICommandMetadata;
 }
@@ -211,6 +195,7 @@ export class CommandRegistry implements ICommandRegistry {
   private commands: Map<
     string,
     {
+      spec: CommandSpec;
       methods: ICommandMethods;
       metadata: ICommandMetadata; // Optional metadata for the command
     }
@@ -225,6 +210,7 @@ export class CommandRegistry implements ICommandRegistry {
     this.commands = new Map<
       string,
       {
+        spec: CommandSpec;
         methods: ICommandMethods;
         metadata: ICommandMetadata; // Optional metadata for the command
       }
@@ -238,6 +224,7 @@ export class CommandRegistry implements ICommandRegistry {
   public registerCommand(command: ICommand): void {
     if (!this.commands.has(command.name)) {
       this.commands.set(command.name, {
+        spec: command.spec,
         methods: command.methods,
         metadata: command.metadata,
       });
@@ -316,11 +303,15 @@ export class CommandRegistry implements ICommandRegistry {
     isStartingSubquery?: boolean;
     queryContainsSubqueries?: boolean;
   }): ICommand[] {
-    const allCommands = Array.from(this.commands.entries(), ([name, { methods, metadata }]) => ({
-      name,
-      methods,
-      metadata,
-    }));
+    const allCommands = Array.from(
+      this.commands.entries(),
+      ([name, { spec, methods, metadata }]) => ({
+        name,
+        spec,
+        methods,
+        metadata,
+      })
+    );
 
     const isStartingSubquery = options?.isStartingSubquery ?? false;
     const queryContainsSubqueries = options?.queryContainsSubqueries ?? false;
@@ -344,6 +335,7 @@ export class CommandRegistry implements ICommandRegistry {
     return command
       ? {
           name: commandName,
+          spec: command.spec,
           methods: command.methods,
           metadata: command.metadata,
         }

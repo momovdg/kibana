@@ -9,7 +9,6 @@
 import { mergeCommandWithGeneratedCommandData } from './elastisearch_command_data_loader';
 import type { ICommand, ICommandMethods, ICommandMetadata } from './registry';
 import { CommandRegistry } from './registry';
-import type { ItemKind } from './types';
 
 describe('CommandRegistry', () => {
   let registry: CommandRegistry;
@@ -25,7 +24,7 @@ describe('CommandRegistry', () => {
     metadata?: Partial<ICommandMetadata>
   ): ICommand => {
     const defaultMethods: ICommandMethods = {
-      autocomplete: jest.fn(async () => []),
+      validate: jest.fn(() => []),
     };
     const defaultMetadata: ICommandMetadata = {
       description: `Description for ${name}`,
@@ -35,6 +34,7 @@ describe('CommandRegistry', () => {
 
     return {
       name,
+      spec: [],
       methods: { ...defaultMethods, ...methods } as ICommandMethods,
       metadata: { ...defaultMetadata, ...metadata } as ICommandMetadata,
     };
@@ -50,32 +50,18 @@ describe('CommandRegistry', () => {
 
     test('should not re-register an existing command', () => {
       const command1 = createMockCommand('duplicateCommand', {
-        autocomplete: jest.fn(async () => [
-          {
-            text: 'suggestion1',
-            label: 'suggestion1',
-            kind: 'keyword' as ItemKind,
-            detail: 'detail',
-          },
-        ]),
+        validate: jest.fn(() => []),
       });
       const command2 = createMockCommand('duplicateCommand', {
-        autocomplete: jest.fn(async () => [
-          {
-            text: 'suggestion2',
-            label: 'suggestion2',
-            kind: 'keyword' as ItemKind,
-            detail: 'detail',
-          },
-        ]),
+        validate: jest.fn(() => []),
       });
 
       registry.registerCommand(command1);
       registry.registerCommand(command2); // Try to register again
 
       const retrievedCommand = registry.getCommandByName('duplicateCommand');
-      expect(retrievedCommand?.methods.autocomplete).toBe(command1.methods.autocomplete); // Should still be command1's methods
-      expect(retrievedCommand?.methods.autocomplete).not.toBe(command2.methods.autocomplete);
+      expect(retrievedCommand?.methods.validate).toBe(command1.methods.validate); // Should still be command1's methods
+      expect(retrievedCommand?.methods.validate).not.toBe(command2.methods.validate);
     });
 
     test('should register command with all optional methods and metadata', () => {
@@ -145,7 +131,7 @@ describe('CommandRegistry', () => {
       const command = createMockCommand(
         'fullObjectCommand',
         {
-          autocomplete: jest.fn(async () => []),
+          validate: jest.fn(() => []),
         },
         {
           description: 'Test description',
@@ -181,14 +167,7 @@ describe('CommandRegistry', () => {
     test('should not return duplicate commands even if attempted to register duplicates', () => {
       const command1 = createMockCommand('duplicateTest');
       const command2 = createMockCommand('duplicateTest', {
-        autocomplete: jest.fn(async () => [
-          {
-            text: 'another',
-            label: 'another',
-            kind: 'keyword' as ItemKind,
-            detail: 'detail',
-          },
-        ]),
+        validate: jest.fn(() => []),
       });
       registry.registerCommand(command1);
       registry.registerCommand(command2); // Attempt to duplicate

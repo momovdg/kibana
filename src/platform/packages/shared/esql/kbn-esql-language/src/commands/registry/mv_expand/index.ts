@@ -8,18 +8,17 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mvExpandSpec } from './spec';
 import type { ICommandContext } from '../types';
 import { validate } from './validate';
 
 const mvExpandCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(mvExpandSpec),
   validate,
 };
 
 export const mvExpandCommand = {
   name: 'mv_expand',
+  spec: mvExpandSpec,
   methods: mvExpandCommandMethods,
   metadata: {
     docPreserving: true,

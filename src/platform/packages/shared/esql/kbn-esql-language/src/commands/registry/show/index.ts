@@ -8,20 +8,19 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { showSpec } from './spec';
 import type { ICommandContext } from '../types';
 import { columnsAfter } from './columns_after';
 import { summary } from './summary';
 
 const showCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(showSpec),
   columnsAfter,
   summary,
 };
 
 export const showCommand = {
   name: 'show',
+  spec: showSpec,
   methods: showCommandMethods,
   metadata: {
     type: 'source' as const,

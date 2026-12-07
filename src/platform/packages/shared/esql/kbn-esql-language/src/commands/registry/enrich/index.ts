@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { enrichSpec } from './spec';
 import { validate } from './validate';
 import { columnsAfter } from './columns_after';
@@ -18,13 +17,13 @@ import { Commands } from '../../definitions/keywords';
 
 const enrichCommandMethods: ICommandMethods<ICommandContext> = {
   validate,
-  autocomplete: createSpecAutocomplete(enrichSpec),
   columnsAfter,
   summary,
 };
 
 export const enrichCommand = {
   name: Commands.ENRICH,
+  spec: enrichSpec,
   methods: enrichCommandMethods,
   metadata: {
     docPreserving: true,

@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { promqlSpec } from './spec';
 import { columnsAfter } from './columns_after';
 import { validate } from './validate';
@@ -16,7 +15,6 @@ import { summary } from './summary';
 import type { ICommandContext } from '../types';
 
 const promqlCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(promqlSpec),
   columnsAfter,
   validate,
   summary,
@@ -24,6 +22,7 @@ const promqlCommandMethods: ICommandMethods<ICommandContext> = {
 
 export const promqlCommand = {
   name: 'promql',
+  spec: promqlSpec,
   methods: promqlCommandMethods,
   metadata: {
     type: 'source' as const,

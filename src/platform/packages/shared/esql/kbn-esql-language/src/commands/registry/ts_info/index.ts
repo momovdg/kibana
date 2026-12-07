@@ -12,18 +12,17 @@ import type { ICommand, ICommandMethods } from '../registry';
 import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
 import { columnsAfter } from './columns_after';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { tsInfoSpec } from './spec';
 import { summary } from './summary';
 
 const tsInfoCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(tsInfoSpec),
   columnsAfter,
   summary,
 };
 
 export const tsInfoCommand: ICommand = {
   name: Commands.TS_INFO,
+  spec: tsInfoSpec,
   methods: tsInfoCommandMethods,
   metadata: {
     description: i18n.translate('esqlLanguage.esql.definitions.tsInfoDoc', {

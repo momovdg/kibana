@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import {
   mockContext,
   lookupIndexFields,
@@ -28,7 +29,7 @@ import {
 // Operator Suggestions - Derived from Real Definitions
 // ============================================================================
 
-const { autocomplete } = rerankCommand.methods;
+const autocomplete = createSpecAutocomplete(rerankCommand.spec);
 
 const OPERATOR_SUGGESTIONS = {
   LOGICAL: logicalOperators.map(({ name }) => name.toUpperCase()),

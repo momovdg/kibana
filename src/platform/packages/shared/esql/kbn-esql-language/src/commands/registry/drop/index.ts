@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { dropSpec } from './spec';
 import { columnsAfter } from './columns_after';
 import { validate } from './validate';
@@ -17,12 +16,12 @@ import { Commands } from '../../definitions/keywords';
 
 const dropCommandMethods: ICommandMethods<ICommandContext> = {
   validate,
-  autocomplete: createSpecAutocomplete(dropSpec),
   columnsAfter,
 };
 
 export const dropCommand = {
   name: Commands.DROP,
+  spec: dropSpec,
   methods: dropCommandMethods,
   metadata: {
     docPreserving: true,

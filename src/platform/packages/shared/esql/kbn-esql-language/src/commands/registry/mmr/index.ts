@@ -11,17 +11,16 @@ import { i18n } from '@kbn/i18n';
 import type { ICommand, ICommandMethods } from '../registry';
 import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mmrSpec } from './spec';
 import { validate } from './validate';
 
 const mmrCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(mmrSpec),
   validate,
 };
 
 export const mmrCommand: ICommand = {
   name: Commands.MMR,
+  spec: mmrSpec,
   methods: mmrCommandMethods,
   metadata: {
     docPreserving: true,

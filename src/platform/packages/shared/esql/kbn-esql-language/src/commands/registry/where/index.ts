@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { whereSpec } from './spec';
 import type { ICommandContext } from '../types';
 import { validate } from './validate';
@@ -16,13 +15,13 @@ import { columnsAfter } from './columns_after';
 import { Commands } from '../../definitions/keywords';
 
 const whereCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(whereSpec),
   validate,
   columnsAfter,
 };
 
 export const whereCommand = {
   name: Commands.WHERE,
+  spec: whereSpec,
   methods: whereCommandMethods,
   metadata: {
     docPreserving: true,

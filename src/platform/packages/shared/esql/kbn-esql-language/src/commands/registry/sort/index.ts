@@ -8,19 +8,18 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { sortSpec } from './spec';
 import { validate } from './validate';
 import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
 
 const sortCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(sortSpec),
   validate,
 };
 
 export const sortCommand = {
   name: Commands.SORT,
+  spec: sortSpec,
   methods: sortCommandMethods,
   metadata: {
     docPreserving: true,

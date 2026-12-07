@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { getMockCallbacks, mockContext } from '../../../__tests__/commands/context_fixtures';
 import { setCommand } from '.';
 import type { ICommandCallbacks } from '../types';
@@ -14,7 +15,7 @@ import { settings } from '../../definitions/generated/settings';
 import { parseMapParams } from '../../definitions/utils/maps';
 import { Settings } from '../../definitions/keywords';
 
-const { autocomplete } = setCommand.methods;
+const autocomplete = createSpecAutocomplete(setCommand.spec);
 
 jest.mock('../../definitions/generated/settings', () => {
   const originalModule = jest.requireActual('../../definitions/generated/settings');

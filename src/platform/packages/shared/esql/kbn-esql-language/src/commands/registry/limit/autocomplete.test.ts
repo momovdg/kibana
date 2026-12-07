@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
 import { limitCommand } from '.';
 import {
@@ -20,7 +21,7 @@ import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
 import { comparisonFunctions, arithmeticOperators } from '../../definitions/all_operators';
 
-const { autocomplete } = limitCommand.methods;
+const autocomplete = createSpecAutocomplete(limitCommand.spec);
 
 const commaWithSpaceText = `${commaCompleteItem.text} `;
 

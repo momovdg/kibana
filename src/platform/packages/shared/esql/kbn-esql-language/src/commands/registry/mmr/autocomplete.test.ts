@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
 import {
   expectSuggestions,
@@ -17,7 +18,7 @@ import type { ESQLColumnData, ICommandCallbacks } from '../types';
 import { Location } from '../types';
 import { mmrCommand } from '.';
 
-const { autocomplete } = mmrCommand.methods;
+const autocomplete = createSpecAutocomplete(mmrCommand.spec);
 
 const buildContextWithDenseVector = () => {
   const columns = new Map<string, ESQLColumnData>(mockContext.columns);

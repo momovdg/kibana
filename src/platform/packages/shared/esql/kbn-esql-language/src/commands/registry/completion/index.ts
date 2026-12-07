@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { completionSpec } from './spec';
 import { columnsAfter } from './columns_after';
 import { validate } from './validate';
@@ -17,13 +16,13 @@ import type { ICommandContext } from '../types';
 
 const completionCommandMethods: ICommandMethods<ICommandContext> = {
   validate,
-  autocomplete: createSpecAutocomplete(completionSpec),
   columnsAfter,
   summary,
 };
 
 export const completionCommand = {
   name: 'completion',
+  spec: completionSpec,
   methods: completionCommandMethods,
   metadata: {
     docPreserving: true,

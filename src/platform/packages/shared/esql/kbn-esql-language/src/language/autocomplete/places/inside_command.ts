@@ -17,7 +17,8 @@ import type {
   ICommandCallbacks,
   ISuggestionItem,
 } from '../../../commands/registry/types';
-import { bracketsSuggester } from './inside_brackets';
+import { createSpecAutocomplete } from '../../../commands/spec/spec_autocomplete';
+import { locateCursorInBrackets } from './inside_brackets';
 import type { KibanaResources } from '../kibana_resources';
 import { getFunctionsContext } from '../get_functions_context';
 import type { CursorPlace } from '../cursor_place';
@@ -40,6 +41,13 @@ export interface SuggestedAtPlace {
   place: CursorPlace;
 }
 
+/** How the query offers what a place takes: asked back for a place found in brackets. */
+export type SuggestAtPlace = (
+  place: CursorPlace,
+  query: QueryAtCursor,
+  resources: KibanaResources
+) => Promise<SuggestedAtPlace>;
+
 /**
  * Inside a command: what the command offers at the cursor. The command is handed what it
  * reads of the query around it, and what it can ask Kibana for. Where the cursor is in
@@ -48,9 +56,13 @@ export interface SuggestedAtPlace {
  */
 export const suggestInsideCommand = async (
   place: Extract<CursorPlace, { kind: 'inCommand' }>,
-  { fullText, offset, root, astContext, completedHeader }: QueryAtCursor,
-  { callbacks, getActiveProduct, getLicenseCheck, getColumnsByType, getColumnMap }: KibanaResources
+  query: QueryAtCursor,
+  resources: KibanaResources,
+  suggestAtPlace: SuggestAtPlace
 ): Promise<SuggestedAtPlace> => {
+  const { fullText, offset, root, astContext, completedHeader } = query;
+  const { callbacks, getActiveProduct, getLicenseCheck, getColumnsByType, getColumnMap } =
+    resources;
   const { command, isCursorInSubquery } = place;
   const definition = esqlCommandRegistry.getCommandByName(command.name);
 
@@ -101,20 +113,27 @@ export const suggestInsideCommand = async (
           )
         )
       ),
-    getColumnsForQuery: getColumnsFor && (async (query: string) => getColumnsFor({ query })),
+    getColumnsForQuery: getColumnsFor && (async (text: string) => getColumnsFor({ query: text })),
     hasMinimumLicenseRequired,
     getKqlSuggestions: callbacks?.getKqlSuggestions,
     canCreateLookupIndex: callbacks?.canCreateLookupIndex,
     canSuggestResourceBrowser: callbacks?.canSuggestResourceBrowser,
     isServerless: callbacks?.isServerless,
-    suggestInBrackets: bracketsSuggester(
-      () => ({ fullText, offset, command, callbacks: forCommand, context }),
-      (found) => {
-        placeInBrackets = found;
-      }
-    ),
+    // The place found in the brackets is one of the query's: it is offered as any other, and
+    // the suggestions are finalized for it.
+    suggestInBrackets: async (brackets) => {
+      const inBrackets = await suggestAtPlace(
+        locateCursorInBrackets(brackets, { fullText, offset, command, context }),
+        query,
+        resources
+      );
+
+      placeInBrackets = inBrackets.place;
+
+      return inBrackets.suggestions;
+    },
   };
-  const suggestions = await definition.methods.autocomplete(
+  const suggestions = await createSpecAutocomplete(definition.spec)(
     fullText,
     command,
     forCommand,

@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { registeredDomainSpec } from './spec';
 import { columnsAfter } from './columns_after';
 import { summary } from './summary';
@@ -16,13 +15,13 @@ import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
 
 const registeredDomainCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(registeredDomainSpec),
   columnsAfter,
   summary,
 };
 
 export const registeredDomainCommand = {
   name: Commands.REGISTERED_DOMAIN,
+  spec: registeredDomainSpec,
   methods: registeredDomainCommandMethods,
   metadata: {
     docPreserving: true,

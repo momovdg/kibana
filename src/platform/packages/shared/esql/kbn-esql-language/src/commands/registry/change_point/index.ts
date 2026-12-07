@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommand, ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { changePointSpec } from './spec';
 import { columnsAfter } from './columns_after';
 import { validate } from './validate';
@@ -18,13 +17,13 @@ import { Commands } from '../../definitions/keywords';
 
 const changePointCommandMethods: ICommandMethods<ICommandContext> = {
   validate,
-  autocomplete: createSpecAutocomplete(changePointSpec),
   columnsAfter,
   summary,
 };
 
 export const changePointCommand: ICommand = {
   name: Commands.CHANGE_POINT,
+  spec: changePointSpec,
   methods: changePointCommandMethods,
   metadata: {
     docPreserving: true,

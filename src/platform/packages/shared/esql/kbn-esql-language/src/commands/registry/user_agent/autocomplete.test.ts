@@ -7,6 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
 import {
   expectSuggestions,
@@ -18,7 +19,7 @@ import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
 import { userAgentCommand } from '.';
 
-const { autocomplete } = userAgentCommand.methods;
+const autocomplete = createSpecAutocomplete(userAgentCommand.spec);
 
 const expectUserAgentSuggestions = (
   query: string,

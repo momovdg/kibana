@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { uriPartsSpec } from './spec';
 import { columnsAfter } from './columns_after';
 import { summary } from './summary';
@@ -16,13 +15,13 @@ import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
 
 const uriPartsCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(uriPartsSpec),
   columnsAfter,
   summary,
 };
 
 export const uriPartsCommand = {
   name: Commands.URI_PARTS,
+  spec: uriPartsSpec,
   methods: uriPartsCommandMethods,
   metadata: {
     docPreserving: true,

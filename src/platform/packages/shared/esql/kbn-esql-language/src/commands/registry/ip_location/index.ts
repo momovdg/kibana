@@ -11,14 +11,12 @@ import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
 import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { ipLocationSpec } from './spec';
 import { columnsAfter } from './columns_after';
 import { summary } from './summary';
 import { validate } from './validate';
 
 const ipLocationCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(ipLocationSpec),
   validate,
   columnsAfter,
   summary,
@@ -26,6 +24,7 @@ const ipLocationCommandMethods: ICommandMethods<ICommandContext> = {
 
 export const ipLocationCommand = {
   name: Commands.IP_LOCATION,
+  spec: ipLocationSpec,
   methods: ipLocationCommandMethods,
   metadata: {
     docPreserving: true,

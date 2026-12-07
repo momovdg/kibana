@@ -6,12 +6,13 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { ESQLVariableType } from '@kbn/esql-types';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
 import { fillNullCommand } from '.';
 
-const { autocomplete } = fillNullCommand.methods;
+const autocomplete = createSpecAutocomplete(fillNullCommand.spec);
 
 const complete = (query: string, expected: string[]) =>
   expectSuggestions(query, expected, mockContext, 'fillnull', undefined, autocomplete);

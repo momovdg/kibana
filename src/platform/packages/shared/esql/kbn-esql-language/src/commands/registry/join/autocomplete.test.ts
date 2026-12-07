@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { suggest as suggestInEditor } from '../../../language/autocomplete/autocomplete';
 import {
   mockContext,
@@ -24,7 +25,7 @@ import {
 } from '../../definitions/all_operators';
 import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
 
-const { autocomplete } = joinCommand.methods;
+const autocomplete = createSpecAutocomplete(joinCommand.spec);
 
 type ExpectedSuggestions = string[] | { contains?: string[]; notContains?: string[] };
 

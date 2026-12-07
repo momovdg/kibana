@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
 import { Location } from '../types';
 import { whereCommand } from '.';
@@ -34,7 +35,7 @@ import { ESQL_COMMON_NUMERIC_TYPES } from '../../definitions/types';
 import { getDateLiterals } from '../../definitions/utils';
 import { findAutocompleteAstPosition } from '../../../language/shared/parse_for_autocomplete_query';
 
-const { autocomplete } = whereCommand.methods;
+const autocomplete = createSpecAutocomplete(whereCommand.spec);
 
 const allEvalFns = getFunctionSignaturesByReturnType(Location.WHERE, 'any', {
   scalar: true,

@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import { columnsAfter } from './columns_after';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { inlineStatsSpec } from './spec';
 import { validate } from './validate';
 import { summary } from './summary';
@@ -16,7 +15,6 @@ import type { ICommandContext } from '../types';
 import type { ICommandMethods } from '../registry';
 
 const inlineStatsCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(inlineStatsSpec),
   validate,
   columnsAfter,
   summary,
@@ -24,6 +22,7 @@ const inlineStatsCommandMethods: ICommandMethods<ICommandContext> = {
 
 export const inlineStatsCommand = {
   name: 'inline stats',
+  spec: inlineStatsSpec,
   methods: inlineStatsCommandMethods,
   metadata: {
     docPreserving: true,

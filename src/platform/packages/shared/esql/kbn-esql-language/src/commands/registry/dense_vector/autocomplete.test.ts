@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import {
   mockContext,
   lookupIndexFields,
@@ -16,7 +17,7 @@ import { withCompleteItem, newLineCompleteItem } from '../complete_items';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 
-const { autocomplete } = denseVectorCommand.methods;
+const autocomplete = createSpecAutocomplete(denseVectorCommand.spec);
 
 type ExpectedSuggestions = string[] | { contains?: string[]; notContains?: string[] };
 

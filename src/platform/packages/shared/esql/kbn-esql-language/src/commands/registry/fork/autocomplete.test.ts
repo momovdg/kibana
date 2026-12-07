@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import type { EsqlFieldType } from '@kbn/esql-types';
 import {
   mockContext,
@@ -16,7 +17,8 @@ import { esqlCommandRegistry } from '..';
 import { getCommandAutocompleteDefinitions } from '../complete_items';
 import { Location } from '../types';
 import { forkCommand } from '.';
-import { bracketsSuggester } from '../../../language/autocomplete/places/inside_brackets';
+import { locateCursorInBrackets } from '../../../language/autocomplete/places/inside_brackets';
+import { getCommandNameSuggestions } from '../command_names';
 import {
   expectSuggestions,
   suggest,
@@ -34,7 +36,7 @@ import {
 } from '../../definitions/types';
 import { findAutocompleteAstPosition } from '../../../language/shared/parse_for_autocomplete_query';
 
-const { autocomplete: forkAutocomplete } = forkCommand.methods;
+const forkAutocomplete = createSpecAutocomplete(forkCommand.spec);
 
 const allEvalFnsForWhere = getFunctionSignaturesByReturnType(Location.WHERE, 'any', {
   scalar: true,
@@ -109,18 +111,46 @@ export const EXPECTED_FOR_EMPTY_EXPRESSION = [
   ...allEvalFunctionsForStats,
 ];
 
-// What is written in a branch is the query's to offer: the command asks back, as it does in
-// the editor, where the entry point hands it what to ask with.
+// What is written in a branch is the query's to offer: the command asks back. Here a stand-in
+// answers for the query, from what the command is handed: the editor's entry point does it in
+// the scenarios.
 const autocomplete: typeof forkAutocomplete = (fullText, command, callbacks, context, offset) => {
   const forCommand: ICommandCallbacks = {
     ...callbacks,
-    suggestInBrackets: bracketsSuggester(() => ({
-      fullText,
-      offset: offset ?? fullText.length,
-      command,
-      callbacks: forCommand,
-      context,
-    })),
+    suggestInBrackets: async (brackets) => {
+      const place = locateCursorInBrackets(brackets, {
+        fullText,
+        offset: offset ?? fullText.length,
+        command,
+        context,
+      });
+
+      if (place.kind === 'commandStart') {
+        const { start, kind, ...written } = place;
+
+        return getCommandNameSuggestions(start, {
+          ...written,
+          hasMinimumLicenseRequired: callbacks?.hasMinimumLicenseRequired,
+          activeProduct: context?.activeProduct,
+        });
+      }
+
+      if (place.kind !== 'inCommand') {
+        return [];
+      }
+
+      const inBranch = esqlCommandRegistry.getCommandByName(place.command.name);
+
+      return inBranch
+        ? createSpecAutocomplete(inBranch.spec)(
+            fullText,
+            place.command,
+            forCommand,
+            context,
+            offset
+          )
+        : [];
+    },
   };
 
   return forkAutocomplete(fullText, command, forCommand, context, offset);

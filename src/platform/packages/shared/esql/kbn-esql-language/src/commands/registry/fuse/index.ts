@@ -8,18 +8,17 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { fuseSpec } from './spec';
 import { validate } from './validate';
 import type { ICommandContext } from '../types';
 
 const fuseCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(fuseSpec),
   validate,
 };
 
 export const fuseCommand = {
   name: 'fuse',
+  spec: fuseSpec,
   methods: fuseCommandMethods,
   metadata: {
     description: i18n.translate('esqlLanguage.esql.definitions.fuseDoc', {

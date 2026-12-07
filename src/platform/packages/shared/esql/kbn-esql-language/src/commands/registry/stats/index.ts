@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { statsSpec } from './spec';
 import { validate } from './validate';
 import { columnsAfter } from './columns_after';
@@ -17,7 +16,6 @@ import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
 
 const statsCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(statsSpec),
   validate,
   columnsAfter,
   summary,
@@ -25,6 +23,7 @@ const statsCommandMethods: ICommandMethods<ICommandContext> = {
 
 export const statsCommand = {
   name: Commands.STATS,
+  spec: statsSpec,
   methods: statsCommandMethods,
   metadata: {
     description: i18n.translate('esqlLanguage.esql.definitions.statsDoc', {

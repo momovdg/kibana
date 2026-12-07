@@ -7,6 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { ESQLVariableType, type ESQLControlVariable } from '@kbn/esql-types';
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
 import { suggest } from '../../../__tests__/commands/autocomplete';
@@ -25,7 +26,7 @@ import { TIME_SYSTEM_PARAMS } from '../../definitions/utils/literals';
 import { getFieldNamesByType } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks, ICommandContext } from '../types';
 
-const { autocomplete } = promqlCommand.methods;
+const autocomplete = createSpecAutocomplete(promqlCommand.spec);
 
 const promqlParamTexts = PROMQL_PARAM_NAMES.map((name) => `${name} = `);
 const promqlFunctionSuggestions = suggestFunctions();

@@ -15,13 +15,12 @@ import { readEsqlLexer } from './lexer_scope';
 import { findSubquery } from './subqueries_helpers';
 
 /**
- * Whether a command starts at the end of a text: after a pipe and a space, or right against
- * a pipe. With no space the pipe can be a character of a text in quotes still open, which
- * the lexer could not read.
+ * Whether a command starts at the end of a text: after a pipe, with or without a space. Not
+ * where the lexer could not read what is written: the pipe can be in a text that is still open.
  */
-const startsCommand = (queryString: string): boolean =>
-  Boolean(pipePrecedesCurrentWord(queryString)) ||
-  (pipeTouchesCurrentWord(queryString) && readEsqlLexer(queryString).unreadOffsets.length === 0);
+export const startsCommand = (queryString: string): boolean =>
+  readEsqlLexer(queryString).unreadOffsets.length === 0 &&
+  (Boolean(pipePrecedesCurrentWord(queryString)) || pipeTouchesCurrentWord(queryString));
 
 /**
  * Given a ES|QL query string, its AST and the cursor position,

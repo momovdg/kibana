@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { isSubQuery, Parser } from '@elastic/esql';
 import {
   expectSuggestions,
@@ -22,7 +23,7 @@ import type { ICommandCallbacks } from '../types';
 import { fromCommand } from '.';
 import { findAutocompleteAstPosition } from '../../../language/shared/parse_for_autocomplete_query';
 
-const { autocomplete } = fromCommand.methods;
+const autocomplete = createSpecAutocomplete(fromCommand.spec);
 
 const metadataFields = [...METADATA_FIELDS].sort();
 

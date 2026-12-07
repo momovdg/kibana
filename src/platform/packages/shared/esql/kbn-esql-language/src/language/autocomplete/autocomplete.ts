@@ -13,16 +13,12 @@ import { finalizeSuggestions } from './finalize';
 import { nameBeingWritten } from './places/command_name';
 import { suggestCommandNames } from './places/command_start';
 import { suggestControls } from './places/control';
-import { suggestInsideCommand, type SuggestedAtPlace } from './places/inside_command';
-import { locateCursor, type CursorPlace } from './cursor_place';
+import { suggestInsideCommand, type SuggestAtPlace } from './places/inside_command';
+import { locateCursor } from './cursor_place';
 import { readQueryAtCursor, type QueryAtCursor } from './query_at_cursor';
 
 /** The suggestions of a place, by its kind: each kind has its own code. */
-const suggestAtPlace = async (
-  place: CursorPlace,
-  query: QueryAtCursor,
-  resources: KibanaResources
-): Promise<SuggestedAtPlace> => {
+const suggestAtPlace: SuggestAtPlace = async (place, query, resources) => {
   switch (place.kind) {
     case 'comment':
       return { suggestions: [], place };
@@ -42,7 +38,7 @@ const suggestAtPlace = async (
       };
     // A command can hold commands in brackets: the place is then the one found in them.
     case 'inCommand':
-      return suggestInsideCommand(place, query, resources);
+      return suggestInsideCommand(place, query, resources, suggestAtPlace);
   }
 };
 

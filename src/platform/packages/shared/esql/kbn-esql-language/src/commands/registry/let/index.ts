@@ -8,18 +8,17 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { letSpec } from './spec';
 import { validate } from './validate';
 import type { ICommandContext } from '../types';
 
 const letCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(letSpec),
   validate,
 };
 
 export const letCommand = {
   name: 'let',
+  spec: letSpec,
   methods: letCommandMethods,
   metadata: {
     type: 'header' as const,

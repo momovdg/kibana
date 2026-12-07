@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { renameSpec } from './spec';
 import { columnsAfter } from './columns_after';
 import { validate } from './validate';
@@ -17,7 +16,6 @@ import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
 
 const renameCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(renameSpec),
   columnsAfter,
   validate,
   summary,
@@ -25,6 +23,7 @@ const renameCommandMethods: ICommandMethods<ICommandContext> = {
 
 export const renameCommand = {
   name: Commands.RENAME,
+  spec: renameSpec,
   methods: renameCommandMethods,
   metadata: {
     docPreserving: true,

@@ -7,11 +7,12 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
 import { expectSuggestions } from '../../../__tests__/commands/autocomplete';
 import { letCommand } from '.';
 
-const { autocomplete } = letCommand.methods;
+const autocomplete = createSpecAutocomplete(letCommand.spec);
 
 describe('LET Autocomplete', () => {
   it.each([

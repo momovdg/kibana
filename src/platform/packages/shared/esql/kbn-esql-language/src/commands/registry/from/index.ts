@@ -8,7 +8,6 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { fromSpec } from './spec';
 import { validate } from './validate';
 import type { ICommandContext } from '../types';
@@ -16,7 +15,6 @@ import { columnsAfter } from './columns_after';
 import { summary } from './summary';
 
 const fromCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(fromSpec),
   validate,
   columnsAfter: (...args) => columnsAfter(...args),
   summary,
@@ -24,6 +22,7 @@ const fromCommandMethods: ICommandMethods<ICommandContext> = {
 
 export const fromCommand = {
   name: 'from',
+  spec: fromSpec,
   methods: fromCommandMethods,
   metadata: {
     type: 'source' as const,
