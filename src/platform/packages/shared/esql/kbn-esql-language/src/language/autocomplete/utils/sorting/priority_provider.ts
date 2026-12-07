@@ -93,6 +93,22 @@ const CONTEXT_BOOSTS: Partial<Record<Location, Partial<Record<SuggestionCategory
   },
 };
 
+// The commands whose suggestions are ordered as those of another: they are made of its parts.
+export const ORDERED_AS: Record<string, string> = {
+  'inline stats': 'stats',
+};
+
+/**
+ * The location the suggestions of a command are ordered for: the one named after the command,
+ * and after its option where the cursor is in one. A context that names no location has none.
+ */
+export const locationOf = ({ command, location }: SortingContext): Location | undefined => {
+  const name = command.toLowerCase();
+  const key = [ORDERED_AS[name] ?? name, ...(location ? [location.toLowerCase()] : [])].join('_');
+
+  return Object.values(Location).find((known) => known === key);
+};
+
 export function calculatePriority(item: ISuggestionItem, context: SortingContext): number {
   const category = detectCategory(item);
 
@@ -101,13 +117,8 @@ export function calculatePriority(item: ISuggestionItem, context: SortingContext
     CATEGORY_PRIORITIES[category] ?? CATEGORY_PRIORITIES[SuggestionCategory.UNKNOWN];
 
   // Step 2: Apply context-specific boosts
-  const locationKey = (
-    context.location
-      ? `${context.command.toLowerCase()}_${context.location.toLowerCase()}`
-      : context.command.toLowerCase()
-  ) as Location;
-
-  const contextBoost = CONTEXT_BOOSTS[locationKey]?.[category] ?? 0;
+  const location = locationOf(context);
+  const contextBoost = (location && CONTEXT_BOOSTS[location]?.[category]) ?? 0;
 
   // Final priority = base + context boost
   return basePriority + contextBoost;

@@ -39,6 +39,15 @@ describe('INLINE STATS in the editor', () => {
     expect(ofKind('Function')).toContain('AVG');
   });
 
+  it('lists the functions that aggregate before the ones that do not, as STATS does', async () => {
+    const { labels } = await editor.at('FROM logs | INLINE STATS ▮');
+
+    expect(labels.indexOf('COUNT')).toBeLessThan(labels.indexOf('ABS'));
+    expect(labels.filter((label) => label !== 'BY')).toEqual(
+      (await editor.at('FROM logs | STATS ▮')).labels.filter((label) => label !== 'BY')
+    );
+  });
+
   it('goes on after an aggregation as STATS does', async () => {
     expect((await editor.at('FROM logs | INLINE STATS total = SUM(bytes) ▮')).labels).toEqual(
       (await editor.at('FROM logs | STATS total = SUM(bytes) ▮')).labels

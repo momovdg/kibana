@@ -9,7 +9,9 @@
 
 import { SuggestionOrderingEngine } from './suggestion_ordering_engine';
 import { SuggestionCategory } from './types';
-import type { ISuggestionItem } from '../../../../commands/registry/types';
+import { Location, type ISuggestionItem } from '../../../../commands/registry/types';
+import { esqlCommandRegistry } from '../../../../commands/registry';
+import { ORDERED_AS, locationOf } from './priority_provider';
 
 describe('SuggestionOrderingEngine', () => {
   const engine = new SuggestionOrderingEngine();
@@ -120,6 +122,27 @@ describe('SuggestionOrderingEngine', () => {
     expect(statsResult[0].label).toBe('avg');
     expect(statsResult[1].label).toBe('count');
     expect(statsResult[2].label).toBe('abs');
+  });
+
+  it('should order a command that is made of the parts of another as that one', () => {
+    const suggestions = [
+      createSuggestion('abs', SuggestionCategory.FUNCTION_SCALAR),
+      createSuggestion('avg', SuggestionCategory.FUNCTION_AGG),
+    ];
+
+    expect(engine.sort([...suggestions], { command: 'INLINE STATS' })[0].label).toBe('avg');
+    expect(locationOf({ command: 'INLINE STATS', location: 'BY' })).toBe(Location.STATS_BY);
+
+    for (const [name, orderedAs] of Object.entries(ORDERED_AS)) {
+      expect(esqlCommandRegistry.getCommandByName(name)).toBeDefined();
+      expect(esqlCommandRegistry.getCommandByName(orderedAs)).toBeDefined();
+    }
+  });
+
+  it('should have no location for a command that none is named after', () => {
+    expect(locationOf({ command: '' })).toBeUndefined();
+    expect(locationOf({ command: 'KEEP' })).toBeUndefined();
+    expect(locationOf({ command: 'STATS', location: 'BY' })).toBe(Location.STATS_BY);
   });
 
   it('should sort LOOKUP_COMMON_FIELD first, then FIELD alphabetically', () => {
