@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { cluster } from '../../../__tests__/editor/cluster';
 import { createEditor } from '../../../__tests__/editor/editor';
 
 const OPTIONS = ['buckets', 'end', 'index', 'scrape_interval', 'start', 'step', 'time'];
@@ -148,5 +149,26 @@ describe('PROMQL in the editor', () => {
       '=',
       '=~',
     ]);
+  });
+
+  describe('indices written as one text in quotes', () => {
+    const several = createEditor({
+      indices: {
+        ...cluster.indices,
+        metrics2: { mode: 'time_series', mapping: { cpu: 'double' } },
+      },
+    });
+
+    it('go on inside the quotes, with the ones that are left', async () => {
+      expect((await several.at('PROMQL index="▮')).labels).toEqual(['metrics', 'metrics2']);
+      expect((await several.at('PROMQL index="metrics, ▮')).labels).toEqual(['metrics2']);
+      expect((await several.at('PROMQL index="metrics,▮')).labels).toEqual(['metrics2']);
+    });
+
+    it('end with the quote, after which the parameters go on', async () => {
+      expect((await several.at('PROMQL index="metrics, metrics2" ▮')).labels).toEqual(
+        expect.arrayContaining(['step', 'start', 'end'])
+      );
+    });
   });
 });

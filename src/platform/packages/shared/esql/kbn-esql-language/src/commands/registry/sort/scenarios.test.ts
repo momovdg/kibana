@@ -99,4 +99,10 @@ describe('SORT in the editor', () => {
   it('shows the order that is being typed after a number', async () => {
     expect((await editor.typing('FROM logs | SORT status + 1 d▮')).shown).toEqual(['DESC']);
   });
+
+  it('goes on after a name in backticks that no column has, as after one that is not', async () => {
+    expect((await editor.at('FROM logs | SORT `nope` ▮')).labels).toEqual(
+      (await editor.at('FROM logs | SORT nope ▮')).labels
+    );
+  });
 });

@@ -103,4 +103,24 @@ describe('DENSE_VECTOR in the editor', () => {
       'type',
     ]);
   });
+
+  it('keeps a map open where a text in it holds a pipe or a quote', async () => {
+    const keys = ['timeout', 'type'];
+
+    expect(
+      (await editor.at('FROM articles | DENSE_VECTOR title WITH { "inference_id": "a | b", ▮'))
+        .labels
+    ).toEqual(keys);
+    expect(
+      (await editor.at('FROM articles | DENSE_VECTOR title WITH { "inference_id": "a\\" b", ▮'))
+        .labels
+    ).toEqual(keys);
+  });
+
+  it('does not let a text that is never closed hold the commands after it, and goes on inside it', async () => {
+    expect(
+      (await editor.at('FROM articles | DENSE_VECTOR title WITH { "inference_id": "a▮ | LIMIT 5'))
+        .labels
+    ).toEqual(['my_embedding']);
+  });
 });

@@ -148,4 +148,20 @@ describe('FROM in the editor', () => {
   it('does not offer again what is written after the cursor', async () => {
     expect((await editor.at('FROM logs ▮METADATA _id')).labels).not.toContain('METADATA');
   });
+
+  describe('an integration', () => {
+    const integrating = createEditor({
+      integrations: { nginx: { title: 'Nginx', dataStreams: ['nginx.access', 'nginx.error'] } },
+    });
+
+    it('is listed among the sources by its title, and written by its name', async () => {
+      const { labels } = await integrating.at('FROM ▮');
+
+      expect(labels).toEqual([...SUBQUERIES, ...SOURCES, 'Nginx']);
+    });
+
+    it('stands for its data streams, offered once its name is written', async () => {
+      expect((await integrating.at('FROM nginx▮')).labels).toEqual(['nginx.access', 'nginx.error']);
+    });
+  });
 });

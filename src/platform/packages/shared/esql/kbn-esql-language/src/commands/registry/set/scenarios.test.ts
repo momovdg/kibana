@@ -119,4 +119,18 @@ describe('SET in the editor', () => {
 
     expect(afterBinding).toEqual(['FROM', 'LET', 'PROMQL', 'ROW', 'SHOW', 'TS']);
   });
+
+  it('reads the name of a setting in either case', async () => {
+    expect((await editor.at('SET UNMAPPED_FIELDS = ▮')).labels).toEqual(
+      (await editor.at('SET unmapped_fields = ▮')).labels
+    );
+    expect((await editor.at('SET Unmapped_Fields▮')).labels).toEqual(['=']);
+  });
+
+  it('offers the values of a setting by what the setting is', async () => {
+    expect((await editor.at('SET project_routing = ▮')).labels).toEqual([
+      '_alias:_origin',
+      '_alias:*',
+    ]);
+  });
 });

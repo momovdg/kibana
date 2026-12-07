@@ -104,4 +104,24 @@ describe('LOOKUP JOIN in the editor', () => {
       (await editor.at('FROM logs | LOOKUP JOIN hosts ON host.name, ▮')).ofKind('Variable')
     ).toEqual(columns);
   });
+
+  describe('an index that does not exist', () => {
+    it('is offered to be created where the user can, by the name that is typed', async () => {
+      const creating = createEditor({ canCreateLookupIndex: true });
+
+      expect((await creating.at('FROM logs | LOOKUP JOIN ▮')).labels).toEqual([
+        'Create lookup index',
+        'hosts',
+      ]);
+      expect((await creating.at('FROM logs | LOOKUP JOIN brand_new▮')).labels).toEqual([
+        'Create lookup index "brand_new"',
+        'hosts',
+      ]);
+      expect((await creating.at('FROM logs | LOOKUP JOIN hosts▮')).labels).toEqual(['ON']);
+    });
+
+    it('is not offered where the user cannot create one', async () => {
+      expect((await editor.at('FROM logs | LOOKUP JOIN brand_new▮')).labels).toEqual(['hosts']);
+    });
+  });
 });

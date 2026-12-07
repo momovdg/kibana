@@ -51,6 +51,10 @@ export interface Cluster {
   controls?: ESQLControlVariable[];
   /** The queries Kibana recommends for a source. */
   recommendedQueries?: Record<string, RecommendedQuery[]>;
+  /** The integrations, each a source that stands for the data streams it holds. */
+  integrations?: Record<string, { title?: string; dataStreams: string[] }>;
+  /** Whether the user can make a lookup index of a name: none can where this is not set. */
+  canCreateLookupIndex?: true;
   /** The fields Kibana recommends, each for the indices it names a pattern of. */
   recommendedFields?: RecommendedField[];
   /** How many bars the user wants a histogram to have. */

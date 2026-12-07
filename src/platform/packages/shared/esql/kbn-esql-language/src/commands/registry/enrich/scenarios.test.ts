@@ -140,4 +140,15 @@ describe('ENRICH in the editor', () => {
       '|',
     ]);
   });
+
+  describe('where the policy is written with its mode', () => {
+    it('lists the modes while the start of one is typed, and the policies after one is written', async () => {
+      expect((await editor.at('FROM logs | ENRICH _a▮')).labels).toEqual([
+        '_any',
+        '_coordinator',
+        '_remote',
+      ]);
+      expect((await editor.at('FROM logs | ENRICH _any:▮')).labels).toEqual(['hosts_policy']);
+    });
+  });
 });

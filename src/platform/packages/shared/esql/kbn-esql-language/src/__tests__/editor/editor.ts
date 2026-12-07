@@ -89,11 +89,19 @@ export const callbacksOf = (cluster: Cluster): ESQLCallbacks => {
   return {
     getColumnsFor: async ({ query } = { query: '' }) => columnsOf(cluster, query),
     // Every index is a source, of the type its mode gives it, and so is each of its aliases.
-    getSources: async () =>
-      indices.flatMap(([name, { mode, hidden = false, aliases = [] }]) => [
+    getSources: async () => [
+      ...indices.flatMap(([name, { mode, hidden = false, aliases = [] }]) => [
         { name, hidden, type: mode ? SOURCE_TYPES[mode] : SOURCES_TYPES.INDEX },
         ...aliases.map((alias) => ({ name: alias, hidden, type: SOURCES_TYPES.ALIAS })),
       ]),
+      ...Object.entries(cluster.integrations ?? {}).map(([name, { title, dataStreams }]) => ({
+        name,
+        hidden: false,
+        type: SOURCES_TYPES.INTEGRATION,
+        ...(title && { title }),
+        dataStreams: dataStreams.map((stream) => ({ name: stream })),
+      })),
+    ],
     getTimeseriesIndices: async () => ({ indices: withMode('time_series') }),
     getJoinIndices: async () => ({ indices: withMode('lookup') }),
     getPolicies: async () =>
@@ -112,6 +120,7 @@ export const callbacksOf = (cluster: Cluster): ESQLCallbacks => {
     getLicense: async () => ({
       hasAtLeast: (required) => LICENSE_TYPE[required] <= LICENSE_TYPE[cluster.license],
     }),
+    ...(cluster.canCreateLookupIndex && { canCreateLookupIndex: async () => true }),
     getActiveProduct: () => cluster.product,
     isServerless: cluster.isServerless ?? false,
     canSuggestVariables: () => cluster.controls !== undefined,
