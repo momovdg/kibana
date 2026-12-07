@@ -64,6 +64,22 @@ describe('the place of the cursor', () => {
     });
   });
 
+  describe('in the name of a command that has several words', () => {
+    it('is where a command starts while its first word is typed, as with any other name', () => {
+      for (const query of ['FROM logs | LOO▮', 'FROM logs | LOOKUP▮', 'FROM logs | INLINE▮']) {
+        expect(placeAt(query)).toMatchObject({ kind: 'commandStart', start: 'afterCommand' });
+      }
+
+      expect(placeAt('FROM logs | LOOKUP▮')).toMatchObject({ precedingCommandNames: ['from'] });
+    });
+
+    it('is the name once its first word is written, until all of it is', () => {
+      expect(placeAt('FROM logs | LOOKUP ▮')).toMatchObject({ kind: 'commandName' });
+      expect(placeAt('FROM logs | INLINE S▮')).toMatchObject({ kind: 'commandName' });
+      expect(placeAt('FROM logs | INLINE STATS ▮')).toMatchObject({ kind: 'inCommand' });
+    });
+  });
+
   describe('after the question marks of a control', () => {
     it('is a control, with how many question marks are typed', () => {
       expect(placeAt('FROM logs | WHERE status == ?▮')).toEqual({

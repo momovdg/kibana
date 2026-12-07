@@ -24,6 +24,7 @@ import {
 } from '../../../commands/definitions/utils/shared';
 import { readEsqlLexer } from '../../shared/lexer_scope';
 import type { CursorPlace } from '../cursor_place';
+import { nameBeingWritten } from './command_name';
 
 /** The command that has the brackets, as the query hands it its own suggestions. */
 export interface CommandWithBrackets {
@@ -55,18 +56,29 @@ export const locateCursorInBrackets = (
   const written = brackets && isSubQuery(brackets) ? brackets.child.commands : [];
   const current = written[written.length - 1];
 
+  const commandStartAfter = (before: ESQLAstAllCommands[]): CursorPlace => ({
+    kind: 'commandStart',
+    start: 'afterCommand',
+    precedingCommandNames: [
+      ...(context?.precedingCommandNames ?? []),
+      ...before.map(({ name }) => name),
+    ],
+    readsTimeSeries: context?.isTimeseriesSource === true,
+    queryContainsSubqueries: false,
+    except: notInItself ? command.name : undefined,
+  });
+
   if (!current || startsCommand(fullText.substring(0, offset))) {
-    return {
-      kind: 'commandStart',
-      start: 'afterCommand',
-      precedingCommandNames: [
-        ...(context?.precedingCommandNames ?? []),
-        ...written.map(({ name }) => name),
-      ],
-      readsTimeSeries: context?.isTimeseriesSource === true,
-      queryContainsSubqueries: false,
-      except: notInItself ? command.name : undefined,
-    };
+    return commandStartAfter(written);
+  }
+
+  // As in the query: the first word of a name of several words is a command that starts.
+  const name = nameBeingWritten(fullText, current, offset);
+
+  if (name) {
+    return name.wholeWords === 0
+      ? commandStartAfter(written.slice(0, -1))
+      : { kind: 'commandName', command: current };
   }
 
   const at = brackets && isSubQuery(brackets) ? findAstPosition(brackets.child, offset) : undefined;
@@ -96,6 +108,10 @@ export const suggestInBrackets = async (
       hasMinimumLicenseRequired: callbacks?.hasMinimumLicenseRequired,
       activeProduct: context?.activeProduct,
     });
+  }
+
+  if (place.kind === 'commandName') {
+    return nameBeingWritten(fullText, place.command, offset)?.rest ?? [];
   }
 
   if (place.kind !== 'inCommand') {

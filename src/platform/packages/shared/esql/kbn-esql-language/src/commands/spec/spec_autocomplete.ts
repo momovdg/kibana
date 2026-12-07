@@ -9,7 +9,6 @@
 
 import type { ICommandMethods } from '../registry/registry';
 import type { ICommandContext } from '../registry/types';
-import { offerRestOfName } from './command_name';
 import { readCursor, type Cursor } from './cursor';
 import { matchSpec } from './match';
 import { offerAtCursor } from './offer';
@@ -24,23 +23,18 @@ import type { CommandSpec } from './types';
  * the editor's entry point (`language/autocomplete/autocomplete.ts`) has found that the
  * cursor is inside this command, and orders and ranges what is returned here.
  *
- * 1. `offerRestOfName`: a name of several words that is being written is finished first.
- * 2. `readCursor`: the command is lexed up to the cursor: its tokens, the word being typed.
- * 3. `loadEntities`: the kinds of entity the spec names ask the editor what exists.
- * 4. `matchSpec`: the tokens are read against the spec, to find what it expects at the cursor.
- * 5. `offerAtCursor`: what is expected is turned into suggestions, with their spacing.
+ * 1. `readCursor`: the command is lexed up to the cursor: its tokens, the word being typed.
+ * 2. `loadEntities`: the kinds of entity the spec names ask the editor what exists.
+ * 3. `matchSpec`: the tokens are read against the spec, to find what it expects at the cursor.
+ * 4. `offerAtCursor`: what is expected is turned into suggestions, with their spacing.
+ *
+ * The name of the command is written by then: a name of several words is finished by the
+ * entry point, before the command is asked.
  */
 export function createSpecAutocomplete(
   spec: CommandSpec
 ): ICommandMethods<ICommandContext>['autocomplete'] {
   return async (query, command, callbacks, known, cursorPosition = query.length) => {
-    // While the name of the command is being written, what is left of it comes first.
-    const restOfName = offerRestOfName(query, command, cursorPosition);
-
-    if (restOfName) {
-      return restOfName;
-    }
-
     const cursor = readCursor(query.substring(0, cursorPosition), command);
     const { tokens, word, hasUnreadText } = cursor;
 

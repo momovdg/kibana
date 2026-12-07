@@ -10,6 +10,7 @@ import type { ESQLCallbacks } from '@kbn/esql-types';
 import type { ISuggestionItem } from '../../commands/registry/types';
 import { kibanaResourcesFor, type KibanaResources } from './kibana_resources';
 import { finalizeSuggestions } from './finalize';
+import { nameBeingWritten } from './places/command_name';
 import { suggestCommandNames } from './places/command_start';
 import { suggestControls } from './places/control';
 import { suggestInsideCommand, type SuggestedAtPlace } from './places/inside_command';
@@ -27,6 +28,11 @@ const suggestAtPlace = async (
       return { suggestions: [], place };
     case 'commandStart':
       return { suggestions: await suggestCommandNames(place, query, resources), place };
+    case 'commandName':
+      return {
+        suggestions: nameBeingWritten(query.fullText, place.command, query.offset)?.rest ?? [],
+        place,
+      };
     case 'control':
       return {
         suggestions: await suggestControls(place, resources, () =>
@@ -65,8 +71,8 @@ const suggestBeforeMarks = async (
  * itself is worked out from its spec (`commands/spec/spec_autocomplete.ts`).
  *
  * 1. `readQueryAtCursor`: the query is parsed and lexed up to the cursor, once.
- * 2. `locateCursor`: the cursor is in a comment, where a command starts, after the question
- *    marks of a control, or inside a command.
+ * 2. `locateCursor`: the cursor is in a comment, where a command starts, in a name of several
+ *    words, after the question marks of a control, or inside a command.
  * 3. `suggestAtPlace`: the code of that kind of place makes the suggestions, asking Kibana
  *    (`kibanaResourcesFor`) only for what it needs.
  * 4. `finalizeSuggestions`: they are ordered, the rules that hold everywhere are applied,

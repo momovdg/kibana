@@ -8,14 +8,15 @@
  */
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import { withAutoSuggest } from '../definitions/utils/autocomplete/helpers';
-import type { ISuggestionItem } from '../registry/types';
-import { write } from './format';
-import { commandNamed } from './known_commands';
+import { withAutoSuggest } from '../../../commands/definitions/utils/autocomplete/helpers';
+import { esqlCommandRegistry } from '../../../commands/registry';
+import type { ISuggestionItem } from '../../../commands/registry/types';
+import { write } from '../../../commands/spec/format';
 
 /*
- * The name of a command that is written in several words, as a type and a name: while it is
- * being written, what is left of it is what comes next, before anything of the command's spec.
+ * The name of a command that is written in several words, as a type and a name. While its
+ * first word is typed it is a command that starts, as any other. Once that word is written,
+ * what is left of the name is what comes next, before anything of the command itself.
  */
 
 /** A name a command can be written under, in capitals, with what the editor says of it. */
@@ -26,7 +27,7 @@ interface Name {
 
 /** The names a command is written under: one for each of its types, where it has types. */
 const namesOf = (command: ESQLAstAllCommands): Name[] => {
-  const definition = commandNamed(command.name);
+  const definition = esqlCommandRegistry.getCommandByName(command.name);
 
   if (!definition) {
     return [];
@@ -46,16 +47,23 @@ const namesOf = (command: ESQLAstAllCommands): Name[] => {
 const startsWith = (words: string[], start: string[]): boolean =>
   start.length <= words.length && start.every((word, position) => word === words[position]);
 
+/** A name of several words that is not all written yet. */
+export interface NameBeingWritten {
+  /** How many of its words are written whole: none while the first is typed. */
+  wholeWords: number;
+  /** What is left of it, with the space that ends the name: each name it can still become. */
+  rest: ISuggestionItem[];
+}
+
 /**
- * What is left to write of the name of a command, where its name has several words and they
- * are not all written yet, with the space that ends the name: each name it can still become.
- * Nothing to say, where the name is written or is one word: the spec of the command goes on.
+ * The name of a command, where it has several words and they are not all written yet.
+ * Undefined where the name is written or is one word: the command itself goes on.
  */
-export const offerRestOfName = (
+export const nameBeingWritten = (
   query: string,
   command: ESQLAstAllCommands,
   cursorPosition: number
-): ISuggestionItem[] | undefined => {
+): NameBeingWritten | undefined => {
   const names = namesOf(command);
 
   if (!names.some(({ words }) => words.length > 1)) {
@@ -73,16 +81,19 @@ export const offerRestOfName = (
     return undefined;
   }
 
-  return names
-    .filter(({ words }) => startsWith(words, whole) && words[whole.length]?.startsWith(typed))
-    .map(({ words, detail }) => {
-      const rest = words.slice(whole.length).join(' ');
+  return {
+    wholeWords: whole.length,
+    rest: names
+      .filter(({ words }) => startsWith(words, whole) && words[whole.length]?.startsWith(typed))
+      .map(({ words, detail }) => {
+        const rest = words.slice(whole.length).join(' ');
 
-      return withAutoSuggest({
-        label: rest,
-        text: write(rest, 'keyword'),
-        kind: 'Keyword',
-        detail,
-      });
-    });
+        return withAutoSuggest({
+          label: rest,
+          text: write(rest, 'keyword'),
+          kind: 'Keyword',
+          detail,
+        });
+      }),
+  };
 };

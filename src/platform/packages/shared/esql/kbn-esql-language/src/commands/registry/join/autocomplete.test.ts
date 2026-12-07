@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { suggest as suggestInEditor } from '../../../language/autocomplete/autocomplete';
 import {
   mockContext,
   lookupIndexFields,
@@ -58,27 +59,16 @@ describe('JOIN Autocomplete', () => {
   });
   describe('<type> JOIN ...', () => {
     test('suggests command on first character', async () => {
-      const suggestions = await suggest(
-        'FROM index | LOOKUP J',
-        mockContext,
-        'join',
-        mockCallbacks,
-        autocomplete
-      );
-      // The first word of the name is written: what is left of it is offered.
+      // The first word of the name is written: what is left of it is offered, by the editor's
+      // entry point, before the command is asked.
+      const suggestions = await suggestInEditor('FROM index | LOOKUP J', 21);
       const filtered = suggestions.filter((s) => s.label.toUpperCase() === 'JOIN');
 
       expect(filtered[0].label).toBe('JOIN');
     });
 
     test('returns command description, correct type, and suggestion continuation', async () => {
-      const suggestions = await suggest(
-        'FROM index | LOOKUP J',
-        mockContext,
-        'join',
-        mockCallbacks,
-        autocomplete
-      );
+      const suggestions = await suggestInEditor('FROM index | LOOKUP J', 21);
 
       expect(suggestions[0]).toMatchObject({
         label: 'JOIN',

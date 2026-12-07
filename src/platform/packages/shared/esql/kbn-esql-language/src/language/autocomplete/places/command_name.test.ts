@@ -8,7 +8,7 @@
  */
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import { offerRestOfName } from './command_name';
+import { nameBeingWritten } from './command_name';
 
 const PIPELINE = 'FROM a | ';
 
@@ -20,7 +20,7 @@ const restAt = (written: string, name: string): string[] | undefined => {
     location: { min: PIPELINE.length, max: query.length },
   } as ESQLAstAllCommands;
 
-  return offerRestOfName(query, command, query.length)?.map(({ text }) => text);
+  return nameBeingWritten(query, command, query.length)?.rest.map(({ text }) => text);
 };
 
 describe('the name of a command that is written in several words', () => {
@@ -28,7 +28,23 @@ describe('the name of a command that is written in several words', () => {
     expect(restAt('INLINE ', 'inline stats')).toEqual(['STATS ']);
     expect(restAt('INLINE ST', 'inline stats')).toEqual(['STATS ']);
     expect(restAt('inline   stats', 'inline stats')).toEqual(['STATS ']);
-    expect(restAt('INL', 'inline stats')).toEqual(['INLINE STATS ']);
+  });
+
+  it('has no word written whole while its first word is typed: a command starts there', () => {
+    const typing = (written: string) =>
+      nameBeingWritten(
+        `${PIPELINE}${written}`,
+        {
+          name: 'inline stats',
+          location: { min: PIPELINE.length, max: PIPELINE.length + written.length },
+        } as ESQLAstAllCommands,
+        PIPELINE.length + written.length
+      )?.wholeWords;
+
+    expect(typing('INL')).toBe(0);
+    expect(typing('INLINE')).toBe(0);
+    expect(typing('INLINE ')).toBe(1);
+    expect(typing('INLINE ST')).toBe(1);
   });
 
   it('is one of the names the command has: its type comes first', () => {

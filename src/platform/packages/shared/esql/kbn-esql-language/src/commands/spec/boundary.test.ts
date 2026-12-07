@@ -89,20 +89,14 @@ describe('the spec engine', () => {
     ).toEqual([]);
   });
 
-  it('asks the registry what commands there are in one place, and nowhere else', () => {
-    expect(
-      files.filter(({ source }) => source.includes('esqlCommandRegistry')).map(({ name }) => name)
-    ).toEqual(['known_commands.ts']);
-  });
-
-  it('brings in the registry of commands in one file only, and loads it before neither', () => {
-    // The registry holds the specs and the code that reads them asks the registry for the
-    // other commands: where each is loaded first is left open by asking only when called.
+  it('does not know what commands there are: it neither asks the registry nor brings it in', () => {
     const VALUE_IMPORT = /^import \{[^}]*\} from '(?:\.\.\/)+registry';$/m;
 
-    expect(files.filter(({ source }) => VALUE_IMPORT.test(source)).map(({ name }) => name)).toEqual(
-      ['known_commands.ts']
-    );
+    expect(
+      files
+        .filter(({ source }) => source.includes('esqlCommandRegistry') || VALUE_IMPORT.test(source))
+        .map(({ name }) => name)
+    ).toEqual([]);
   });
 
   it('lists the keywords in one place, where a keyword can be spelt as a command is', () => {

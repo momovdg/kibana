@@ -12,6 +12,7 @@ import type { CommandStart } from '../../commands/registry/command_names';
 import { ESQL_VARIABLES_PREFIX } from '../../commands/registry/constants';
 import { isTimeseriesSourceCommand } from '../../commands/definitions/utils/timeseries_check';
 import { endsInOpenText } from '../shared/lexer_scope';
+import { nameBeingWritten } from './places/command_name';
 import type { QueryAtCursor } from './query_at_cursor';
 
 /**
@@ -32,6 +33,8 @@ export type CursorPlace =
       /** A command that cannot start there: the one whose brackets the cursor is in. */
       except?: string;
     }
+  /** In the name of a command that has several words, after the first: what is left of it. */
+  | { kind: 'commandName'; command: ESQLAstAllCommands }
   /** Right after the question marks that start the name of a control. */
   | { kind: 'control'; marks: 1 | 2 }
   /** Inside a command: what the command offers there. */
@@ -56,17 +59,22 @@ export const locateCursor = ({
   }
 
   const { commands } = astContext.astForContext;
+  // Where a command starts, after the commands that are written before it.
+  const commandStartAfter = (before: typeof commands): CursorPlace => ({
+    kind: 'commandStart',
+    start:
+      astContext.isCursorInSubquery && !before.length
+        ? 'sourceInBrackets'
+        : before.length
+          ? 'afterCommand'
+          : 'query',
+    precedingCommandNames: [...(completedHeader ?? []), ...before].map(({ name }) => name),
+    readsTimeSeries: isTimeseriesSourceCommand(before),
+    queryContainsSubqueries: astContext.queryContainsSubqueries,
+  });
 
   if (astContext.type === 'newCommand') {
-    const isStartingSubquery = astContext.isCursorInSubquery && !commands.length;
-
-    return {
-      kind: 'commandStart',
-      start: isStartingSubquery ? 'sourceInBrackets' : commands.length ? 'afterCommand' : 'query',
-      precedingCommandNames: [...(completedHeader ?? []), ...commands].map(({ name }) => name),
-      readsTimeSeries: isTimeseriesSourceCommand(commands),
-      queryContainsSubqueries: astContext.queryContainsSubqueries,
-    };
+    return commandStartAfter(commands);
   }
 
   // ToDo: Reconsider where it belongs when this is resolved https://github.com/elastic/kibana/issues/216492
@@ -76,6 +84,15 @@ export const locateCursor = ({
   }
 
   const { command, option, isCursorInSubquery } = astContext;
+  const name = nameBeingWritten(innerText, command, innerText.length);
+
+  // While the first word of a name of several words is typed, a command starts, as with any
+  // other name; after it, the name is finished before anything else.
+  if (name) {
+    return name.wholeWords === 0
+      ? commandStartAfter(commands.filter((written) => written.location.min < command.location.min))
+      : { kind: 'commandName', command };
+  }
 
   return { kind: 'inCommand', command, option, isCursorInSubquery };
 };

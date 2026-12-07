@@ -34,6 +34,15 @@ describe('LOOKUP JOIN in the editor', () => {
     );
   });
 
+  it('is one of the commands that can start while its first word is typed, in a branch too', async () => {
+    for (const query of ['FROM logs | LOOKUP▮', 'FROM logs | FORK (LOOKUP▮']) {
+      const { labels, accept } = await editor.at(query);
+
+      expect(labels).toEqual(expect.arrayContaining(['LOOKUP JOIN', 'WHERE', 'LIMIT']));
+      expect(accept('LOOKUP JOIN')).toBe(query.replace('LOOKUP▮', 'LOOKUP JOIN ▮'));
+    }
+  });
+
   it('joins with an index made for it, and with no other', async () => {
     expect((await editor.at('FROM logs | LOOKUP JOIN ▮')).labels).toEqual(['hosts']);
   });

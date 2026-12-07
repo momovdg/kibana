@@ -85,30 +85,30 @@ the query (`readQueryAtCursor`), finds where the cursor is (`locateCursor`: in a
 where a command starts, after the `?` of a control, or inside a command), lets the code of
 that place make the suggestions (`suggestAtPlace`), and orders and ranges them
 (`finalizeSuggestions`). Inside a command, it calls the command's autocomplete, which is the
-second level and is described here.
+second level and is described here. A name of several words (`LOOKUP JOIN`, `INLINE STATS`)
+is finished at the first level, before the command is asked; so is what is written in the
+brackets of a branch, which the command hands back (`suggestInBrackets`).
 
 `createSpecAutocomplete(spec)` in `spec_autocomplete.ts` runs these steps for every request:
 
-1. **The command name** (`command_name.ts`). While a name of several words is being written
-   (`LOOKUP JOIN`, `INLINE STATS`), what is left of it is offered and nothing else.
-2. **The cursor** (`cursor.ts`, `tokens.ts`). The text from the command name to the cursor is
+1. **The cursor** (`cursor.ts`, `tokens.ts`). The text from the command name to the cursor is
    lexed with the ES|QL lexer. The result is the tokens written, the word being typed (if
    any), the brackets open at the cursor, and the cursor position: `at_start`, `in_word` or
    `after_written`.
-3. **Entities** (`slots/entity_load.ts`). Each kind of entity the spec names asks the editor
+2. **Entities** (`slots/entity_load.ts`). Each kind of entity the spec names asks the editor
    for what exists (policies, indices, endpoints), once.
-4. **Matching** (`match.ts`, `read_nodes.ts`, `read_slot.ts`, `read_any_order.ts`,
+3. **Matching** (`match.ts`, `read_nodes.ts`, `read_slot.ts`, `read_any_order.ts`,
    `reading.ts`). The tokens are read against the spec. Where the spec has a choice the tokens
    are read each way, so there can be several readings. The result is a list of `Expected`:
    what the spec allows at the cursor (a slot, a keyword, a symbol, a list separator, the end
    of the command). Text that does not follow the spec gives an empty list.
-5. **Offering** (`offer.ts`, `slots/`). Each `Expected` is turned into suggestion items. A
+4. **Offering** (`offer.ts`, `slots/`). Each `Expected` is turned into suggestion items. A
    slot is offered by the code of its role; keywords, symbols, the comma and the pipe are
    built by the engine.
-6. **Spacing** (`format.ts`). Every item gets its spaces from one table (`SPACING`), by what
+5. **Spacing** (`format.ts`). Every item gets its spaces from one table (`SPACING`), by what
    kind of thing it is and by the cursor position. Item builders write no spaces themselves.
 
-Two points in step 4 are worth knowing before reading the code:
+Two points in step 3 are worth knowing before reading the code:
 
 - **A value that can be read two ways.** In `STATS x▮`, `x` can be a new name or a column.
   Each role says whether a written value `fits` its slot (a column fits if it exists); the

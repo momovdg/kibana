@@ -6,6 +6,7 @@
  * your election, the "Elastic License 2.0", the "GNU Affero General Public
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
+import { suggest as suggestInEditor } from '../../../language/autocomplete/autocomplete';
 import type { ESQLFieldWithMetadata } from '@kbn/esql-types';
 import { Parser } from '@elastic/esql';
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
@@ -43,12 +44,17 @@ describe('INLINE STATS Multi-token Autocomplete', () => {
   });
 
   describe('Multi-token command recognition', () => {
+    // A name of several words is finished by the editor's entry point, before the command is
+    // asked: it is asked there.
+    const textsAtEndOf = async (query: string) =>
+      (await suggestInEditor(query, query.length)).map(({ text }) => text);
+
     test('suggests STATS when typing "INLINE " with space', async () => {
-      await inlineStatsExpectSuggestions('FROM a | INLINE ', ['STATS '], mockCallbacks);
+      expect(await textsAtEndOf('FROM a | INLINE ')).toEqual(['STATS ']);
     });
 
     test('suggests STATS when typing partial "INLINE S"', async () => {
-      await inlineStatsExpectSuggestions('FROM a | INLINE S', ['STATS '], mockCallbacks);
+      expect(await textsAtEndOf('FROM a | INLINE S')).toEqual(['STATS ']);
     });
   });
 
