@@ -177,12 +177,23 @@ export const matchSpec = (
   const sure = readings.filter((reading) => !reading.pending);
   // What is written after the cursor counts for what follows the word too.
   const withWord = word ? fitting(readSpec(spec, [...tokens, word], after)) : [];
-  const expected = expectedBy(word ? sure : fitting(sure)).map((item) => {
+  const read = word ? sure : fitting(sure);
+  // A word that is read as a new name is not also a whole value: what follows a value does not
+  // come after it.
+  const isNameAsRead = (value: WrittenValue | undefined): boolean =>
+    value !== undefined &&
+    read.some(({ written }) => {
+      const name = written[written.length - 1];
+
+      return name?.slot.role === 'newName' && name.index === value.index && name.end === value.end;
+    });
+  const valued = pending.filter(({ written }) => !isNameAsRead(written[written.length - 1]));
+  const expected = expectedBy(read).map((item) => {
     if (item.kind !== 'slot') {
       return item;
     }
 
-    const then = expectedAfter(item.slot, pending);
+    const then = expectedAfter(item.slot, valued);
     const afterWord = expectedAfter(item.slot, withWord);
 
     return {

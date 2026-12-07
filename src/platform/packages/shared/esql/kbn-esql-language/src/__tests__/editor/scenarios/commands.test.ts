@@ -158,6 +158,49 @@ describe('the commands of a query', () => {
     });
   });
 
+  // Main offered something after such a comma in some commands, by accident rather than by
+  // intent (WHERE offered AND, LIMIT its numbers): the owner decided on Dec 7 that none is valid.
+  describe.each([
+    'FROM logs | WHERE bytes > 1',
+    'FROM logs | MV_EXPAND bytes',
+    'FROM logs | DENSE_VECTOR vec = message',
+    'PROMQL step=5m',
+  ])('%s', (written) => {
+    it('offers nothing after a comma, which the command does not take there', async () => {
+      expect((await editor.at(`${written},▮`)).labels).toEqual([]);
+      expect((await editor.at(`${written}, ▮`)).labels).toEqual([]);
+    });
+  });
+
+  // A name no column has may be one the query is given: what follows it is offered, as for any
+  // other value. Where a name can be given, a lone word is that name.
+  describe('after a name that no column has', () => {
+    it('goes on as after a column, where a value is read', async () => {
+      const known = (await editor.at('FROM logs | SORT bytes ▮')).labels;
+
+      expect((await editor.at('FROM logs | SORT nope ▮')).labels.slice(0, 7)).toEqual(
+        known.slice(0, 7)
+      );
+      expect((await editor.at('FROM logs | EVAL x = nope ▮')).labels).toEqual(
+        expect.arrayContaining(['|', ','])
+      );
+      expect((await editor.at('FROM logs | SORT nope ASC ▮')).labels).toEqual(
+        (await editor.at('FROM logs | SORT bytes ASC ▮')).labels
+      );
+    });
+
+    it('goes on with the word right against it being typed', async () => {
+      // What a value of an unknown type can be followed by, operators apart.
+      expect((await editor.at('FROM logs | SORT nope ASC▮')).labels.slice(0, 7)).toEqual(
+        (await editor.at('FROM logs | SORT bytes ASC▮')).labels.slice(0, 7)
+      );
+    });
+
+    it('is the name of what follows, where one can be given', async () => {
+      expect((await editor.at('FROM logs | COMPLETION nope ▮')).labels).toEqual(['=']);
+    });
+  });
+
   describe('what a command reads a value from', () => {
     const aggregating = [...aggFunctionDefinitions, ...timeSeriesAggFunctionDefinitions].map(
       ({ name }) => name.toUpperCase()

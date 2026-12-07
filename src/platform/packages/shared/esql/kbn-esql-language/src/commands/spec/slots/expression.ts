@@ -28,6 +28,19 @@ import { findExpressionRoot } from './expression_root';
 import { scopeOf } from './expression_scope';
 import { offerAround } from './typed_word';
 import { buildValueToFill, buildVectorToFill } from './fill';
+import { isKnownColumn } from './column';
+
+// A name on its own, as a column or a new column is written.
+const NAME_ALONE = /^(`[^`]+`|[\w.@]+)$/;
+
+/**
+ * Whether a written value is a name that no column has. It can be a new name or a column the
+ * query is given: while a spec lets a name be given, it is the first.
+ */
+export const isUnknownName = (
+  text: string,
+  asked: Pick<OfferContext, 'references' | 'context'>
+): boolean => NAME_ALONE.test(text) && !isKnownColumn(undefined, text, asked);
 
 // The number of bars a histogram aims for, where the editor says none.
 const BARS = 50;
@@ -164,7 +177,17 @@ export const offerExpression = async (
   const computesNothing = computed && !isNamed && root && isColumn(root);
   // A column that the query shares with what it is joined with is a whole condition.
   const isShared = root !== undefined && isColumn(root) && scope.shared?.has(root.name) === true;
-  const isWhole = !insideFunction && ((isComplete && hasItsType && !computesNothing) || isShared);
+  // A name that no column has may still be one the query is given: the type of what it holds
+  // is not known, so it is whole wherever the slot asks for none.
+  const isUnknown =
+    root !== undefined &&
+    isColumn(root) &&
+    !type &&
+    !scope.context?.columns?.has(root.name) &&
+    !scope.context?.columns?.has(unquoted(root.name));
+  const isWhole =
+    !insideFunction &&
+    ((isComplete && hasItsType && !computesNothing) || isShared || (isUnknown && !computesNothing));
   // Nothing of it is written before the cursor, or the word being typed there.
   const isStarting = start === undefined;
 
