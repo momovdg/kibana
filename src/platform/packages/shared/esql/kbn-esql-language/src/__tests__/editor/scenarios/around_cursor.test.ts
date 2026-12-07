@@ -35,4 +35,14 @@ describe('what is written around the cursor', () => {
   ])('offers no comma in a text that is being typed: %s', async (query) => {
     expect((await editor.typing(query)).shown).not.toContain(',');
   });
+  it('takes a name that starts with @ as one word, which what is chosen takes the place of', async () => {
+    for (const written of ['WHERE @t▮', 'KEEP @t▮', 'SORT @ti▮', 'EVAL x = @t▮']) {
+      const typed = await editor.typing(`FROM logs | ${written}`);
+
+      expect(typed.shown).toEqual(['@timestamp']);
+      expect(typed.accept('@timestamp').replace(/ ?▮$/, '')).toBe(
+        `FROM logs | ${written.replace(/@\w+▮/, '@timestamp')}`
+      );
+    }
+  });
 });

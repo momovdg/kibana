@@ -24,6 +24,9 @@ interface SuggestionRangeToReplace {
 
 const ENDS_WITH_WHITESPACE_REGEX = /\s$/;
 
+/** Whether a token starts as a name does: with a word character, or with the `@` of `@timestamp`. */
+const startsName = (text: string): boolean => startsWithWordChar(text[0]) || /^@\w/.test(text);
+
 interface LexerToken {
   text: string;
   start: number;
@@ -111,7 +114,7 @@ function computePrefixRangeFromTokens(query: string, tokens: EsqlLexerToken[]): 
   }
 
   // Structural delimiters like ( ) , . = are not valid prefixes — cursor is in an empty position
-  if (!startsWithWordChar(lastToken.text[0])) {
+  if (!startsName(lastToken.text)) {
     return getPrefixResultAfterDelimiter(query, visibleTokens);
   }
 
@@ -394,7 +397,7 @@ function getTrailingDotFieldPrefix(query: string, tokens: LexerToken[]) {
 
   if (
     previousToken.stop + 1 !== dotToken.start ||
-    (!startsWithWordChar(previousToken.text[0]) && !previousToken.text.startsWith('`'))
+    (!startsName(previousToken.text) && !previousToken.text.startsWith('`'))
   ) {
     return;
   }
