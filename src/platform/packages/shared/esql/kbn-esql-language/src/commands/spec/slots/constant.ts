@@ -144,7 +144,11 @@ export const offerConstants = (
     ...(pointInTime ? offerPointsInTime(position) : []),
   ];
   const isWhole = word !== undefined && isWholeValue(word.text, proposed, slot);
-  const { items, afterWord: following } = offerAround(
+  const {
+    items,
+    afterWord: following,
+    isWordWhole,
+  } = offerAround(
     proposed.map((item) => withSymbol(item, followedBy)),
     word?.text,
     isWhole,
@@ -160,5 +164,5 @@ export const offerConstants = (
         ...(valueToFill ? [buildValueToFill(valueToFill, position)] : []),
       ];
 
-  return { items: [...items, ...toFill], afterWord: following };
+  return { items: [...items, ...toFill], afterWord: following, isWordWhole };
 };

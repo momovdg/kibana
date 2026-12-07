@@ -93,4 +93,18 @@ describe('FUSE in the editor', () => {
       (await editor.at(`${BRANCHES} | FUSE linear WITH { "normalizer": "minmax" } ▮`)).labels
     ).toEqual(['GROUP BY', 'KEY BY', 'SCORE BY', 'New line ⏎', '|']);
   });
+
+  it('offers what follows a method once, right against it', async () => {
+    const afterMethod = await editor.at('FROM logs | FUSE rrf▮');
+
+    expect(afterMethod.labels).toEqual([
+      'GROUP BY',
+      'KEY BY',
+      'SCORE BY',
+      'WITH',
+      'New line ⏎',
+      '|',
+    ]);
+    expect(afterMethod.accept('GROUP BY')).toBe('FROM logs | FUSE rrf GROUP BY ▮');
+  });
 });

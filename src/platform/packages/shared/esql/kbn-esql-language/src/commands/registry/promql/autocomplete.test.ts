@@ -879,7 +879,7 @@ describe('after query (pipe suggestions)', () => {
 
 describe('param value suggestions', () => {
   test('suggests durations for step=', async () => {
-    await expectPromqlSuggestions('PROMQL step=', { textsContain: [' "${0:5m}"'] }, mockCallbacks);
+    await expectPromqlSuggestions('PROMQL step=', { textsContain: ['"${0:5m}"'] }, mockCallbacks);
   });
 
   test('suggests the step value in front of one that is written', async () => {
@@ -899,8 +899,8 @@ describe('param value suggestions', () => {
     await expectPromqlSuggestions(
       'PROMQL start=',
       {
-        // Right against the `=`, with the space that comes before a value and the one after.
-        textsContain: TIME_SYSTEM_PARAMS.map((param) => ` ${param} `),
+        // Right against the `=`, as it is written: with the space that comes after a value.
+        textsContain: TIME_SYSTEM_PARAMS.map((param) => `${param} `),
         labelsNotContain: promqlFunctionLabels,
       },
       mockCallbacks
@@ -911,8 +911,8 @@ describe('param value suggestions', () => {
     await expectPromqlSuggestions(
       'PROMQL time=',
       {
-        // Right against the `=`, with the space that comes before a value and the one after.
-        textsContain: TIME_SYSTEM_PARAMS.map((param) => ` ${param} `),
+        // Right against the `=`, as it is written: with the space that comes after a value.
+        textsContain: TIME_SYSTEM_PARAMS.map((param) => `${param} `),
         labelsNotContain: promqlFunctionLabels,
       },
       mockCallbacks

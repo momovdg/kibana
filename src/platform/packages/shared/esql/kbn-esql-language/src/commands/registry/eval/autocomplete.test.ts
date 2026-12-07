@@ -253,14 +253,11 @@ describe('EVAL Autocomplete', () => {
   });
 
   test('after assignment', async () => {
-    // Right against the `=`, what comes next has the space before it.
-    await evalExpectSuggestions(
-      'from a | eval a=',
-      withSpaceBefore([
-        ...withSpace(getFieldNamesByType('any')),
-        ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
-      ])
-    );
+    // Right against the `=`, what comes next is written against it too.
+    await evalExpectSuggestions('from a | eval a=', [
+      ...withSpace(getFieldNamesByType('any')),
+      ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),
+    ]);
     await evalExpectSuggestions('from a | eval a=abs(doubleField), b= ', [
       ...withSpace(getFieldNamesByType('any')),
       ...getFunctionSignaturesByReturnType(Location.EVAL, 'any', { scalar: true }),

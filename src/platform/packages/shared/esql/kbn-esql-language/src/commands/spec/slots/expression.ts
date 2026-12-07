@@ -12,6 +12,8 @@ import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { ESQLVariableType } from '@kbn/esql-types';
 import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
 import { parseAutocompleteQuery } from '../../../language/shared/parse_for_autocomplete_query';
+import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
+import type { ISuggestionItem } from '../../registry/types';
 import { unquoted } from '../references';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
@@ -153,15 +155,28 @@ export const offerExpression = async (
   // Nothing of it is written before the cursor, or the word being typed there.
   const isStarting = start === undefined;
 
+  // A value starts where the expression does, and after an operator in it.
+  const startsValue =
+    isStarting ||
+    ((found.position === 'after_operator' || found.position === 'after_not') &&
+      cursor.open.length === 0);
+
   const histogram = dateHistogram && isStarting ? [await buildDateHistogram(context)] : [];
 
+  // A text that is still open is no value yet: no comma follows what is typed in it.
+  const canFollow = (item: ISuggestionItem) =>
+    !cursor.isInText || item.category !== SuggestionCategory.COMMA;
+
   const items = [
-    ...suggestions.map((item) =>
-      formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
-    ),
+    ...suggestions
+      .filter(canFollow)
+      .map((item) =>
+        formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
+      ),
     ...histogram,
-    // A text to fill in is offered where nothing is typed: it takes the place of nothing.
-    ...(valueToFill && isStarting && !cursor.word
+    // A text to fill in is a value: it is offered where one starts and nothing is typed, at
+    // the start of the expression or after an operator in it.
+    ...(valueToFill && startsValue && !cursor.word
       ? [buildValueToFill(valueToFill, cursor.position)]
       : []),
   ];

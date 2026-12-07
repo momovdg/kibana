@@ -20,7 +20,8 @@ import { offerSlot } from './slots/roles';
 import { isKeywordWrittenNext, symbolWrittenAfter } from './written_next';
 
 /** The cursor, as an offer reads it. */
-type OfferCursor = Omit<Cursor, 'hasUnreadText'> & Partial<Pick<Cursor, 'hasUnreadText'>>;
+type OfferCursor = Omit<Cursor, 'hasUnreadText' | 'isInText'> &
+  Partial<Pick<Cursor, 'hasUnreadText' | 'isInText'>>;
 
 /** What an offer can read: the query and its command, what the editor knows, the cursor. */
 export interface OfferContext {

@@ -129,9 +129,9 @@ describe('PROMQL in the editor', () => {
     expect((await editor.at('PROMQL index=metrics start=▮')).labels).toEqual(range);
     expect((await editor.at('PROMQL index=metrics time=▮')).labels).toEqual(range);
     expect(buckets.labels).toEqual(['Insert number of buckets']);
-    expect(buckets.accept('Insert number of buckets')).toBe('PROMQL index=metrics buckets= ▮100');
+    expect(buckets.accept('Insert number of buckets')).toBe('PROMQL index=metrics buckets=▮100');
     expect(interval.labels).toEqual(['Insert duration']);
-    expect(interval.accept('Insert duration')).toBe('PROMQL index=metrics scrape_interval= "▮1m"');
+    expect(interval.accept('Insert duration')).toBe('PROMQL index=metrics scrape_interval="▮1m"');
   });
 
   it('leaves out the options that cannot be written with one that is', async () => {

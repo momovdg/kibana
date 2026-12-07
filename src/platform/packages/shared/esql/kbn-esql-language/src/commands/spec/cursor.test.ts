@@ -41,10 +41,10 @@ describe('what is written of a command up to the cursor', () => {
       position: 'in_word',
       word: { text: '`a b`.c', start: 14 },
     });
-    expect(cursorAt('FROM a | KEEP x, `a b`.`c d`')).toMatchObject({
-      word: { text: '`a b`.`c d`', start: 17 },
+    expect(cursorAt('FROM a | KEEP x, `a b`.`c d`.e')).toMatchObject({
+      word: { text: '`a b`.`c d`.e', start: 17 },
     });
-    expect(texts('FROM a | KEEP x, `a b`.`c d`')).toEqual(['x', ',']);
+    expect(texts('FROM a | KEEP x, `a b`.`c d`.e')).toEqual(['x', ',']);
   });
 
   it('takes a name that touches the cursor as still being typed, whatever it ends with', () => {
@@ -122,11 +122,13 @@ describe('what is written of a command up to the cursor', () => {
     ]);
   });
 
-  it('reads a name in quotes as one word, whatever is written in it', () => {
+  it('takes a name as written once its quotes are closed', () => {
     const cursor = cursorAt('FROM a | KEEP bytes, `my field`');
+    const parts = cursorAt('FROM a | KEEP `a b`.`c d`');
 
-    expect(cursor).toMatchObject({ position: 'in_word', word: { text: '`my field`' } });
-    expect(cursor.tokens.map(({ text }) => text)).toEqual(['bytes', ',']);
+    expect(cursor).toMatchObject({ position: 'after_written', word: undefined });
+    expect(cursor.tokens.map(({ text }) => text)).toEqual(['bytes', ',', '`my field`']);
+    expect(parts).toMatchObject({ position: 'after_written', word: undefined });
   });
 
   it('says of each bracket open at the cursor which function it is the call of', () => {

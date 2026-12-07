@@ -49,8 +49,9 @@ export const buildKeywordItem = (
   }
 
   // One that opens a clause comes with all of it: the text after its symbol, to be typed
-  // over, and the keyword that closes the clause.
-  if (filledWith) {
+  // over, and the keyword that closes the clause. Where the symbol is written after the cursor
+  // the clause is there: the word comes alone.
+  if (filledWith && followedBy) {
     const { text: fill, closedBy } = filledWith;
     const assigned = withSymbol(item, followedBy);
 

@@ -123,4 +123,11 @@ describe('DENSE_VECTOR in the editor', () => {
         .labels
     ).toEqual(['my_embedding']);
   });
+
+  it('offers the word of the suffix alone where its symbol is written after the cursor', async () => {
+    const { labels } = await editor.at('FROM logs | DENSE_VECTOR ▮= "x" ON message');
+
+    expect(labels).toContain('suffix');
+    expect(labels.join(' ')).not.toContain('undefined');
+  });
 });

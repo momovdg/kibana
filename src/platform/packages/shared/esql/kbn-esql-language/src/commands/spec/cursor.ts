@@ -8,6 +8,7 @@
  */
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
+import { QUOTE } from './format';
 import { depthOf, lex, ofCommand, wordsOfName, type SpecToken } from './tokens';
 
 /*
@@ -28,9 +29,10 @@ import { depthOf, lex, ofCommand, wordsOfName, type SpecToken } from './tokens';
 
 /**
  * Where the cursor is, by what is right before it. At the start of something: after a space,
- * or right against what opens it, as a bracket. In a word that is still being typed. Or after
- * something that is written whole, as a comma, an operator, a closing bracket or a closed
- * string, which what comes next is no part of.
+ * or right against what opens it, as a bracket, or against an operator that is itself written
+ * against the word before it, as in `x=`: that is how its writer spaces it. In a word that is
+ * still being typed. Or after something that is written whole, as a comma, an operator, a
+ * closing bracket or a closed string, which what comes next is no part of.
  */
 export type CursorPosition = 'at_start' | 'in_word' | 'after_written';
 
@@ -48,6 +50,8 @@ export interface Cursor {
   open: Array<string | undefined>;
   /** The lexer reports something written that it makes no token of: the text cannot be followed. */
   hasUnreadText: boolean;
+  /** The cursor is in a text whose closing quote is not written before it. */
+  isInText: boolean;
 }
 
 // Everything from the last space, comma, `=`, bracket or cast (`::`) to the cursor. A colon
@@ -59,9 +63,25 @@ const WORD = /(?:[^\s,=:()[\]{}]|(?<=\w):(?!:))+$/;
 // bracket or brace, the `::` of a cast and the dot of a name.
 const GOES_ON = /[\w`(\[{.:?]$/;
 
+// A name in quotes that is closed: its two quotes are there.
+const QUOTED_NAME = /^`(?:[^`]|``)*`$/;
+
 /** Whether a token that ends at the cursor is written whole. None ends there after a space. */
 export const isWrittenWhole = (touching: string | undefined): boolean =>
   touching !== undefined && !GOES_ON.test(touching);
+
+// An operator that has a space on both sides, where its writer gives it some.
+const SPACED_OPERATOR = /^[=<>!]+$/;
+
+/** Whether the token at the cursor is an operator written right against what is before it. */
+const isWrittenTight = (tokens: SpecToken[]): boolean => {
+  const [before, last] = tokens.slice(-2);
+
+  return last !== undefined && SPACED_OPERATOR.test(last.text) && before?.end === last.start;
+};
+
+// What joins a name to what is written after it: the type of a cast, the selector of a source.
+const JOINS_NAME = '::';
 
 /** Where the name that some tokens end with starts: its parts are written against each other. */
 const startOfName = (tokens: SpecToken[]): number => {
@@ -104,28 +124,36 @@ export const readCursor = (innerText: string, command: ESQLAstAllCommands): Curs
   const touching = last?.end === innerText.length ? last : undefined;
   // Right against the name of the command, nothing is being typed: the name is written.
   const isAfterName = innerText.length === endOfName(lexed, command);
-  // A name can still go on, whatever it ends with: a pattern ends with a `*`.
-  const isAfterWritten = isAfterName || (!touching?.isName && isWrittenWhole(touching?.text));
+  // A name can still go on, whatever it ends with: a pattern ends with a `*`. One in quotes
+  // that are closed is written.
+  const isAfterWritten =
+    isAfterName ||
+    (touching?.isName ? QUOTED_NAME.test(touching.text) : isWrittenWhole(touching?.text));
   // The word is read from the text: the lexer gives no token for a character it does not know.
   const [typed = ''] = isAfterWritten ? [] : (innerText.match(WORD) ?? []);
+  // What is written after a `::` is a part of what is before it, as a cast or a selector.
+  const joinsName = touching?.text === JOINS_NAME && all[all.length - 2]?.end === touching.start;
   // A name is one word, whatever is written in it: its parts in quotes and its dots too.
   const wordStart = Math.min(
     innerText.length - typed.length,
-    !isAfterWritten && touching?.isName ? startOfName(all) : innerText.length
+    !isAfterWritten && touching?.isName ? startOfName(all) : innerText.length,
+    joinsName ? startOfName(all.slice(0, -1)) : innerText.length
   );
   const word = innerText.slice(wordStart);
-  const position = isAfterWritten ? 'after_written' : word ? 'in_word' : 'at_start';
+  const isTight = isAfterWritten && touching !== undefined && isWrittenTight(lexed);
+  const position = isAfterWritten && !isTight ? 'after_written' : word ? 'in_word' : 'at_start';
+  const unread = unreadOffsets.filter((offset) => offset >= command.location.min);
 
   return {
     tokens: all.filter(({ end }) => end <= wordStart),
     word: word ? { text: word, start: wordStart, end: innerText.length } : undefined,
     position,
     open: openIn(all),
-    hasUnreadText: unreadOffsets.some(
-      (offset) =>
-        offset >= command.location.min &&
-        // Before the word, or the quote that opens a string the cursor is in.
-        (offset < wordStart || innerText[offset] === '"')
+    hasUnreadText: unread.some(
+      // Before the word, or the quote that opens a string the cursor is in.
+      (offset) => offset < wordStart || innerText[offset] === QUOTE
     ),
+    // The lexer makes no token of a text that is not closed: its quote is left unread.
+    isInText: unread.some((offset) => innerText[offset] === QUOTE),
   };
 };

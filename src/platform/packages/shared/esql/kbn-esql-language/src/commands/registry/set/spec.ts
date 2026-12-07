@@ -12,15 +12,6 @@ import { choice, slot, symbol, type CommandSpec } from '../../spec/types';
 
 const setting = slot('entity', { entity: 'setting' });
 
-const about = (key: string, defaultMessage: string) =>
-  i18n.translate(`esqlLanguage.esql.autocomplete.set.${key}`, { defaultMessage });
-
-/** A value listed under a name of its own, with what the editor says about it. */
-const namedValue = (key: string, label: string, detail: string) => ({
-  label: about(`approximate.${key}Label`, label),
-  detail: about(`approximate.${key}Detail`, detail),
-});
-
 /** The value of a setting: what it can be depends on the setting. */
 const value = slot('constant', {
   valuesBy: {
@@ -29,38 +20,45 @@ const value = slot('constant', {
       project_routing: {
         quoted: true,
         values: {
-          '_alias:_origin': about(
-            'projectRouting.currentProjectDoc',
-            'Search only the current project'
+          '_alias:_origin': i18n.translate(
+            'esqlLanguage.esql.autocomplete.set.projectRouting.currentProjectDoc',
+            { defaultMessage: 'Search only the current project' }
           ),
-          '_alias:*': about('projectRouting.allProjectsDoc', 'Search all projects'),
+          '_alias:*': i18n.translate(
+            'esqlLanguage.esql.autocomplete.set.projectRouting.allProjectsDoc',
+            { defaultMessage: 'Search all projects' }
+          ),
         },
       },
       unmapped_fields: {
         quoted: true,
         values: {
-          DEFAULT: about(
-            'unmappedFields.failDoc',
-            'Fails the query if unmapped fields are present'
-          ),
-          NULLIFY: about('unmappedFields.nullifyDoc', 'Treats unmapped fields as null values'),
-          LOAD: about(
-            'unmappedFields.loadDoc',
-            'Attempts to load the fields from the source that are explicitly mentioned in the query'
-          ),
-          LOAD_ALL: about(
-            'unmappedFields.loadAllDoc',
-            'Attempts to load all the fields from the source, even if they are not mentioned in the query'
-          ),
+          DEFAULT: i18n.translate('esqlLanguage.esql.autocomplete.set.unmappedFields.failDoc', {
+            defaultMessage: 'Fails the query if unmapped fields are present',
+          }),
+          NULLIFY: i18n.translate('esqlLanguage.esql.autocomplete.set.unmappedFields.nullifyDoc', {
+            defaultMessage: 'Treats unmapped fields as null values',
+          }),
+          LOAD: i18n.translate('esqlLanguage.esql.autocomplete.set.unmappedFields.loadDoc', {
+            defaultMessage:
+              'Attempts to load the fields from the source that are explicitly mentioned in the query',
+          }),
+          LOAD_ALL: i18n.translate('esqlLanguage.esql.autocomplete.set.unmappedFields.loadAllDoc', {
+            defaultMessage:
+              'Attempts to load all the fields from the source, even if they are not mentioned in the query',
+          }),
         },
       },
       approximation: {
         values: {
-          false: about(
-            'approximate.disallowApproximateResults',
-            'Default - do not approximate results'
+          false: i18n.translate(
+            'esqlLanguage.esql.autocomplete.set.approximate.disallowApproximateResults',
+            { defaultMessage: 'Default - do not approximate results' }
           ),
-          true: about('approximate.allowApproximateResults', 'Allow approximate results'),
+          true: i18n.translate(
+            'esqlLanguage.esql.autocomplete.set.approximate.allowApproximateResults',
+            { defaultMessage: 'Allow approximate results' }
+          ),
         },
       },
     },
@@ -76,17 +74,70 @@ const parameters = slot('map', {
         confidence_level: {
           type: 'number',
           suggestedValues: {
-            '0.99': namedValue('highPrecision', 'High precision', 'High precision (99%)'),
-            '0.95': namedValue('standardPrecision', 'Standard', 'Standard (95%)'),
-            '0.9': namedValue('exploratoryPrecision', 'Exploratory', 'Exploratory (90%)'),
+            '0.99': {
+              label: i18n.translate(
+                'esqlLanguage.esql.autocomplete.set.approximate.highPrecisionLabel',
+                { defaultMessage: 'High precision' }
+              ),
+              detail: i18n.translate(
+                'esqlLanguage.esql.autocomplete.set.approximate.highPrecisionDetail',
+                { defaultMessage: 'High precision (99%)' }
+              ),
+            },
+            '0.95': {
+              label: i18n.translate(
+                'esqlLanguage.esql.autocomplete.set.approximate.standardPrecisionLabel',
+                { defaultMessage: 'Standard' }
+              ),
+              detail: i18n.translate(
+                'esqlLanguage.esql.autocomplete.set.approximate.standardPrecisionDetail',
+                { defaultMessage: 'Standard (95%)' }
+              ),
+            },
+            '0.9': {
+              label: i18n.translate(
+                'esqlLanguage.esql.autocomplete.set.approximate.exploratoryPrecisionLabel',
+                { defaultMessage: 'Exploratory' }
+              ),
+              detail: i18n.translate(
+                'esqlLanguage.esql.autocomplete.set.approximate.exploratoryPrecisionDetail',
+                { defaultMessage: 'Exploratory (90%)' }
+              ),
+            },
           },
         },
         rows: {
           type: 'number',
           suggestedValues: {
-            '100000': namedValue('rows100K', '100K rows', 'Return up to 100,000 rows'),
-            '500000': namedValue('rows500K', '500K rows', 'Return up to 500,000 rows'),
-            '1000000': namedValue('rows1M', '1M rows', 'Return up to 1,000,000 rows'),
+            '100000': {
+              label: i18n.translate(
+                'esqlLanguage.esql.autocomplete.set.approximate.rows100KLabel',
+                { defaultMessage: '100K rows' }
+              ),
+              detail: i18n.translate(
+                'esqlLanguage.esql.autocomplete.set.approximate.rows100KDetail',
+                { defaultMessage: 'Return up to 100,000 rows' }
+              ),
+            },
+            '500000': {
+              label: i18n.translate(
+                'esqlLanguage.esql.autocomplete.set.approximate.rows500KLabel',
+                { defaultMessage: '500K rows' }
+              ),
+              detail: i18n.translate(
+                'esqlLanguage.esql.autocomplete.set.approximate.rows500KDetail',
+                { defaultMessage: 'Return up to 500,000 rows' }
+              ),
+            },
+            '1000000': {
+              label: i18n.translate('esqlLanguage.esql.autocomplete.set.approximate.rows1MLabel', {
+                defaultMessage: '1M rows',
+              }),
+              detail: i18n.translate(
+                'esqlLanguage.esql.autocomplete.set.approximate.rows1MDetail',
+                { defaultMessage: 'Return up to 1,000,000 rows' }
+              ),
+            },
           },
         },
       },

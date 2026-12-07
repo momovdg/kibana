@@ -195,4 +195,8 @@ describe('FROM in the editor', () => {
       expect((await reading.at('FROM ▮')).accept('my-view')).toBe('FROM my-view▮');
     });
   });
+
+  it('offers nothing of the command right against the `::` of a selector', async () => {
+    expect((await editor.at('FROM logs::▮')).labels).not.toContain('METADATA');
+  });
 });

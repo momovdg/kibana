@@ -22,12 +22,6 @@ import {
 import { Location } from '../types';
 import { HIGHLIGHT_DEFAULT_PREFIX, HIGHLIGHT_PREFIX_KEYWORD } from './utils';
 
-const describe = (key: string, defaultMessage: string) =>
-  i18n.translate(`esqlLanguage.commands.highlight.autocomplete.${key}Description`, {
-    defaultMessage,
-    ignoreTag: true,
-  });
-
 const prefix = optional(
   word(HIGHLIGHT_PREFIX_KEYWORD, {
     opensClause: true,
@@ -66,84 +60,118 @@ const rest = [
       parameters: {
         analyzer: {
           type: 'string',
-          description: describe(
-            'analyzer',
-            'Analyzer used to re-analyze the ON fields before highlighting'
+          description: i18n.translate(
+            'esqlLanguage.commands.highlight.autocomplete.analyzerDescription',
+            {
+              defaultMessage: 'Analyzer used to re-analyze the ON fields before highlighting',
+              ignoreTag: true,
+            }
           ),
         },
         pre_tags: {
           type: 'string',
-          description: describe(
-            'preTags',
-            'HTML tag to insert before highlighted text (default: <em>)'
+          description: i18n.translate(
+            'esqlLanguage.commands.highlight.autocomplete.preTagsDescription',
+            {
+              defaultMessage: 'HTML tag to insert before highlighted text (default: <em>)',
+              ignoreTag: true,
+            }
           ),
           suggestedValues: ['<em>'],
         },
         post_tags: {
           type: 'string',
-          description: describe(
-            'postTags',
-            'HTML tag to insert after highlighted text (default: </em>)'
+          description: i18n.translate(
+            'esqlLanguage.commands.highlight.autocomplete.postTagsDescription',
+            {
+              defaultMessage: 'HTML tag to insert after highlighted text (default: </em>)',
+              ignoreTag: true,
+            }
           ),
           suggestedValues: ['</em>'],
         },
         number_of_fragments: {
           type: 'number',
-          description: describe(
-            'numberOfFragments',
-            'Maximum number of fragments to return (default: 5)'
+          description: i18n.translate(
+            'esqlLanguage.commands.highlight.autocomplete.numberOfFragmentsDescription',
+            {
+              defaultMessage: 'Maximum number of fragments to return (default: 5)',
+              ignoreTag: true,
+            }
           ),
           suggestedValues: ['5'],
         },
         fragment_size: {
           type: 'number',
-          description: describe(
-            'fragmentSize',
-            'Size of each fragment in characters (default: 100)'
+          description: i18n.translate(
+            'esqlLanguage.commands.highlight.autocomplete.fragmentSizeDescription',
+            {
+              defaultMessage: 'Size of each fragment in characters (default: 100)',
+              ignoreTag: true,
+            }
           ),
           suggestedValues: ['100'],
         },
         encoder: {
           type: 'string',
-          description: describe(
-            'encoder',
-            'Encoding for highlighted text: default or html (default: default)'
+          description: i18n.translate(
+            'esqlLanguage.commands.highlight.autocomplete.encoderDescription',
+            {
+              defaultMessage: 'Encoding for highlighted text: default or html (default: default)',
+              ignoreTag: true,
+            }
           ),
           suggestedValues: ['default', 'html'],
         },
         boundary_scanner: {
           type: 'string',
-          description: describe(
-            'boundaryScanner',
-            'How to split fragments: sentence or word (default: sentence)'
+          description: i18n.translate(
+            'esqlLanguage.commands.highlight.autocomplete.boundaryScannerDescription',
+            {
+              defaultMessage: 'How to split fragments: sentence or word (default: sentence)',
+              ignoreTag: true,
+            }
           ),
           suggestedValues: ['sentence', 'word'],
         },
         boundary_scanner_locale: {
           type: 'string',
-          description: describe(
-            'boundaryScannerLocale',
-            'Locale for boundary scanning (default: Locale.ROOT)'
+          description: i18n.translate(
+            'esqlLanguage.commands.highlight.autocomplete.boundaryScannerLocaleDescription',
+            {
+              defaultMessage: 'Locale for boundary scanning (default: Locale.ROOT)',
+              ignoreTag: true,
+            }
           ),
         },
         order: {
           type: 'string',
-          description: describe('order', 'Order of fragments: none or score (default: none)'),
+          description: i18n.translate(
+            'esqlLanguage.commands.highlight.autocomplete.orderDescription',
+            { defaultMessage: 'Order of fragments: none or score (default: none)', ignoreTag: true }
+          ),
           suggestedValues: ['none', 'score'],
         },
         no_match_size: {
           type: 'number',
-          description: describe(
-            'noMatchSize',
-            'Minimum characters to return when there is no match, extended to the next boundary (default: 0)'
+          description: i18n.translate(
+            'esqlLanguage.commands.highlight.autocomplete.noMatchSizeDescription',
+            {
+              defaultMessage:
+                'Minimum characters to return when there is no match, extended to the next boundary (default: 0)',
+              ignoreTag: true,
+            }
           ),
           suggestedValues: ['0'],
         },
         max_analyzed_offset: {
           type: 'number',
-          description: describe(
-            'maxAnalyzedOffset',
-            'Maximum character offset to analyze, or -1 to unset (default: -1)'
+          description: i18n.translate(
+            'esqlLanguage.commands.highlight.autocomplete.maxAnalyzedOffsetDescription',
+            {
+              defaultMessage: 'Maximum character offset to analyze, or -1 to unset (default: -1)',
+              ignoreTag: true,
+            }
           ),
           suggestedValues: ['-1'],
         },

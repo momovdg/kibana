@@ -284,7 +284,7 @@ const POSITIONS: Position[] = [
     ],
     false,
   ],
-  ['FROM logs | EVAL x = DATE_EXTRACT("▮', [','], false],
+  ['FROM logs | EVAL x = DATE_EXTRACT("▮', [], false],
   [
     'FROM logs | EVAL x = DATE_EXTRACT("year", ▮',
     ['Choose from the time picker', '?_tend', '?_tstart', '@timestamp'],

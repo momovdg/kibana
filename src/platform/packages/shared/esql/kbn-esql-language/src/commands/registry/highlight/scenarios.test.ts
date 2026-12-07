@@ -97,4 +97,18 @@ describe('HIGHLIGHT in the editor', () => {
     expect(shown).toEqual(['WITH']);
     expect(accept('WITH')).toBe('FROM articles | HIGHLIGHT "elastic" WITH { ▮ }');
   });
+
+  it('offers the word of a clause alone where its symbol is written after the cursor', async () => {
+    const { labels, accept } = await editor.at('FROM articles | HIGHLIGHT ▮= "x"');
+
+    expect(labels).toContain('prefix');
+    expect(labels.join(' ')).not.toContain('undefined');
+    expect(accept('prefix')).toBe('FROM articles | HIGHLIGHT prefix ▮= "x"');
+  });
+
+  it('takes a text after AND, OR and NOT too', async () => {
+    expect((await editor.at('FROM articles | HIGHLIGHT "fox" AND ▮')).labels).toContain(
+      'The text to highlight'
+    );
+  });
 });

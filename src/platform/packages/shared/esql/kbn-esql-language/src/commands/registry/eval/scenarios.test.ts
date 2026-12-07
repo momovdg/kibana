@@ -84,4 +84,11 @@ describe('EVAL in the editor', () => {
     expect((await editor.at('FROM logs | EVAL x = message + 1 ▮')).labels).not.toContain('=');
     expect((await editor.at('FROM logs | EVAL x = NOW() - 1 ▮')).labels).not.toContain('=');
   });
+
+  it('offers the `=` after a name in quotes, not another name', async () => {
+    expect((await editor.at('FROM logs | EVAL `my col`▮')).labels).toEqual(['=']);
+    expect((await editor.at('FROM logs | EVAL `my col`▮')).accept('=')).toBe(
+      'FROM logs | EVAL `my col` = ▮'
+    );
+  });
 });
