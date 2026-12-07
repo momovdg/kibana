@@ -9,11 +9,11 @@
 
 import { specialIndicesToSuggestions } from '../../../../definitions/utils/sources';
 import { getRecommendedQueriesSuggestions } from '../../../../registry/options/recommended_queries';
-import type { ICommandContext } from '../../../../registry/types';
 import { browseSources, onLineOfItsOwn, recommendedFor } from './source';
+import type { KnownOfQuery } from '../type';
 import type { EntityKindDefinition } from './types';
 
-const namesOf = (context: ICommandContext | undefined): string[] =>
+const namesOf = (context: KnownOfQuery | undefined): string[] =>
   (context?.entities?.timeSeriesSource?.indices ?? []).flatMap(({ name, aliases = [] }) => [
     name,
     ...aliases,

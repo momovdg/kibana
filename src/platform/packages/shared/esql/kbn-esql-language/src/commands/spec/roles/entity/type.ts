@@ -14,7 +14,7 @@ import type {
   IndexAutocompleteItem,
   InferenceEndpointAutocompleteItem,
 } from '@kbn/esql-types';
-import type { ESQLPolicy } from '../../../registry/types';
+import type { ESQLPolicy, ICommandContext } from '../../../registry/types';
 
 /**
  * The kinds of entity, each with what it can be asked for once one is written: its `fields`
@@ -47,6 +47,13 @@ export interface KnownEntities {
   /** The indices that hold time series, with every source: the browser shows them together. */
   timeSeriesSource?: { indices?: IndexAutocompleteItem[]; sources?: ESQLSourceResult[] };
 }
+
+/**
+ * What is known of the query around a command, as the code that reads specs holds it: with
+ * what the kinds of entity the command names were given. The rest of the package does not
+ * know of that part.
+ */
+export type KnownOfQuery = ICommandContext & { entities?: KnownEntities };
 
 /** A kind that is not listed is a compile error. */
 export type EntityKind = keyof EntityCapabilities;

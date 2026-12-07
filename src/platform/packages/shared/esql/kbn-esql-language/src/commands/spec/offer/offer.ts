@@ -8,7 +8,7 @@
  */
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../../registry/types';
+import type { ICommandCallbacks, ISuggestionItem } from '../../registry/types';
 import { ReplacementRangeStrategyKind } from '../../../language/autocomplete/utils/prefix_range';
 import type { Cursor } from '../read/cursor';
 import { beforeSymbol } from './format';
@@ -17,6 +17,7 @@ import type { Expected } from '../read/reading';
 import type { References } from '../read/references';
 import { offerEnd, offerSeparator, offerSymbol } from './punctuation';
 import { offerSlot } from '../roles';
+import type { KnownOfQuery } from '../roles/entity/type';
 import { isKeywordWrittenNext, symbolWrittenAfter } from '../read/written_next';
 
 type OfferCursor = Omit<Cursor, 'hasUnreadText' | 'isInText'> &
@@ -27,7 +28,7 @@ export interface OfferContext {
   query: string;
   command: ESQLAstAllCommands;
   callbacks?: ICommandCallbacks;
-  context?: ICommandContext;
+  context?: KnownOfQuery;
   cursorPosition: number;
   cursor: OfferCursor;
   /** What is written in the command for each slot, wherever it is written. */

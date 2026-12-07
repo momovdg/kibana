@@ -11,10 +11,11 @@ import { i18n } from '@kbn/i18n';
 import { SuggestionCategory } from '../../../../../language/autocomplete/utils/sorting/types';
 import { ENRICH_MODES } from '../../../../definitions/policy_modes';
 import { getSafeInsertText } from '../../../../definitions/utils/autocomplete/helpers';
-import type { ESQLPolicy, ICommandContext, ISuggestionItem } from '../../../../registry/types';
+import type { ESQLPolicy, ISuggestionItem } from '../../../../registry/types';
+import type { KnownOfQuery } from '../type';
 import type { EntityKindDefinition } from './types';
 
-const find = (name: string, context: ICommandContext | undefined): ESQLPolicy | undefined =>
+const find = (name: string, context: KnownOfQuery | undefined): ESQLPolicy | undefined =>
   context?.entities?.policy?.get(name);
 
 const buildPolicy = ({ name, sourceIndices }: ESQLPolicy): ISuggestionItem => ({

@@ -11,15 +11,14 @@ import type { ESQLFieldWithMetadata } from '@kbn/esql-types';
 import type {
   EditorResources,
   ICommandCallbacks,
-  ICommandContext,
   ISuggestionItem,
 } from '../../../../registry/types';
 import type { EntityCapabilities, EntityKind } from '../../types';
-import type { KnownEntities } from '../type';
+import type { KnownEntities, KnownOfQuery } from '../type';
 
 /** What a kind of entity is asked with: what the editor knows, and what is typed of a name. */
 export interface EntityEnv {
-  context?: ICommandContext;
+  context?: KnownOfQuery;
   callbacks?: ICommandCallbacks;
   /** What is typed of the name at the cursor, without what can be written before a name. */
   typed?: string;
@@ -48,7 +47,7 @@ interface Listed {
    */
   load?: (
     resources: EditorResources,
-    known: ICommandContext | undefined,
+    known: KnownOfQuery | undefined,
     purpose?: string
   ) => Promise<Known>;
   /** The entities there are, and what the editor can do where one is expected. */
@@ -71,12 +70,12 @@ interface Capabilities {
   /** Its fields are names the editor knows: a slot can take one of them. */
   fields: {
     /** The names of its fields. None where the entity is not a known one. */
-    fieldsOf: (name: string, context: ICommandContext | undefined) => string[] | undefined;
+    fieldsOf: (name: string, context: KnownOfQuery | undefined) => string[] | undefined;
   };
   /** A column of the query is matched with it. */
   match: {
     /** What the editor says of such a column. None where the entity is not a known one. */
-    describeMatch: (name: string, context: ICommandContext | undefined) => string | undefined;
+    describeMatch: (name: string, context: KnownOfQuery | undefined) => string | undefined;
   };
   /** Its columns can be read next to those of the query. */
   columns: {

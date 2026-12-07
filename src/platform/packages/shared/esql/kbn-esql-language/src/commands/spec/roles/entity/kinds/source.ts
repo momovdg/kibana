@@ -8,7 +8,7 @@
  */
 
 import { SOURCES_TYPES } from '@kbn/esql-types';
-import type { ICommandContext, ISuggestionItem } from '../../../../registry/types';
+import type { ISuggestionItem } from '../../../../registry/types';
 import { ReplacementRangeStrategyKind } from '../../../../../language/autocomplete/utils/prefix_range';
 import {
   buildDatasetsDefinitions,
@@ -21,6 +21,7 @@ import {
 } from '../../../../definitions/utils/sources';
 import { getIndicesBrowserSuggestion } from '../../../../definitions/utils/autocomplete/resource_browser_suggestions';
 import { getRecommendedQueriesSuggestions } from '../../../../registry/options/recommended_queries';
+import type { KnownOfQuery } from '../type';
 import type { EntityEnv, EntityKindDefinition } from './types';
 
 const NO_EXTENSIONS = { recommendedFields: [], recommendedQueries: [] };
@@ -39,7 +40,7 @@ export const onLineOfItsOwn = (items: ISuggestionItem[]): ISuggestionItem[] =>
   }));
 
 /** What a query can read from, by kind. A query in brackets with a name hides what has it. */
-const visibleSources = (context: ICommandContext | undefined) => {
+const visibleSources = (context: KnownOfQuery | undefined) => {
   const namedSubqueries = context?.namedSubqueries?.map(({ name }) => name) ?? [];
   const isVisible = ({ name }: { name: string }) => !namedSubqueries.includes(name);
 
@@ -65,14 +66,14 @@ export const browseSources = async ({ context, callbacks, typed }: EntityEnv) =>
   return item ? [item] : [];
 };
 
-const namesOf = (context: ICommandContext | undefined): Set<string> => {
+const namesOf = (context: KnownOfQuery | undefined): Set<string> => {
   const { namedSubqueries, sources, views, datasets } = visibleSources(context);
 
   return new Set([...namedSubqueries, ...[...sources, ...views, ...datasets].map((s) => s.name)]);
 };
 
 /** The sources a group stands for, as the data streams of an integration. */
-const insideOf = (name: string, context: ICommandContext | undefined) =>
+const insideOf = (name: string, context: KnownOfQuery | undefined) =>
   visibleSources(context).sources.find((source) => source.name === name)?.dataStreams;
 
 /** What a query reads from: an index, a view, a dataset, or a query in brackets with a name. */

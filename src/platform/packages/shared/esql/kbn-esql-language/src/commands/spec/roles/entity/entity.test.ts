@@ -8,23 +8,23 @@
  */
 
 import { mockContext } from '../../../../__tests__/commands/context_fixtures';
-import type { ICommandContext, ISuggestionItem } from '../../../registry/types';
+import type { ISuggestionItem } from '../../../registry/types';
 import type { OfferContext } from '../../offer/offer';
 import { slot } from '../../types';
 import type { EntitySlot } from '../../types';
 import { entityOf, nameOf } from './entity';
-import type { KnownEntities } from './type';
+import type { KnownEntities, KnownOfQuery } from './type';
 import { offerAfterEntity, offerEntities as offerSlot, takesMoreEntities } from './offer';
 
 const policySlot = slot('entity', { entity: 'policy' });
 
 /** The context with what some kinds of entity keep, in place of what it has for them. */
-const withEntities = (entities: KnownEntities): ICommandContext => ({
+const withEntities = (entities: KnownEntities): KnownOfQuery => ({
   ...mockContext,
   entities: { ...mockContext.entities, ...entities },
 });
 
-const at = (typed: string, context: ICommandContext = mockContext): OfferContext =>
+const at = (typed: string, context: KnownOfQuery = mockContext): OfferContext =>
   ({
     context,
     query: typed,
@@ -46,7 +46,7 @@ const at = (typed: string, context: ICommandContext = mockContext): OfferContext
 const offerEntities = async (entity: EntitySlot, _expected: object, context: OfferContext) =>
   (await offerSlot(entity, { kind: 'slot', slot: entity, listed: [] }, context)).items;
 
-const labelsAt = async (typed: string, context?: ICommandContext) =>
+const labelsAt = async (typed: string, context?: KnownOfQuery) =>
   (await offerEntities(policySlot, {}, at(typed, context))).map(({ label }) => label);
 
 describe('the entities a slot takes', () => {

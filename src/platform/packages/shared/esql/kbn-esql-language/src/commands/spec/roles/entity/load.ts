@@ -8,10 +8,11 @@
  */
 
 import { uniqBy } from 'lodash';
-import type { ICommandCallbacks, ICommandContext } from '../../../registry/types';
+import type { ICommandCallbacks } from '../../../registry/types';
 import type { KindAsked, SlotNode } from '../types';
 import { partsOf, type CommandSpec, type SpecNode } from '../../types';
 import { entityOf } from './entity';
+import type { KnownOfQuery } from './type';
 import { kindsOf } from '..';
 
 const slotsOf = (nodes: readonly SpecNode[]): SlotNode[] =>
@@ -35,8 +36,8 @@ export const kindsIn = (spec: CommandSpec): KindAsked[] => {
 export const loadEntities = async (
   spec: CommandSpec,
   callbacks: ICommandCallbacks | undefined,
-  context: ICommandContext | undefined
-): Promise<ICommandContext | undefined> => {
+  context: KnownOfQuery | undefined
+): Promise<KnownOfQuery | undefined> => {
   const { resources } = callbacks ?? {};
   const kinds = resources ? kindsIn(spec) : [];
 

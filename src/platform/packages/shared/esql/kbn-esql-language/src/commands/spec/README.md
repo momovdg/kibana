@@ -174,7 +174,7 @@ steps for every request. It reads the spec it is given and names no command.
 | Step | Files | What goes in | What comes out |
 | :-- | :-- | :-- | :-- |
 | a. `readCursor` | [`read/cursor.ts`](read/cursor.ts), [`read/tokens.ts`](read/tokens.ts) | The text up to the cursor, the command node, and the query level's lexer reading of that text (`QueryAtCursor.lexed`): the text is not lexed a second time. | `Cursor`: the tokens written after the command name (ES\|QL lexer), the word being typed if any, the brackets open at the cursor, whether the cursor is in an open text, and the position: `at_start`, `in_word` or `after_written`. |
-| b. `loadEntities` | [`roles/entity/load.ts`](roles/entity/load.ts), [`roles/entity/kinds/`](roles/entity/kinds/) | The spec, the callbacks, the context. | The context, with what exists for each kind of entity the spec names (policies, indices, endpoints), kept by kind in `context.entities`. Each kind asks the editor once. |
+| b. `loadEntities` | [`roles/entity/load.ts`](roles/entity/load.ts), [`roles/entity/kinds/`](roles/entity/kinds/) | The spec, the callbacks, the context. | The context, with what exists for each kind of entity the spec names (policies, indices, endpoints), kept by kind in `context.entities` (`KnownOfQuery`, the engine's own type over `ICommandContext`). Each kind asks the editor once. |
 | c. `matchSpec` | [`read/match.ts`](read/match.ts), [`read/read_nodes.ts`](read/read_nodes.ts), [`read/read_slot.ts`](read/read_slot.ts), [`read/reading.ts`](read/reading.ts) | The spec, the tokens, the word, and `fits` from [`roles/index.ts`](roles/index.ts). | A list of `Expected`: what the spec allows at the cursor. Each is a `slot`, a `keyword`, a `word`, a `symbol`, a `separator` or the `end` of the command. The list is empty where the text does not follow the spec. |
 | d. `offerAtCursor` | [`offer/offer.ts`](offer/offer.ts) | The `Expected` list and an `OfferContext` (query, command, callbacks, context, cursor, references). | The suggestion items. A slot is offered by the code of its role (`offerSlot` in `roles/index.ts`, then `roles/<role>/offer.ts`). Keywords come from [`offer/keyword.ts`](offer/keyword.ts); symbols, the comma, the pipe and the new line from [`offer/punctuation.ts`](offer/punctuation.ts). |
 
@@ -284,7 +284,9 @@ wrongly in a way the types do not catch.
    that is written (`fields`, `match`, `columns`, or nothing).
 2. If the kind asks the editor what exists, say what it keeps in `KnownEntities`, in the same
    file. `load` returns it under the kind's name, and the kind reads it back from
-   `context.entities.<kind>`. It needs no field of its own in `ICommandContext`.
+   `context.entities.<kind>`. That context is `KnownOfQuery`, the engine's own type: the shared
+   `ICommandContext` plus `entities`. The kind needs no field in `ICommandContext`, which does
+   not know of the engine.
 3. Add its definition in `roles/entity/kinds/<kind>.ts` (`EntityKindDefinition`) and name it in
    the table in `roles/entity/entity.ts`.
 

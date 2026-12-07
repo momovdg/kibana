@@ -7,12 +7,8 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import type { IndexAutocompleteItem, InferenceEndpointAutocompleteItem } from '@kbn/esql-types';
-import type {
-  ESQLColumnData,
-  ESQLPolicy,
-  ICommandCallbacks,
-  ICommandContext,
-} from '../../commands/registry/types';
+import type { ESQLColumnData, ESQLPolicy, ICommandCallbacks } from '../../commands/registry/types';
+import type { KnownOfQuery } from '../../commands/spec/roles/entity/type';
 
 export const joinIndices: IndexAutocompleteItem[] = [
   {
@@ -112,7 +108,7 @@ export const editorExtensions = {
   ],
 };
 
-export const mockContext: ICommandContext = {
+export const mockContext: KnownOfQuery = {
   columns: new Map<string, ESQLColumnData>([
     [
       'var0',

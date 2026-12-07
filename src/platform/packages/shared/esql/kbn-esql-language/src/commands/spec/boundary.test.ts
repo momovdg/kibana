@@ -171,6 +171,17 @@ describe('the spec engine', () => {
     ).toEqual([]);
   });
 
+  it('is not known to the types every command shares', () => {
+    const shared = readFileSync(join(REGISTRY_DIR, 'types.ts'), 'utf8');
+    const broughtIn = [...shared.matchAll(IMPORT)]
+      .map(([, target]) => target)
+      .filter((target) => target.startsWith('.'))
+      .map((target) => relative(__dirname, resolve(REGISTRY_DIR, target)));
+
+    expect(broughtIn.length).toBeGreaterThan(0);
+    expect(broughtIn.filter((target) => !target.startsWith('..'))).toEqual([]);
+  });
+
   it('names no command', () => {
     const violations = files.flatMap(({ name, source }) =>
       [...source.replace(KEYWORD_LIST, '').replace(LANGUAGE_LIST, '').matchAll(STRING_LITERAL)]
