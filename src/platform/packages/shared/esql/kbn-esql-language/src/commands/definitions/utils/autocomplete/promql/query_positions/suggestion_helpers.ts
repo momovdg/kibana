@@ -113,7 +113,9 @@ function wrapFunctionSuggestions(
 
   return suggestions.map(({ text: originalText, ...rest }) => {
     const hasCursorPlaceholder = originalText.includes('$0');
-    const text = hasCursorPlaceholder ? `(${originalText})` : `(${originalText.trimEnd()} $0) `;
+    // The space a function ends with is for what follows it: inside the brackets nothing does.
+    const inner = originalText.trimEnd();
+    const text = hasCursorPlaceholder ? `(${inner})` : `(${inner} $0) `;
 
     return { ...rest, text };
   });

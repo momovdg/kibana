@@ -68,7 +68,7 @@ describe('a query in another language', () => {
   });
 
   it('is offered it in brackets where it is given a name: it is written in them then', async () => {
-    expect(await textsAt('col0 = ', { isNamed: true })).toContain('(rate($0) )');
+    expect(await textsAt('col0 = ', { isNamed: true })).toContain('(rate($0))');
   });
 
   it('is read by its language from its start to the end of the command', async () => {

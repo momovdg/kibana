@@ -74,6 +74,15 @@ describe('PROMQL in the editor', () => {
     ]);
   });
 
+  it('writes a function in the brackets of a named query with no space before the closing one', async () => {
+    const named = await editor.at('PROMQL index=metrics col0 = ▮');
+
+    expect(named.accept('rate')).toBe('PROMQL index=metrics col0 = (rate(▮))');
+    expect(named.accept('cpu')).toBe('PROMQL index=metrics col0 = (cpu)▮');
+    // What takes no metric leaves the cursor after it, for what the query goes on with.
+    expect(named.accept('sum')).toBe('PROMQL index=metrics col0 = (sum ▮) ');
+  });
+
   it('goes on after a query that is whole: an operator, or the next command', async () => {
     const after = ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'];
 

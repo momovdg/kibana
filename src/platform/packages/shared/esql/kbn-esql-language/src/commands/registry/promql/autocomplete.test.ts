@@ -31,7 +31,7 @@ const promqlOperatorLabels = suggestOperators().map(({ label }) => label);
 const promqlFunctionLabels = promqlFunctionSuggestions.map(({ label }) => label);
 const promqlFunctionWrappedTexts = promqlFunctionSuggestions
   .slice(0, 1)
-  .map(({ text }) => `(${text})`);
+  .map(({ text }) => `(${text.trimEnd()})`);
 let mockCallbacks: ICommandCallbacks;
 
 beforeEach(() => {
