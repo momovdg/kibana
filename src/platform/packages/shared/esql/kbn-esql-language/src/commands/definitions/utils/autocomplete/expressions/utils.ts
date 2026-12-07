@@ -84,9 +84,6 @@ export const getParenthesizedExpressionPosition = (
   return isExpressionParenthesized(innerText, expressionRoot) ? 'after' : 'inside';
 };
 
-/** IN, NOT IN, IS NULL, IS NOT NULL operators requiring special autocomplete handling */
-export const specialOperators = [...inOperators, ...nullCheckOperators];
-
 /** Returns the deepest function expression along the rightmost binary or prefix-unary path. */
 export function getRightmostOperator(expression: ESQLFunction): ESQLFunction {
   let operator = expression;
@@ -116,13 +113,6 @@ export function isInOperator(name: string) {
   const lowerName = name.toLowerCase();
 
   return inOperators.some((operator) => operator.name.toLowerCase() === lowerName);
-}
-
-/** Checks if operator requires special handling */
-export function isSpecialOperator(name: string) {
-  const lowerName = name.toLowerCase();
-
-  return specialOperators.some((op) => op.name.toLowerCase() === lowerName);
 }
 
 /** Checks if function name matches a special function (case-insensitive) */

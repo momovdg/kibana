@@ -66,11 +66,6 @@ export const newLineCompleteItem: ISuggestionItem = withAutoSuggest({
   category: SuggestionCategory.NEW_LINE,
 });
 
-export const newLineAndPipeCompleteItems: ISuggestionItem[] = [
-  newLineCompleteItem,
-  pipeCompleteItem,
-];
-
 export const allStarConstant: ISuggestionItem = {
   label: i18n.translate('esqlLanguage.esql.autocomplete.allStarConstantDoc', {
     defaultMessage: 'All (*)',
@@ -269,40 +264,6 @@ export const buildPromqlDurationItem = (closesBracket: boolean): ISuggestionItem
   category: SuggestionCategory.VALUE,
 });
 
-export const promqlOpenParensCompleteItem: ISuggestionItem = withAutoSuggest({
-  label: '()',
-  text: '($0) ',
-  asSnippet: true,
-  kind: 'Snippet',
-  detail: i18n.translate('esqlLanguage.esql.autocomplete.promql.addFunctionArguments', {
-    defaultMessage: 'Add function arguments',
-  }),
-});
-
-export const byCompleteItem: ISuggestionItem = withAutoSuggest({
-  label: 'BY',
-  text: 'BY',
-  kind: 'Reference',
-  detail: 'By',
-  category: SuggestionCategory.LANGUAGE_KEYWORD,
-});
-
-export const whereCompleteItem: ISuggestionItem = withAutoSuggest({
-  label: 'WHERE',
-  text: 'WHERE',
-  kind: 'Reference',
-  detail: 'Where',
-  category: SuggestionCategory.LANGUAGE_KEYWORD,
-});
-
-export const onCompleteItem: ISuggestionItem = withAutoSuggest({
-  label: 'ON',
-  text: 'ON',
-  kind: 'Reference',
-  detail: 'On',
-  category: SuggestionCategory.LANGUAGE_KEYWORD,
-});
-
 export const withCompleteItem: ISuggestionItem = withAutoSuggest({
   label: 'WITH',
   text: 'WITH { $0 }',
@@ -404,24 +365,6 @@ export const assignCompletionItem: ISuggestionItem = withAutoSuggest({
   text: '=',
   category: SuggestionCategory.USER_DEFINED_COLUMN,
 });
-
-export const asCompletionItem: ISuggestionItem = {
-  detail: i18n.translate('esqlLanguage.esql.definitions.asDoc', {
-    defaultMessage: 'As',
-  }),
-  kind: 'Reference',
-  label: 'AS',
-  text: 'AS',
-  category: SuggestionCategory.LANGUAGE_KEYWORD,
-};
-
-export const colonCompleteItem = buildCharCompleteItem(
-  ':',
-  i18n.translate('esqlLanguage.esql.autocomplete.colonDoc', {
-    defaultMessage: 'Colon (:)',
-  }),
-  { quoted: true, openSuggestions: true }
-);
 
 export const semiColonCompleteItem = buildCharCompleteItem(
   ';',

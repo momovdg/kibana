@@ -56,16 +56,6 @@ export const buildUserDefinedColumnsDefinitions = (
     category: SuggestionCategory.USER_DEFINED_COLUMN,
   }));
 
-export const findFinalWord = (text: string) => {
-  const words = text.split(/\s+/);
-  return words[words.length - 1];
-};
-
-export function findPreviousWord(text: string) {
-  const words = text.split(/\s+/);
-  return words[words.length - 2];
-}
-
 interface FieldSuggestionsOptions {
   ignoreColumns?: string[];
   values?: boolean;

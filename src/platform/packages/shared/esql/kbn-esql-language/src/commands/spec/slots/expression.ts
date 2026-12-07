@@ -26,19 +26,6 @@ import { scopeOf } from './expression_scope';
 import { offerAround } from './typed_word';
 import { buildDateHistogram } from './date_histogram';
 import { buildValueToFill } from './fill';
-import { isKnownColumn } from './column';
-
-// A name on its own, as a column or a new column is written.
-const NAME_ALONE = /^(`[^`]+`|[\w.@]+)$/;
-
-/**
- * Whether a written value is a name that no column has. It can be a new name or a column the
- * query is given: while a spec lets a name be given, it is the first.
- */
-export const isUnknownName = (
-  text: string,
-  asked: Pick<OfferContext, 'references' | 'context'>
-): boolean => NAME_ALONE.test(text) && !isKnownColumn(undefined, text, asked);
 
 /** An expression as it reads up to a place: the command it is in, and where it starts there. */
 interface ExpressionRead {

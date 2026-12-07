@@ -83,20 +83,6 @@ export function getFunctionDefinition(name: string) {
   return buildFunctionLookup().get(name.toLowerCase());
 }
 
-export const filterFunctionSignatures = (
-  signatures: FunctionDefinition['signatures'],
-  hasMinimumLicenseRequired: ((minimumLicenseRequired: LicenseType) => boolean) | undefined
-): FunctionDefinition['signatures'] => {
-  if (!hasMinimumLicenseRequired) {
-    return signatures;
-  }
-
-  return signatures.filter((signature) => {
-    if (!signature.license) return true;
-    return hasMinimumLicenseRequired(signature.license.toLocaleLowerCase() as LicenseType);
-  });
-};
-
 export const filterFunctionDefinitions = (
   functions: FunctionDefinition[],
   predicates: FunctionFilterPredicates | undefined,

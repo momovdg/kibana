@@ -139,17 +139,6 @@ export function findPipeOutsideQuotes(text: string, start: number = 0): number {
   return -1;
 }
 
-export function getLastNonWhitespaceChar(text: string) {
-  return text[text.trimEnd().length - 1];
-}
-
-/**
- * Are we after a comma? i.e. STATS fieldA, <here>
- */
-export function isRestartingExpression(text: string) {
-  return getLastNonWhitespaceChar(text) === ',' || characterPrecedesCurrentWord(text, ',');
-}
-
 /**
  * Take a column name like "`my``column`"" and return "my`column"
  */
@@ -230,11 +219,6 @@ function getWildcardPosition(name: string) {
   }
   return 'middle';
 }
-
-/**
- * Type guard to check if the type is 'param'
- */
-export const isParamExpressionType = (type: string): type is 'param' => type === 'param';
 
 /** Counts commas at the top nesting level, respecting parens/brackets/braces/strings. */
 export function countTopLevelCommas(text: string, start: number, end: number): number {
