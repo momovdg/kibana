@@ -50,7 +50,7 @@ A spec is a list of **nodes**, in the order they are written. Nodes that take a 
 | `named(slot)` | `[name =] value`: shorthand for a choice with a `newName` slot and `=`. |
 | `optionalOneOf(keyword, ...)` | At most one of several keywords (`ASC` / `DESC`). |
 
-### Roles (`slot_types/`, one file per role)
+### Roles (`roles/<role>/type.ts`)
 
 | Role | Takes | Typical options |
 | :-- | :-- | :-- |
@@ -64,7 +64,7 @@ A spec is a list of **nodes**, in the order they are written. Nodes that take a 
 | `embedded` | A query in another language, to the end of the command. | `language` |
 
 The options are typed per role: an option a role does not have is a compile error. Read the
-doc comment of each option in `slot_types/<role>.ts` before using it; each states the fact of
+doc comment of each option in `roles/<role>/type.ts` before using it; each states the fact of
 the language it stands for.
 
 A slot can point at another slot of the same spec, by reference to the same object. ENRICH is
@@ -97,21 +97,20 @@ brackets of a branch, which the command hands back (`suggestInBrackets`).
 The entry point reads the `spec` the command declares: `createSpecAutocomplete(spec)` in
 `spec_autocomplete.ts` runs these steps for every request:
 
-1. **The cursor** (`cursor.ts`, `tokens.ts`). The text from the command name to the cursor is
+1. **The cursor** (`read/cursor.ts`, `read/tokens.ts`). The text from the command name to the cursor is
    lexed with the ES|QL lexer. The result is the tokens written, the word being typed (if
    any), the brackets open at the cursor, and the cursor position: `at_start`, `in_word` or
    `after_written`.
-2. **Entities** (`slots/entity_load.ts`). Each kind of entity the spec names asks the editor
+2. **Entities** (`roles/entity/load.ts`). Each kind of entity the spec names asks the editor
    for what exists (policies, indices, endpoints), once.
-3. **Matching** (`match.ts`, `read_nodes.ts`, `read_slot.ts`, `read_any_order.ts`,
-   `reading.ts`). The tokens are read against the spec. Where the spec has a choice the tokens
+3. **Matching** (`read/match.ts`, `read/read_*.ts`, `read/reading.ts`). The tokens are read against the spec. Where the spec has a choice the tokens
    are read each way, so there can be several readings. The result is a list of `Expected`:
    what the spec allows at the cursor (a slot, a keyword, a symbol, a list separator, the end
    of the command). Text that does not follow the spec gives an empty list.
-4. **Offering** (`offer.ts`, `slots/`). Each `Expected` is turned into suggestion items. A
+4. **Offering** (`offer/offer.ts`, `roles/`). Each `Expected` is turned into suggestion items. A
    slot is offered by the code of its role; keywords, symbols, the comma and the pipe are
    built by the engine.
-5. **Spacing** (`format.ts`). Every item gets its spaces from one table (`SPACING`), by what
+5. **Spacing** (`offer/format.ts`). Every item gets its spaces from one table (`SPACING`), by what
    kind of thing it is and by the cursor position. Item builders write no spaces themselves.
 
 Two points in step 3 are worth knowing before reading the code:
@@ -132,17 +131,16 @@ engine decides only where the expression starts and ends and how its items are s
 
 | File or folder | What it holds |
 | :-- | :-- |
-| `types.ts`, `slot_types/` | The vocabulary: nodes, roles and their options. |
+| `types.ts` | The vocabulary: the nodes and their builders. It brings in the types of the roles only. |
 | `spec_autocomplete.ts` | The entry: `createSpecAutocomplete`. |
-| `cursor.ts`, `tokens.ts` | What is written up to the cursor. |
-| `match.ts`, `read_*.ts`, `reading.ts` | Reading the tokens against a spec. |
-| `offer.ts`, `keyword.ts`, `punctuation.ts`, `rest.ts` | Turning what is expected into items; the end of a command. |
-| `format.ts` | All spacing. |
-| `references.ts` | What is written for a slot elsewhere in the command, for slots that point at one. |
-| `slots/roles.ts` | The one table of what each role says: how it is read, what fits it, what it offers. |
-| `slots/<role>*.ts` | The code of each role. |
-| `slots/entities/` | One file per kind of entity. |
-| `language.ts`, `slots/languages.ts`, `../languages/` | Embedded languages (PromQL). A language spaces its own items. |
+| `read/` | What is written up to the cursor (`cursor.ts`, `tokens.ts`), and reading it against a spec (`match.ts`, `read_*.ts`, `reading.ts`); what is written elsewhere in the command (`references.ts`, `rest.ts`, `written_next.ts`). |
+| `offer/` | Turning what is expected into items (`offer.ts`, `keyword.ts`, `punctuation.ts`) and all spacing (`format.ts`). |
+| `roles/index.ts` | The one table of what each role says: how it is read, what fits it, what it offers. |
+| `roles/types.ts` | The slot of every role, as one type. |
+| `roles/<role>/` | A role: its slot type (`type.ts`), what it offers (`offer.ts`), and what only it needs. |
+| `roles/entity/kinds/` | One file per kind of entity. |
+| `roles/embedded/` | Embedded languages: what a language says of itself (`language.ts`) and where each is (`languages.ts`). The languages are in `../languages/` (PromQL); a language spaces its own items. |
+| `roles/*.ts` | What several roles share: controls, values to fill in, the word being typed. |
 
 ## Adding things
 
@@ -161,20 +159,21 @@ an accommodation for one command and does not belong in the engine.
 
 ### An option on a role
 
-Add it to `slot_types/<role>.ts` with a doc comment that states the fact, read it in the
-role's code under `slots/`, and add a guard to `registry/specs.test.ts` if a spec could use it
+Add it to `roles/<role>/type.ts` with a doc comment that states the fact, read it in the
+role's code next to it, and add a guard to `registry/specs.test.ts` if a spec could use it
 wrongly in a way the types do not catch.
 
 ### A kind of entity
 
-Add the kind to `EntityCapabilities` in `slot_types/entity.ts` and a definition in
-`slots/entities/<kind>.ts` (`EntityKindDefinition`): how the ones that exist are loaded and
+Add the kind to `EntityCapabilities` in `roles/entity/type.ts` and a definition in
+`roles/entity/kinds/<kind>.ts` (`EntityKindDefinition`): how the ones that exist are loaded and
 listed, and what the kind can say of one that is written (`fields`, `match`, `columns`).
 
 ### A role
 
-Add its slot type under `slot_types/`, its code under `slots/`, and one entry in
-`slots/roles.ts`. No other engine file should need to name the role.
+Add a folder `roles/<role>/` with its slot type (`type.ts`) and its code, name the type in
+`roles/types.ts`, and add one entry to the table in `roles/index.ts`. No other engine file
+should need to name the role.
 
 ## Tests
 
@@ -186,7 +185,7 @@ Add its slot type under `slot_types/`, its code under `slots/`, and one entry in
 | `registry/specs_parse.test.ts` | What a spec allows is written out and parsed: a spec wider than the grammar fails. It does not catch a spec that is narrower. |
 | `spec/boundary.test.ts` | The engine names no command, imports from no command folder, runs no command and does not ask the registry. |
 | `spec/types.test.ts` | A wrong spec does not compile. |
-| `spec/*.test.ts`, `spec/slots/*.test.ts` | Unit tests of the engine's parts. |
+| `spec/**/*.test.ts` | Unit tests of the engine's parts, next to each. |
 
 The scenario kit is in `__tests__/editor/`: `createEditor()` gives `at(query)` (what is
 offered), `typing(query)` (what is shown while a word is typed) and `choose(query, ...labels)`

@@ -37,6 +37,9 @@ const SHARED_FOLDERS = ['options'];
 // the registry itself, asked what commands there are, and what every command shares.
 const SHARED_FILES = ['index', 'registry', 'types', 'constants', 'complete_items', 'command_names'];
 
+// The one file of the engine that knows where each language is.
+const LANGUAGES_TABLE = join('roles', 'embedded', 'languages.ts');
+
 // The keywords of the language a spec can have: some are also the name of a command.
 const KEYWORD_LIST = /export type Keyword =[^;]*;/;
 
@@ -113,7 +116,7 @@ describe('the spec engine', () => {
         .some((target) => !relative(LANGUAGES_DIR, resolve(dirname(path), target)).startsWith('..'))
     );
 
-    expect(importing.map(({ name }) => name)).toEqual([join('slots', 'languages.ts')]);
+    expect(importing.map(({ name }) => name)).toEqual([LANGUAGES_TABLE]);
     expect(sourceFiles(LANGUAGES_DIR).length).toBeGreaterThan(0);
   });
 
@@ -121,7 +124,7 @@ describe('the spec engine', () => {
     // The code of a language is not all in its folder: what it is built on is named after it.
     const languages = sourceFiles(LANGUAGES_DIR).map((path) => basename(path, '.ts'));
     const violations = files
-      .filter(({ name }) => name !== join('slots', 'languages.ts'))
+      .filter(({ name }) => name !== LANGUAGES_TABLE)
       .flatMap(({ name, source }) =>
         [...source.matchAll(IMPORT)]
           .map(([, target]) => target)
@@ -145,7 +148,27 @@ describe('the spec engine', () => {
   it('lists the languages of a query in one place, where one can be spelt as a command is', () => {
     expect(
       files.filter(({ source }) => LANGUAGE_LIST.test(source)).map(({ name }) => name)
-    ).toEqual([join('slot_types', 'embedded.ts')]);
+    ).toEqual([join('roles', 'embedded', 'type.ts')]);
+  });
+
+  it('has a vocabulary that brings in the types of the roles, and none of their code', () => {
+    const typesOnly = files.filter(
+      ({ name }) => name === 'types.ts' || name === join('roles', 'types.ts')
+    );
+    const broughtIn = typesOnly.flatMap(({ path, source }) =>
+      [...source.matchAll(IMPORT)]
+        .map(([, target]) => target)
+        .filter((target) => target.startsWith('.'))
+        .map((target) => relative(__dirname, resolve(dirname(path), target)))
+    );
+
+    expect(typesOnly).toHaveLength(2);
+    expect(broughtIn.length).toBeGreaterThan(5);
+    expect(
+      broughtIn.filter(
+        (target) => target.startsWith('roles') && !/^roles[\\/](types|\w+[\\/]type)$/.test(target)
+      )
+    ).toEqual([]);
   });
 
   it('names no command', () => {

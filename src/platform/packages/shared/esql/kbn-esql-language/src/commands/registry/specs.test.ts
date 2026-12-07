@@ -11,8 +11,8 @@ import { Parser } from '@elastic/esql';
 import { existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { isVisibleToken, readEsqlLexer } from '../../language/shared/lexer_scope';
-import { isGivenName } from '../spec/named';
-import { entityOf } from '../spec/slots/entity';
+import { isGivenName } from '../spec/read/named';
+import { entityOf } from '../spec/roles/entity/entity';
 import {
   anyOrder as buildAnyOrder,
   keyword as buildKeyword,

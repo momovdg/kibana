@@ -8,7 +8,7 @@
  */
 
 import { Location } from '../registry/types';
-import type { ColumnSlot, EntitySlot, ExpressionSlot, MapParameters } from './slot_types';
+import type { ColumnSlot, EntitySlot, ExpressionSlot, MapParameters } from './roles/types';
 import type { named, several } from './types';
 import { anyOrder, notTogether, optional, word } from './types';
 import {

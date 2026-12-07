@@ -9,13 +9,13 @@
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../registry/types';
-import { readCursor, type Cursor } from './cursor';
-import { matchSpec } from './match';
-import { offerAtCursor } from './offer';
-import { createReferences } from './references';
-import { isPastEnd } from './rest';
-import { loadEntities } from './slots/entity_load';
-import { fitsSlot } from './slots/roles';
+import { readCursor, type Cursor } from './read/cursor';
+import { matchSpec } from './read/match';
+import { offerAtCursor } from './offer/offer';
+import { createReferences } from './read/references';
+import { isPastEnd } from './read/rest';
+import { loadEntities } from './roles/entity/load';
+import { fitsSlot } from './roles';
 import type { CommandSpec } from './types';
 
 /** What a command offers at the cursor, given the query, what is known of it and what can be asked. */

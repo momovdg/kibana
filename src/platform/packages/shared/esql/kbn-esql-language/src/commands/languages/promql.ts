@@ -8,7 +8,7 @@
  */
 import { suggestForPromqlQuery } from '../definitions/utils/autocomplete';
 import { getPreGroupedAggregationName } from '../definitions/utils/promql';
-import type { LanguageDefinition } from '../spec/language';
+import type { LanguageDefinition } from '../spec/roles/embedded/language';
 
 // What is typed of a name at the end of a text: a metric, a label, a function, a duration or
 // a control. Names are those of columns, which can hold dots.

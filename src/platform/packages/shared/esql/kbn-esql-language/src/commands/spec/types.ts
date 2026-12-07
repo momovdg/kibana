@@ -15,7 +15,7 @@ import type {
   SlotNode,
   SlotOf,
   SlotRole,
-} from './slot_types';
+} from './roles/types';
 
 export type {
   EntityKind,
@@ -27,7 +27,7 @@ export type {
   NewNameSlot,
   SlotNode,
   SlotRole,
-} from './slot_types';
+} from './roles/types';
 
 /*
  * The syntax of a command as data: what comes after its name, in order, and what each part

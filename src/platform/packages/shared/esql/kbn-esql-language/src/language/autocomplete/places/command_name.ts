@@ -11,7 +11,7 @@ import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { withAutoSuggest } from '../../../commands/definitions/utils/autocomplete/helpers';
 import { esqlCommandRegistry } from '../../../commands/registry';
 import type { ISuggestionItem } from '../../../commands/registry/types';
-import { write } from '../../../commands/spec/format';
+import { write } from '../../../commands/spec/offer/format';
 
 /*
  * The name of a command that is written in several words, as a type and a name. While its

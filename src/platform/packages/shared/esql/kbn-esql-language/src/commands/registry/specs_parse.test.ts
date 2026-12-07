@@ -10,7 +10,7 @@
 import { Parser } from '@elastic/esql';
 import { existsSync, readdirSync } from 'fs';
 import { join } from 'path';
-import type { MapParameter, MapParameters } from '../spec/slot_types/map';
+import type { MapParameter, MapParameters } from '../spec/roles/map/type';
 import type { CommandSpec, EntityKind, SlotNode, SpecNode } from '../spec/types';
 import { esqlCommandRegistry } from '.';
 
