@@ -37,6 +37,21 @@ const FUNCTION_CALL_REGEX = /\b([a-z_][a-z0-9_]*)\s*\(/gi;
 export async function suggestForExpression(
   params: SuggestForExpressionParams
 ): Promise<SuggestForExpressionResult> {
+  const result = await suggestWithin(params);
+
+  if (params.options?.allowOperators !== false) {
+    return result;
+  }
+
+  return {
+    ...result,
+    suggestions: result.suggestions.filter(({ kind }) => kind !== 'Operator'),
+  };
+}
+
+async function suggestWithin(
+  params: SuggestForExpressionParams
+): Promise<SuggestForExpressionResult> {
   const baseCtx = buildContext(params);
   const computed = computeDerivedState(baseCtx);
 

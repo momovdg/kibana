@@ -30,6 +30,7 @@ import { shouldSuggestOperators } from './after_complete/should_suggest_operator
 import {
   getIncompleteOperatorReason,
   getRightmostOperator,
+  isUnitBeingTyped,
   normalizePreferredExpressionTypes,
   removeFinalUnknownIdentiferArg,
   type IncompleteOperatorReason,
@@ -42,10 +43,12 @@ const ADDS_OR_TAKES = ['+', '-'];
 /**
  * Whether an operation is a number added to a moment or a span of time, or taken from one
  * (e.g., NOW() - 1 |): the number is the start of a span of time, and its unit comes next.
+ * That holds while the unit is typed too (e.g., NOW() - 1 h|): it can still become another.
  */
 function isStartOfSpanOfTime(
   operator: ESQLFunction,
-  getExprType: (expression: ESQLAstItem) => SupportedDataType | 'unknown'
+  getExprType: (expression: ESQLAstItem) => SupportedDataType | 'unknown',
+  innerText: string
 ): boolean {
   const [left, right] = (['left', 'right'] as const).map(
     (side) => [getBinaryExpressionOperand(operator, side)].flat()[0]
@@ -56,7 +59,7 @@ function isStartOfSpanOfTime(
     left !== undefined &&
     right !== undefined &&
     isLiteral(right) &&
-    isNumericType(right.literalType) &&
+    (isNumericType(right.literalType) || isUnitBeingTyped(right, innerText)) &&
     TAKES_SPAN_OF_TIME.includes(getExprType(left))
   );
 }
@@ -66,7 +69,7 @@ function isStartOfSpanOfTime(
  * Handles special cases (IN, IS NULL) or delegates to generic operator logic
  */
 export async function suggestAfterOperator(ctx: ExpressionContext): Promise<ISuggestionItem[]> {
-  const { expressionRoot, context, parenthesizedExpressionPosition } = ctx;
+  const { expressionRoot, context, parenthesizedExpressionPosition, innerText } = ctx;
 
   if (!expressionRoot) {
     return [];
@@ -95,7 +98,7 @@ export async function suggestAfterOperator(ctx: ExpressionContext): Promise<ISug
     }
   }
 
-  if (reason === 'wrongTypes' && isStartOfSpanOfTime(rightmostOperator, getExprType)) {
+  if (isStartOfSpanOfTime(rightmostOperator, getExprType, innerText)) {
     return getTimeUnitLiterals(false, false);
   }
 

@@ -66,6 +66,8 @@ export interface ExpressionContextOptions {
   controlType?: ESQLVariableType; // Type of control variable (??/?) to suggest in empty expressions
   addSpaceAfterOperator?: boolean; // Add a space after inserting operands or functions that follow an operator
   openSuggestions?: boolean; // Reopen the suggestions popover after applying a completion
+  /** False where the expression is one value, not an operation: no operator is offered. */
+  allowOperators?: boolean;
   allowSubquery?: boolean; // Enables subquery operands and multi-column tuple suggestions
   getFunctionsToIgnore?: (
     functionParameterContext?: FunctionParameterContext

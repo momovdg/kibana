@@ -37,6 +37,20 @@ import type { PreferredExpressionType } from './types';
 export type SpecialFunctionName = 'case' | 'count' | 'bucket';
 export type IncompleteOperatorReason = 'tooFewArgs' | 'wrongTypes';
 
+const SPANS_OF_TIME = ['date_period', 'time_duration'];
+
+/**
+ * Whether an expression is a number and a unit of time, with the cursor right at the end of the
+ * unit: it is being typed, and can still become another. What can come there is what comes
+ * after the number, which the unit narrows down.
+ */
+export const isUnitBeingTyped = (expression: ESQLAstItem | undefined, innerText: string): boolean =>
+  expression !== undefined &&
+  !Array.isArray(expression) &&
+  isLiteral(expression) &&
+  SPANS_OF_TIME.includes(expression.literalType) &&
+  expression.location.max === innerText.length - 1;
+
 export const isTupleExpression = (
   expression: ESQLSingleAstItem | undefined
 ): expression is ESQLList =>

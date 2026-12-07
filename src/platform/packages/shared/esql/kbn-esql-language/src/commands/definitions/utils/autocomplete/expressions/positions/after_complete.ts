@@ -29,7 +29,7 @@ import {
   hasVariadicSignature,
   isTypeAcceptedAtPosition,
 } from '../../../signatures';
-import { isTupleExpression } from '../utils';
+import { isTupleExpression, isUnitBeingTyped } from '../utils';
 
 /**
  * Handler for autocomplete suggestions after complete expressions.
@@ -114,7 +114,9 @@ export async function suggestAfterComplete(ctx: ExpressionContext): Promise<ISug
       return [] as ISuggestionItem[];
     }
 
-    if (!isLiteral(expressionRoot) || !isNumericType(expressionRoot.literalType)) {
+    const isNumber = isLiteral(expressionRoot) && isNumericType(expressionRoot.literalType);
+
+    if (!isNumber && !isUnitBeingTyped(expressionRoot, ctx.innerText)) {
       return [] as ISuggestionItem[];
     }
 

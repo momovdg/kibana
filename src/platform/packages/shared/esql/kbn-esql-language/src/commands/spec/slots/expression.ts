@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { isColumn, isLiteral, Walker } from '@elastic/esql';
+import { isColumn, Walker } from '@elastic/esql';
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { ESQLVariableType } from '@kbn/esql-types';
 import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
@@ -37,17 +37,6 @@ export const isUnknownName = (
   text: string,
   asked: Pick<OfferContext, 'references' | 'context'>
 ): boolean => NAME_ALONE.test(text) && !isKnownColumn(undefined, text, asked);
-
-// The kinds of literal that are a number and a unit of time.
-const SPANS_OF_TIME = ['date_period', 'time_duration'];
-
-/** Whether what is written of a command ends, at a place, with a number and its unit of time. */
-const endsWithSpanOfTime = (command: ESQLAstAllCommands, at: number): boolean =>
-  Walker.find(
-    command,
-    (node) =>
-      isLiteral(node) && SPANS_OF_TIME.includes(node.literalType) && node.location.max === at - 1
-  ) !== undefined;
 
 /** An expression as it reads up to a place: the command it is in, and where it starts there. */
 interface ExpressionRead {
@@ -118,6 +107,8 @@ export const offerExpression = async (
   const callbacks = readsNoColumn
     ? { ...scope.callbacks, getByType: async () => [] }
     : scope.callbacks;
+  // One value takes no operator after it; inside its brackets, what is written is not it.
+  const takesNoOperator = single && cursor.open.length === 0;
   // The word being typed is a part of the expression, though it is not read as written yet.
   const root = findExpressionRoot(command, start ?? cursor.word?.start);
   // What the code the commands share offers for the expression, as it is written up to a place.
@@ -133,6 +124,7 @@ export const offerExpression = async (
       options: {
         preferredExpressionType: prefers ? [...prefers] : type,
         allowSubquery: subqueries,
+        allowOperators: !takesNoOperator,
         ignoredColumnsForEmptyExpression: listed,
         getFunctionsToIgnore: getFunctionsToIgnore(slot, cursor.open),
         ...(control && control !== true && { controlType: control }),
@@ -140,12 +132,7 @@ export const offerExpression = async (
       },
     });
   const inFrontOfWord = readInFrontOfWord(context, start);
-  // A number and a word after it read as one span of time. While that word is typed, the
-  // expression is what is written before it: what can come there, the word narrows down.
-  const isUnitOrNext = cursor.word !== undefined && endsWithSpanOfTime(command, cursorPosition);
-  const { suggestions, computed: found } = await ask(
-    (isUnitOrNext && inFrontOfWord) || { command, root, upTo: cursorPosition }
-  );
+  const { suggestions, computed: found } = await ask({ command, root, upTo: cursorPosition });
   const { expressionType, isComplete, insideFunction } = found;
   const hasItsType = !type || expressionType === type;
   // Where a value is computed, a column on its own is whole only once it is given a name.
@@ -168,15 +155,10 @@ export const offerExpression = async (
 
   const histogram = dateHistogram && isStarting ? [await buildDateHistogram(context)] : [];
 
-  // One value takes no operator after it; inside its brackets, what is written is not it.
-  const takesNoOperator = single && cursor.open.length === 0;
-
   const items = [
-    ...suggestions
-      .filter(({ kind }) => !takesNoOperator || kind !== 'Operator')
-      .map((item) =>
-        formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
-      ),
+    ...suggestions.map((item) =>
+      formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
+    ),
     ...histogram,
     // A text to fill in is offered where nothing is typed: it takes the place of nothing.
     ...(valueToFill && isStarting && !cursor.word
