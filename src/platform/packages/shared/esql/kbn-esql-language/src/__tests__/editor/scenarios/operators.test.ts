@@ -93,7 +93,7 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
     true,
   ],
   ['FROM logs | WHERE host.name LIKE ▮', ['?', '*'], false],
-  ['FROM logs | WHERE host.name LIKE "▮', ['AND', 'OR'], false],
+  ['FROM logs | WHERE host.name LIKE "▮', [], false],
   ['FROM logs | WHERE host.name LIKE "a*" ▮', ['New line ⏎', '|', 'AND', 'OR'], false],
   ['FROM logs | WHERE host.name LIKE ("a*"▮', ['AND', 'OR'], false],
   ['FROM logs | WHERE host.name LIKE ("a*" ▮', ['AND', 'OR'], false],

@@ -12,7 +12,6 @@ import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { ESQLVariableType } from '@kbn/esql-types';
 import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
 import { parseAutocompleteQuery } from '../../../language/shared/parse_for_autocomplete_query';
-import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../../registry/types';
 import { unquoted } from '../references';
 import type { OfferContext, SlotOffer } from '../offer';
@@ -148,15 +147,20 @@ export const offerExpression = async (
     ((found.position === 'after_operator' || found.position === 'after_not') &&
       cursor.open.length === 0);
 
-  const histogram = dateHistogram && isStarting ? [await buildDateHistogram(context)] : [];
+  const histogram =
+    dateHistogram && isStarting && !cursor.isInText ? [await buildDateHistogram(context)] : [];
 
-  // A text that is still open is no value yet: no comma follows what is typed in it.
-  const canFollow = (item: ISuggestionItem) =>
-    !cursor.isInText || item.category !== SuggestionCategory.COMMA;
+  // In a text that is still open, the text is the value being written. Only what says which
+  // part of the text it takes the place of is offered, as the key of a map: anything else
+  // would be written over the text.
+  const fitsInText = (item: ISuggestionItem) =>
+    !cursor.isInText ||
+    item.replacementRangeStrategy !== undefined ||
+    item.rangeToReplace !== undefined;
 
   const items = [
     ...suggestions
-      .filter(canFollow)
+      .filter(fitsInText)
       .map((item) =>
         formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
       ),

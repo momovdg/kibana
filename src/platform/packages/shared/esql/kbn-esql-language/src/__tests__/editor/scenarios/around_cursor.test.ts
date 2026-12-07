@@ -35,6 +35,27 @@ describe('what is written around the cursor', () => {
   ])('offers no comma in a text that is being typed: %s', async (query) => {
     expect((await editor.typing(query)).shown).not.toContain(',');
   });
+
+  // The text is the value being written: nothing is offered that would be written over it.
+  it.each([
+    'FROM logs | WHERE KQL("status: ▮',
+    'FROM logs | WHERE message == "a ▮',
+    'FROM logs | WHERE message LIKE "▮',
+    'FROM logs | EVAL x = "a ▮',
+    'FROM logs | SORT message, "a ▮',
+    'FROM logs | STATS a = COUNT() BY "a ▮',
+  ])('offers nothing in place of a text that is being typed: %s', async (query) => {
+    expect((await editor.at(query)).labels).toEqual([]);
+  });
+
+  it('offers what a map takes in a text of it: that takes the place of the text', async () => {
+    const query = 'FROM logs | WHERE MATCH(message, "a", {"operator": "▮';
+    const { labels, accept } = await editor.at(query);
+
+    expect(labels).toEqual(['Insert value placeholder', 'AND', 'OR']);
+    expect(accept('AND')).toBe('FROM logs | WHERE MATCH(message, "a", {"operator": "AND"▮');
+  });
+
   it('takes a name that starts with @ as one word, which what is chosen takes the place of', async () => {
     for (const written of ['WHERE @t▮', 'KEEP @t▮', 'SORT @ti▮', 'EVAL x = @t▮']) {
       const typed = await editor.typing(`FROM logs | ${written}`);

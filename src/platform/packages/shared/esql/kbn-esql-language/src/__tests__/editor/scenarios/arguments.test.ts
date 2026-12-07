@@ -345,9 +345,9 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
     ],
     false,
   ],
-  ['FROM logs | WHERE KQL("status: ▮', ['Insert value placeholder'], false],
-  ['FROM logs | WHERE KQL("host.name: ▮', ['Insert value placeholder'], false],
-  ['FROM logs | WHERE KQL("status: 200 and ▮', ['Insert value placeholder'], false],
+  ['FROM logs | WHERE KQL("status: ▮', [], false],
+  ['FROM logs | WHERE KQL("host.name: ▮', [], false],
+  ['FROM logs | WHERE KQL("status: 200 and ▮', [], false],
   ['FROM logs | WHERE KQL("sta▮', [], false],
   ['FROM logs | WHERE QSTR(▮', ['Insert value placeholder'], false],
   [

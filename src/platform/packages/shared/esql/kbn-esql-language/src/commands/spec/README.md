@@ -5,8 +5,8 @@ after the command name, as data. The code in this folder (the **engine**) reads 
 works out what can come at the cursor.
 
 - A spec lives with its command: `commands/registry/<command>/spec.ts`.
-- The engine lives here. It names no command and imports from no command folder
-  (`boundary.test.ts` enforces this).
+- The engine lives here. It names no command, imports from no command folder, runs the code
+  of no command and does not ask which commands there are (`boundary.test.ts` enforces this).
 - Validation, `columnsAfter` and the AST are not affected: they are still written per command.
 
 ## A spec in one minute
@@ -82,7 +82,8 @@ export const enrichSpec: CommandSpec = [
 A request goes through two levels. The editor's entry point
 (`language/autocomplete/autocomplete.ts`, `suggest`) works at the level of the query: it reads
 the query (`readQueryAtCursor`), finds where the cursor is (`locateCursor`: in a comment,
-where a command starts, after the `?` of a control, or inside a command), lets the code of
+where a command starts, in a command name of several words, after the `?` of a control, or
+inside a command), lets the code of
 that place make the suggestions (`suggestAtPlace`), and orders and ranges them
 (`finalizeSuggestions`). Inside a command, it calls the command's autocomplete, which is the
 second level and is described here. A name of several words (`LOOKUP JOIN`, `INLINE STATS`)
@@ -179,7 +180,7 @@ Add its slot type under `slot_types/`, its code under `slots/`, and one entry in
 | `__tests__/editor/scenarios/*.test.ts` | Behaviour across commands: columns, expressions, function arguments, spacing around the cursor. |
 | `registry/specs.test.ts` | Every spec uses the vocabulary correctly (keywords exist in the grammar, slots point at slots of the same spec, and so on). |
 | `registry/specs_parse.test.ts` | What a spec allows is written out and parsed: a spec wider than the grammar fails. It does not catch a spec that is narrower. |
-| `spec/boundary.test.ts` | The engine names no command and imports from no command folder. |
+| `spec/boundary.test.ts` | The engine names no command, imports from no command folder, runs no command and does not ask the registry. |
 | `spec/types.test.ts` | A wrong spec does not compile. |
 | `spec/*.test.ts`, `spec/slots/*.test.ts` | Unit tests of the engine's parts. |
 
