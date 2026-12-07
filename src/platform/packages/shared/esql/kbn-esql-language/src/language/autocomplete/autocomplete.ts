@@ -28,11 +28,35 @@ const suggestAtPlace = async (
     case 'commandStart':
       return { suggestions: await suggestCommandNames(place, query, resources), place };
     case 'control':
-      return { suggestions: suggestControls(place, resources), place };
+      return {
+        suggestions: await suggestControls(place, resources, () =>
+          suggestBeforeMarks(place.marks, query, resources)
+        ),
+        place,
+      };
     // A command can hold commands in brackets: the place is then the one found in them.
     case 'inCommand':
       return suggestInsideCommand(place, query, resources);
   }
+};
+
+/** What the place offers before the question marks of a control are typed. */
+const suggestBeforeMarks = async (
+  marks: number,
+  { fullText, offset }: QueryAtCursor,
+  { callbacks }: KibanaResources
+): Promise<ISuggestionItem[]> => {
+  const before = readQueryAtCursor(
+    `${fullText.slice(0, offset - marks)}${fullText.slice(offset)}`,
+    offset - marks
+  );
+  const { suggestions } = await suggestAtPlace(
+    locateCursor(before),
+    before,
+    kibanaResourcesFor(before, callbacks)
+  );
+
+  return suggestions;
 };
 
 /**

@@ -281,7 +281,9 @@ describe('autocomplete.suggest', () => {
     test('suggests `Create control` option when ? is being typed', async () => {
       const { suggest } = await setup();
 
-      const suggestions = await suggest('FROM index_b | STATS PERCENTILE(bytes, ?/)', {
+      // The columns of a query are remembered by its text, and the place is now asked what it
+      // takes: the index has a name no other test gives other columns to.
+      const suggestions = await suggest('FROM index_percentile | STATS PERCENTILE(bytes, ?/)', {
         callbacks: {
           canSuggestVariables: () => true,
           getVariables: () => [],

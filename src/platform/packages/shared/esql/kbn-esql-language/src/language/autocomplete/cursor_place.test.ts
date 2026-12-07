@@ -7,7 +7,6 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { ESQLVariableType } from '@kbn/esql-types';
 import { locateCursor } from './cursor_place';
 import { readQueryAtCursor } from './query_at_cursor';
 
@@ -66,14 +65,14 @@ describe('the place of the cursor', () => {
   });
 
   describe('after the question marks of a control', () => {
-    it('is a control for a value after one, and for a field after two', () => {
+    it('is a control, with how many question marks are typed', () => {
       expect(placeAt('FROM logs | WHERE status == ?▮')).toEqual({
         kind: 'control',
-        variableType: ESQLVariableType.VALUES,
+        marks: 1,
       });
       expect(placeAt('FROM logs | KEEP ??▮')).toEqual({
         kind: 'control',
-        variableType: ESQLVariableType.FIELDS,
+        marks: 2,
       });
     });
 

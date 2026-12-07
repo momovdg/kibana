@@ -7,7 +7,6 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { ESQLVariableType } from '@kbn/esql-types';
 import type { ESQLAstAllCommands, ESQLCommandOption } from '@elastic/esql/types';
 import type { CommandStart } from '../../commands/registry/command_names';
 import { ESQL_VARIABLES_PREFIX } from '../../commands/registry/constants';
@@ -34,7 +33,7 @@ export type CursorPlace =
       except?: string;
     }
   /** Right after the question marks that start the name of a control. */
-  | { kind: 'control'; variableType: ESQLVariableType }
+  | { kind: 'control'; marks: 1 | 2 }
   /** Inside a command: what the command offers there. */
   | {
       kind: 'inCommand';
@@ -71,15 +70,9 @@ export const locateCursor = ({
   }
 
   // ToDo: Reconsider where it belongs when this is resolved https://github.com/elastic/kibana/issues/216492
-  // A question mark starts the name of a control, but not where it is a character of a text:
-  // one for a value, two for a field.
+  // A question mark starts the name of a control, but not where it is a character of a text.
   if (innerText.endsWith(ESQL_VARIABLES_PREFIX) && !endsInOpenText(innerText)) {
-    return {
-      kind: 'control',
-      variableType: innerText.endsWith(ESQL_VARIABLES_PREFIX.repeat(2))
-        ? ESQLVariableType.FIELDS
-        : ESQLVariableType.VALUES,
-    };
+    return { kind: 'control', marks: innerText.endsWith(ESQL_VARIABLES_PREFIX.repeat(2)) ? 2 : 1 };
   }
 
   const { command, option, isCursorInSubquery } = astContext;

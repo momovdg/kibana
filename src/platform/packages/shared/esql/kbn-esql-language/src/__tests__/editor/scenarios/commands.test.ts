@@ -316,7 +316,24 @@ describe('the commands of a query', () => {
         'Create control',
         'st',
       ]);
+      expect((await inDashboard.at('FROM logs | KEEP ??▮')).labels).toEqual([
+        'Create control',
+        'fld',
+      ]);
+    });
+
+    it('offers, for two question marks, the kind of name the place takes', async () => {
+      // A function where rows are aggregated, a field where they are grouped.
       expect((await inDashboard.at('FROM logs | STATS ??▮')).labels).toEqual([
+        'Create control',
+        'fn',
+      ]);
+      expect((await inDashboard.at('FROM logs | STATS COUNT(*) BY ??▮')).labels).toEqual([
+        'Create control',
+        'fld',
+      ]);
+      // A value can be compared with a field: the place takes none of its own, the marks say.
+      expect((await inDashboard.at('FROM logs | WHERE status == ??▮')).labels).toEqual([
         'Create control',
         'fld',
       ]);

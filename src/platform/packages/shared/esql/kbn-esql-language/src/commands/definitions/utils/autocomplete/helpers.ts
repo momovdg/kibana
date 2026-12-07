@@ -141,6 +141,16 @@ export const getVariablePrefix = (variableType: ESQLVariableType) =>
     ? '??'
     : '?';
 
+const CREATES_CONTROL = /esql\.control\.([a-z_]+)\.create/;
+/** The kind of control a suggestion creates when it is chosen, if it creates one. */
+export const controlTypeCreatedBy = ({
+  command,
+}: ISuggestionItem): ESQLVariableType | undefined => {
+  const [, type] = CREATES_CONTROL.exec(JSON.stringify(command ?? '')) ?? [];
+
+  return Object.values(ESQLVariableType).find((known) => known === type);
+};
+
 export function getControlSuggestionIfSupported(
   supportsControls: boolean,
   type: ESQLVariableType,
