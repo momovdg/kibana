@@ -12,7 +12,7 @@ import { kibanaResourcesFor, type KibanaResources } from './kibana_resources';
 import { finalizeSuggestions } from './finalize';
 import { suggestCommandNames } from './places/command_start';
 import { suggestControls } from './places/control';
-import { suggestInsideCommand } from './places/inside_command';
+import { suggestInsideCommand, type SuggestedAtPlace } from './places/inside_command';
 import { locateCursor, type CursorPlace } from './cursor_place';
 import { readQueryAtCursor, type QueryAtCursor } from './query_at_cursor';
 
@@ -21,14 +21,15 @@ const suggestAtPlace = async (
   place: CursorPlace,
   query: QueryAtCursor,
   resources: KibanaResources
-): Promise<ISuggestionItem[]> => {
+): Promise<SuggestedAtPlace> => {
   switch (place.kind) {
     case 'comment':
-      return [];
+      return { suggestions: [], place };
     case 'commandStart':
-      return suggestCommandNames(place, query, resources);
+      return { suggestions: await suggestCommandNames(place, query, resources), place };
     case 'control':
-      return suggestControls(place, resources);
+      return { suggestions: suggestControls(place, resources), place };
+    // A command can hold commands in brackets: the place is then the one found in them.
     case 'inCommand':
       return suggestInsideCommand(place, query, resources);
   }
@@ -55,7 +56,7 @@ export async function suggest(
   const query = readQueryAtCursor(fullText, offset);
   const place = locateCursor(query);
   const resources = kibanaResourcesFor(query, resourceRetriever);
-  const suggestions = await suggestAtPlace(place, query, resources);
+  const { suggestions, place: suggestedFor } = await suggestAtPlace(place, query, resources);
 
-  return finalizeSuggestions(suggestions, place, query);
+  return finalizeSuggestions(suggestions, suggestedFor, query);
 }

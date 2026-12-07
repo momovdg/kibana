@@ -51,6 +51,21 @@ describe('FORK in the editor', () => {
     }
   });
 
+  it('lists what a command is offered in a branch in the order it has anywhere', async () => {
+    const afterPipe = (await editor.at('FROM logs | STATS ▮')).labels;
+    const inBranch = (await editor.at('FROM logs | FORK (STATS ▮')).labels;
+
+    expect(inBranch).toEqual(afterPipe);
+    // The functions that aggregate come before the ones that do not.
+    expect(inBranch.indexOf('COUNT')).toBeLessThan(inBranch.indexOf('ABS'));
+  });
+
+  it('does not start a command after a pipe that is in a text', async () => {
+    expect((await editor.at('FROM logs | FORK (WHERE message RLIKE "a| ▮')).labels).not.toContain(
+      'WHERE'
+    );
+  });
+
   it('gives the query after it the columns of every branch, and which branch a row is of', async () => {
     const { labels } = await editor.at(
       'FROM logs | FORK (WHERE status == 200) (STATS c = COUNT(*)) | KEEP ▮'

@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import { esqlCommandRegistry } from '../registry';
-import type { ICommand, ICommandMethods } from '../registry/registry';
+import type { ICommand } from '../registry/registry';
 
 /*
  * The commands there are, as the code that reads specs asks about them. The registry holds
@@ -20,7 +20,3 @@ import type { ICommand, ICommandMethods } from '../registry/registry';
 /** A command by its name, with what is known of it apart from its syntax. */
 export const commandNamed = (name: string): ICommand | undefined =>
   esqlCommandRegistry.getCommandByName(name);
-
-/** What a command does by its name: its autocomplete, to hand it what it reads. */
-export const methodsOf = (name: string): ICommandMethods | undefined =>
-  esqlCommandRegistry.getCommandMethods(name);

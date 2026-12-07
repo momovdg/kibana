@@ -30,6 +30,8 @@ export type CursorPlace =
       precedingCommandNames: string[];
       readsTimeSeries: boolean;
       queryContainsSubqueries: boolean;
+      /** A command that cannot start there: the one whose brackets the cursor is in. */
+      except?: string;
     }
   /** Right after the question marks that start the name of a control. */
   | { kind: 'control'; variableType: ESQLVariableType }

@@ -80,17 +80,13 @@ describe('the spec engine', () => {
     expect(violations).toEqual([]);
   });
 
-  it('runs the code of a command in one place: where a query in brackets is made of commands', () => {
+  it('runs the code of no command: what is written in the brackets of one is handed back', () => {
     // However the code of a command is reached: by asking for its methods, or through them.
     const RUNS_A_COMMAND = /getCommandMethods|methodsOf|\.methods\b|\.autocomplete\s*\(/;
 
-    // The file that asks the registry for the methods, and the one that runs them.
     expect(
-      files
-        .filter(({ source }) => RUNS_A_COMMAND.test(source))
-        .map(({ name }) => name)
-        .sort()
-    ).toEqual(['known_commands.ts', join('slots', 'subquery_continuing.ts')]);
+      files.filter(({ source }) => RUNS_A_COMMAND.test(source)).map(({ name }) => name)
+    ).toEqual([]);
   });
 
   it('asks the registry what commands there are in one place, and nowhere else', () => {

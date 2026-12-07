@@ -15,7 +15,8 @@ import {
 import { esqlCommandRegistry } from '..';
 import { getCommandAutocompleteDefinitions } from '../complete_items';
 import { Location } from '../types';
-import { autocomplete } from './autocomplete';
+import { autocomplete as forkAutocomplete } from './autocomplete';
+import { bracketsSuggester } from '../../../language/autocomplete/places/inside_brackets';
 import {
   expectSuggestions,
   suggest,
@@ -105,6 +106,23 @@ export const EXPECTED_FOR_EMPTY_EXPRESSION = [
   ...allGroupingFunctions,
   ...allEvalFunctionsForStats,
 ];
+
+// What is written in a branch is the query's to offer: the command asks back, as it does in
+// the editor, where the entry point hands it what to ask with.
+const autocomplete: typeof forkAutocomplete = (fullText, command, callbacks, context, offset) => {
+  const forCommand: ICommandCallbacks = {
+    ...callbacks,
+    suggestInBrackets: bracketsSuggester(() => ({
+      fullText,
+      offset: offset ?? fullText.length,
+      command,
+      callbacks: forCommand,
+      context,
+    })),
+  };
+
+  return forkAutocomplete(fullText, command, forCommand, context, offset);
+};
 
 type ExpectedSuggestions = string[] | { contains?: string[]; notContains?: string[] };
 

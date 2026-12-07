@@ -234,6 +234,20 @@ export interface ICommandCallbacks {
   isServerless?: boolean;
   getKqlSuggestions?: ESQLCallbacks['getKqlSuggestions'];
   canSuggestResourceBrowser?: () => Promise<boolean>;
+  /**
+   * What is offered at the cursor inside brackets of the command that hold commands going on
+   * from the query: where a command starts there and inside one is for the query to tell, not
+   * for the command.
+   */
+  suggestInBrackets?: (brackets: BracketsWithCommands) => Promise<ISuggestionItem[]>;
+}
+
+/** Brackets of a command that hold commands going on from the query, as a branch does. */
+export interface BracketsWithCommands {
+  /** Where the brackets open, in the query. */
+  start: number;
+  /** The command that has the brackets is not written inside them. */
+  notInItself?: boolean;
 }
 
 export interface ICommandContext {

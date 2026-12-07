@@ -12,7 +12,12 @@ import { esqlCommandRegistry } from '../../../commands';
 import { getNamedSubqueries } from '../../../commands/definitions/utils/named_subqueries';
 import { getUnmappedFieldsStrategy } from '../../../commands/definitions/utils/settings';
 import { isTimeseriesSourceCommand } from '../../../commands/definitions/utils/timeseries_check';
-import type { GetColumnsByTypeFn, ISuggestionItem } from '../../../commands/registry/types';
+import type {
+  GetColumnsByTypeFn,
+  ICommandCallbacks,
+  ISuggestionItem,
+} from '../../../commands/registry/types';
+import { bracketsSuggester } from './inside_brackets';
 import type { KibanaResources } from '../kibana_resources';
 import { getFunctionsContext } from '../get_functions_context';
 import type { CursorPlace } from '../cursor_place';
@@ -29,19 +34,28 @@ const newColumnName = (taken: Set<string>): string => {
   return `col${count}`;
 };
 
+/** Suggestions, with the place they were made for. */
+export interface SuggestedAtPlace {
+  suggestions: ISuggestionItem[];
+  place: CursorPlace;
+}
+
 /**
  * Inside a command: what the command offers at the cursor. The command is handed what it
- * reads of the query around it, and what it can ask Kibana for.
+ * reads of the query around it, and what it can ask Kibana for. Where the cursor is in
+ * brackets of the command that hold commands, the command asks back, and the place the
+ * suggestions were made for is the one found in the brackets.
  */
 export const suggestInsideCommand = async (
-  { command, isCursorInSubquery }: Extract<CursorPlace, { kind: 'inCommand' }>,
+  place: Extract<CursorPlace, { kind: 'inCommand' }>,
   { fullText, offset, root, astContext, completedHeader }: QueryAtCursor,
   { callbacks, getActiveProduct, getLicenseCheck, getColumnsByType, getColumnMap }: KibanaResources
-): Promise<ISuggestionItem[]> => {
+): Promise<SuggestedAtPlace> => {
+  const { command, isCursorInSubquery } = place;
   const definition = esqlCommandRegistry.getCommandByName(command.name);
 
   if (!definition) {
-    return [];
+    return { suggestions: [], place };
   }
 
   const commands = [...(root.header ?? []), ...astContext.astForContext.commands];
@@ -75,28 +89,38 @@ export const suggestInsideCommand = async (
     getColumnsByType(type, ignored, { ...options, isFieldsBrowserEnabled });
   const getColumnsFor = callbacks?.getColumnsFor;
 
-  return definition.methods.autocomplete(
+  let placeInBrackets: CursorPlace | undefined;
+  const forCommand: ICommandCallbacks = {
+    resources: callbacks,
+    getByType,
+    getSuggestedUserDefinedColumnName: () =>
+      newColumnName(
+        new Set(
+          Walker.findAll(commands, isColumn).flatMap((node) =>
+            isColumn(node) ? [node.parts.join('.')] : []
+          )
+        )
+      ),
+    getColumnsForQuery: getColumnsFor && (async (query: string) => getColumnsFor({ query })),
+    hasMinimumLicenseRequired,
+    getKqlSuggestions: callbacks?.getKqlSuggestions,
+    canCreateLookupIndex: callbacks?.canCreateLookupIndex,
+    canSuggestResourceBrowser: callbacks?.canSuggestResourceBrowser,
+    isServerless: callbacks?.isServerless,
+    suggestInBrackets: bracketsSuggester(
+      () => ({ fullText, offset, command, callbacks: forCommand, context }),
+      (found) => {
+        placeInBrackets = found;
+      }
+    ),
+  };
+  const suggestions = await definition.methods.autocomplete(
     fullText,
     command,
-    {
-      resources: callbacks,
-      getByType,
-      getSuggestedUserDefinedColumnName: () =>
-        newColumnName(
-          new Set(
-            Walker.findAll(commands, isColumn).flatMap((node) =>
-              isColumn(node) ? [node.parts.join('.')] : []
-            )
-          )
-        ),
-      getColumnsForQuery: getColumnsFor && (async (query: string) => getColumnsFor({ query })),
-      hasMinimumLicenseRequired,
-      getKqlSuggestions: callbacks?.getKqlSuggestions,
-      canCreateLookupIndex: callbacks?.canCreateLookupIndex,
-      canSuggestResourceBrowser: callbacks?.canSuggestResourceBrowser,
-      isServerless: callbacks?.isServerless,
-    },
+    forCommand,
     context,
     offset
   );
+
+  return { suggestions, place: placeInBrackets ?? place };
 };
