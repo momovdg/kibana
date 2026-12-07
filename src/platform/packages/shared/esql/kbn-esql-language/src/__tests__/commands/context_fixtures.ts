@@ -13,7 +13,6 @@ import type {
   ICommandCallbacks,
   ICommandContext,
 } from '../../commands/registry/types';
-import { getFieldNamesByType } from './autocomplete';
 
 export const joinIndices: IndexAutocompleteItem[] = [
   {
@@ -203,6 +202,15 @@ export const mockContext: ICommandContext = {
     tier: 'complete',
   },
 };
+
+/** The names of the columns of the mocked context that have one of the types asked for. */
+const getFieldNamesByType = (requestedTypes: string[]): string[] =>
+  Array.from(mockContext.columns.values())
+    .filter(
+      ({ type }) =>
+        (requestedTypes.includes('any') || requestedTypes.includes(type)) && type !== 'unsupported'
+    )
+    .map(({ name }) => name);
 
 export type MockedICommandCallbacks = {
   [key in keyof ICommandCallbacks]: jest.Mocked<ICommandCallbacks[key]>;

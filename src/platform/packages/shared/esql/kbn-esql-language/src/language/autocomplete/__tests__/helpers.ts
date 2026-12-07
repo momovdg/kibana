@@ -49,7 +49,11 @@ import {
   views,
   datasets,
 } from '../../../__tests__/language/helpers';
-import { IGNORED_FUNCTIONS_BY_LOCATION } from '../../../__tests__/commands/autocomplete';
+import { FUNCTIONS_TO_IGNORE } from '../../../commands/registry/eval/spec';
+
+const IGNORED_FUNCTIONS_BY_LOCATION: { [K in Location]?: string[] } = {
+  eval: [...FUNCTIONS_TO_IGNORE.names],
+};
 
 export type PartialSuggestionWithText = Partial<ISuggestionItem> & { text: string };
 

@@ -9,6 +9,7 @@
 import { cluster } from '../../../__tests__/editor/cluster';
 import { createEditor } from '../../../__tests__/editor/editor';
 
+const OPERATORS = ['-', '*', '/', '%', '^', '+'];
 const OPTIONS = ['buckets', 'end', 'index', 'scrape_interval', 'start', 'step', 'time'];
 
 describe('PROMQL in the editor', () => {
@@ -185,6 +186,73 @@ describe('PROMQL in the editor', () => {
     expect((await editor.at('PROMQL index=metrics cpu{host.name▮')).accept('=')).toBe(
       'PROMQL index=metrics cpu{host.name= ▮'
     );
+  });
+
+  it('goes on after a metric that is all of the query: its selector, an operator, or the next command', async () => {
+    expect((await editor.at('PROMQL index=metrics step=5m requests ▮')).labels).toEqual([
+      'New line ⏎',
+      '|',
+      'Add selector',
+      ...OPERATORS,
+    ]);
+  });
+
+  it('takes the next label after a comma in a selector, also before the closing brace', async () => {
+    for (const query of [
+      'PROMQL index=metrics step=5m requests{host="a", ▮',
+      'PROMQL index=metrics step=5m requests{host="a", ▮}',
+    ]) {
+      expect((await editor.at(query)).labels).toEqual(['host.name']);
+    }
+  });
+
+  it('takes a label before an operator that is written already', async () => {
+    for (const query of [
+      'PROMQL index=metrics step=5m requests{▮="a"}',
+      'PROMQL index=metrics step=5m requests{▮!="a"}',
+    ]) {
+      expect((await editor.at(query)).labels).toEqual(['host.name']);
+    }
+  });
+
+  it('goes on after a metric that is an argument after another: its selector or its range', async () => {
+    expect(
+      (await editor.at('PROMQL index=metrics step=5m quantile_over_time(0.9, requests ▮)')).labels
+    ).toEqual(['Add selector', 'Add time range']);
+    expect(
+      (
+        await editor.at(
+          'PROMQL index=metrics step=5m quantile_over_time(0.9, requests{host="a"} ▮)'
+        )
+      ).labels
+    ).toEqual(['Add time range']);
+  });
+
+  it('still takes a range after a selector whose label has no operator', async () => {
+    expect(
+      (await editor.at('PROMQL index=metrics step=5m rate(requests{host.name "a"} ▮)')).labels
+    ).toEqual(['Add time range']);
+  });
+
+  it('reads a metric the cursor is inside of, or right before, as the argument being written', async () => {
+    const inside = await editor.at('PROMQL index=metrics step=5m rate(request▮s)');
+    const before = await editor.at('PROMQL index=metrics step=5m sum(▮requests{host.name="a"})');
+
+    expect(inside.labels).toEqual(['Add selector', 'Add time range', 'cpu', 'requests']);
+    expect(before.labels.slice(0, 3)).toEqual(['cpu', 'requests', 'abs']);
+  });
+
+  it('goes on after the second metric of an operation inside a function', async () => {
+    expect(
+      (await editor.at('PROMQL index=metrics step=5m sum(requests + requests{host="a"} ▮')).labels
+    ).toEqual(OPERATORS);
+    expect(
+      (
+        await editor.at(
+          'PROMQL index=metrics step=5m sum(quantile(0.9, requests{host!~"a"} * requests ▮'
+        )
+      ).labels
+    ).toEqual(['Add selector', ...OPERATORS]);
   });
 
   it('has a name take the place of what is typed of it, and keeps the longer names', async () => {
