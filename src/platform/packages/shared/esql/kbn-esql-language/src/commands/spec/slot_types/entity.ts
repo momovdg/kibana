@@ -55,6 +55,12 @@ export interface EntitySlot<Kind extends EntityKind = EntityKind> {
    * `"a, b"`: they are offered inside a quote that is open too.
    */
   inOneText?: true;
+  /**
+   * The command that reads the entities the kind says another command reads, as the indices
+   * that hold time series are read by the command for time series: choosing one, where it is all this command has,
+   * writes that command in the place of this one.
+   */
+  readByCommand?: string;
 }
 
 /** The slot of an entity of a kind that can give something: another kind is a compile error. */

@@ -469,6 +469,26 @@ describe('the specs of the commands', () => {
     expect(misplacedIn([buildOptional(on, query)])).toBe(false);
   });
 
+  it('have an entity change the command only to a command there is, and one that reads it', () => {
+    const names = esqlCommandRegistry.getAllCommandNames();
+    const wrong = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      slotsOf(spec)
+        .flatMap((slot) =>
+          slot.role === 'entity' && slot.readByCommand !== undefined ? [slot.readByCommand] : []
+        )
+        .filter((other) => !names.includes(other.toLowerCase()) || other.toLowerCase() === name)
+        .map((other) => `${name}: ${other}`)
+    );
+
+    expect(wrong).toEqual([]);
+    // The check has something to check.
+    expect(
+      commandsWithSpec.some(({ spec = [] }) =>
+        slotsOf(spec).some((slot) => slot.role === 'entity' && slot.readByCommand !== undefined)
+      )
+    ).toBe(true);
+  });
+
   it('have a list that can be written as one text only where the entity is listed', () => {
     const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
       slotsOf(spec)

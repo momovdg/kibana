@@ -16,7 +16,8 @@ const queryVector = slot('expression', {
   prefers: ['dense_vector'],
   columns: 'insideCalls',
   single: true,
-  vectorToFill: 'query vector',
+  // The query vector is most often written out.
+  valueToFill: { label: 'query vector', snippet: '[${1:0.1}, ${2:0.2}]::dense_vector' },
 });
 
 const diversified = [

@@ -253,7 +253,7 @@ describe('what a kind of entity can say of a name', () => {
 });
 
 describe('an entity that another command reads', () => {
-  const sourceSlot = slot('entity', { entity: 'source' });
+  const sourceSlot = slot('entity', { entity: 'source', readByCommand: 'TS' });
   const sources = [
     { name: 'logs', hidden: false, type: 'Index' },
     { name: 'tsdb', hidden: false, type: 'Timeseries' },
@@ -285,6 +285,20 @@ describe('an entity that another command reads', () => {
 
   it('is offered as any other where something else is written in the command', async () => {
     expect(changesOf(await offered(() => false))).toEqual([]);
+  });
+
+  it('is offered as any other where the slot names no command to change to', async () => {
+    const plain = slot('entity', { entity: 'source' });
+    const { items } = await offerSlot(plain, { kind: 'slot', slot: plain, listed: [] }, {
+      ...at('', { ...mockContext, sources }),
+      references: {
+        valueOf: () => undefined,
+        writtenFor: () => [],
+        isEmptyBesidesCursor: () => true,
+      },
+    } as unknown as OfferContext);
+
+    expect(changesOf(items)).toEqual([]);
   });
 });
 
@@ -326,11 +340,11 @@ describe('a list of entities written as one text in quotes', () => {
   });
 
   it('are offered as anywhere else where no quote is open, or the slot does not say so', async () => {
-    const names = ({ items }: { items: ISuggestionItem[] }) =>
+    const plainItems = ({ items }: { items: ISuggestionItem[] }) =>
       items.filter(({ asSnippet }) => !asSnippet);
 
-    expect(names(await written('')).every(({ text }) => text.endsWith(' '))).toBe(true);
-    expect(names(await written('"', policySlot)).every(({ text }) => text.endsWith(' '))).toBe(
+    expect(plainItems(await written('')).every(({ text }) => text.endsWith(' '))).toBe(true);
+    expect(plainItems(await written('"', policySlot)).every(({ text }) => text.endsWith(' '))).toBe(
       true
     );
   });

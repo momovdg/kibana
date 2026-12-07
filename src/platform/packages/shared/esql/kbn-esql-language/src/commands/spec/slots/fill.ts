@@ -19,30 +19,29 @@ import type { ValueToFill } from '../slot_types';
  */
 
 /**
- * A vector for the user to fill in, named by what it stands for: its numbers are there to be
- * typed over, one after the other.
- */
-export const buildVectorToFill = (label: string, position: CursorPosition): ISuggestionItem => {
-  const text = write('[${1:0.1}, ${2:0.2}]::dense_vector', 'value');
-
-  return {
-    label,
-    text: afterWritten(text, 'value', position),
-    asSnippet: true,
-    kind: 'Value',
-    detail: '',
-    category: SuggestionCategory.VALUE,
-  };
-};
-
-/**
  * A value to type over, named by itself where it has no other name: in quotes where it is a
  * text. The cursor is left on it, so what is typed takes its place.
  */
 export const buildValueToFill = (
-  { value, label = value, detail = '', quoted: isQuoted }: ValueToFill,
+  toFill: ValueToFill,
   position: CursorPosition
 ): ISuggestionItem => {
+  const { detail = '' } = toFill;
+
+  // A ready-made text is a value like another: the cursor goes through its places, and ends
+  // after it.
+  if (toFill.snippet !== undefined) {
+    return {
+      label: toFill.label,
+      text: afterWritten(write(toFill.snippet, 'value'), 'value', position),
+      asSnippet: true,
+      kind: 'Value',
+      detail,
+      category: SuggestionCategory.VALUE,
+    };
+  }
+
+  const { value, label = value, quoted: isQuoted } = toFill;
   const snippet = `$\{0:${value}}`;
 
   return {

@@ -16,7 +16,7 @@ const about = (key: string, defaultMessage: string) =>
   i18n.translate(`esqlLanguage.esql.autocomplete.set.${key}`, { defaultMessage });
 
 /** A value listed under a name of its own, with what the editor says about it. */
-const named = (key: string, label: string, detail: string) => ({
+const namedValue = (key: string, label: string, detail: string) => ({
   label: about(`approximate.${key}Label`, label),
   detail: about(`approximate.${key}Detail`, detail),
 });
@@ -76,17 +76,17 @@ const parameters = slot('map', {
         confidence_level: {
           type: 'number',
           suggestedValues: {
-            '0.99': named('highPrecision', 'High precision', 'High precision (99%)'),
-            '0.95': named('standardPrecision', 'Standard', 'Standard (95%)'),
-            '0.9': named('exploratoryPrecision', 'Exploratory', 'Exploratory (90%)'),
+            '0.99': namedValue('highPrecision', 'High precision', 'High precision (99%)'),
+            '0.95': namedValue('standardPrecision', 'Standard', 'Standard (95%)'),
+            '0.9': namedValue('exploratoryPrecision', 'Exploratory', 'Exploratory (90%)'),
           },
         },
         rows: {
           type: 'number',
           suggestedValues: {
-            '100000': named('rows100K', '100K rows', 'Return up to 100,000 rows'),
-            '500000': named('rows500K', '500K rows', 'Return up to 500,000 rows'),
-            '1000000': named('rows1M', '1M rows', 'Return up to 1,000,000 rows'),
+            '100000': namedValue('rows100K', '100K rows', 'Return up to 100,000 rows'),
+            '500000': namedValue('rows500K', '500K rows', 'Return up to 500,000 rows'),
+            '1000000': namedValue('rows1M', '1M rows', 'Return up to 1,000,000 rows'),
           },
         },
       },

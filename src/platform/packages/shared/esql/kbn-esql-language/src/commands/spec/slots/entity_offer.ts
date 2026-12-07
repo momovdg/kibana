@@ -109,8 +109,8 @@ export const offerEntities = async (
   const items = entities
     // What the choice of one does comes first: how it is written is added to it.
     .map((item) =>
-      readByOther?.names.includes(item.label)
-        ? changingCommand(item, readByOther.command, context)
+      slot.readByCommand && readByOther?.includes(item.label)
+        ? changingCommand(item, slot.readByCommand, context)
         : item
     )
     // One that is always followed by a symbol comes with it, as a name with its `=`.

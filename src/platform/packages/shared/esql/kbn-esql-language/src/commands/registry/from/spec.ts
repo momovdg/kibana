@@ -21,7 +21,10 @@ export const metadata = optional(
  */
 export const fromSpec: CommandSpec = [
   repeat(
-    choice([slot('entity', { entity: 'source' })], [slot('subquery', { standsFor: 'source' })])
+    choice(
+      [slot('entity', { entity: 'source', readByCommand: 'TS' })],
+      [slot('subquery', { standsFor: 'source' })]
+    )
   ),
   metadata,
 ];

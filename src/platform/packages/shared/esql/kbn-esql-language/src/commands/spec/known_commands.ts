@@ -28,7 +28,3 @@ export const methodsOf = (name: string): ICommandMethods | undefined =>
 /** The names of the commands that work on the rows of a query. */
 export const processingCommandNames = (): string[] =>
   esqlCommandRegistry.getProcessingCommandNames();
-
-/** The command that reads time series, as it is written. */
-export const timeSeriesCommandName = (): string | undefined =>
-  esqlCommandRegistry.getTimeseriesCommandNames()[0]?.toUpperCase();

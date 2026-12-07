@@ -12,11 +12,6 @@ import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { ESQLVariableType } from '@kbn/esql-types';
 import { suggestForExpression } from '../../definitions/utils/autocomplete/expressions';
 import { parseAutocompleteQuery } from '../../../language/shared/parse_for_autocomplete_query';
-import {
-  getDateHistogramCompletionItem,
-  getTimeseriesDateHistogramCompletionItem,
-} from '../../registry/complete_items';
-import type { ISuggestionItem } from '../../registry/types';
 import { unquoted } from '../references';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
@@ -27,7 +22,8 @@ import { functionsAt, getFunctionsToIgnore, isInCall } from './expression_functi
 import { findExpressionRoot } from './expression_root';
 import { scopeOf } from './expression_scope';
 import { offerAround } from './typed_word';
-import { buildValueToFill, buildVectorToFill } from './fill';
+import { buildDateHistogram } from './date_histogram';
+import { buildValueToFill } from './fill';
 import { isKnownColumn } from './column';
 
 // A name on its own, as a column or a new column is written.
@@ -41,27 +37,6 @@ export const isUnknownName = (
   text: string,
   asked: Pick<OfferContext, 'references' | 'context'>
 ): boolean => NAME_ALONE.test(text) && !isKnownColumn(undefined, text, asked);
-
-// The number of bars a histogram aims for, where the editor says none.
-const BARS = 50;
-
-/**
- * A ready-made date histogram: the one for a time series where the source is one. It aims
- * for the number of bars the user prefers, which the editor is asked for here.
- */
-const buildDateHistogram = async ({
-  context,
-  callbacks,
-}: OfferContext): Promise<ISuggestionItem> => {
-  const preferred = (await callbacks?.resources?.getPreferences?.())?.histogramBarTarget;
-  const bars = preferred || context?.histogramBarTarget || BARS;
-
-  return (
-    context?.isTimeseriesSource
-      ? getTimeseriesDateHistogramCompletionItem
-      : getDateHistogramCompletionItem
-  )(bars);
-};
 
 // The kinds of literal that are a number and a unit of time.
 const SPANS_OF_TIME = ['date_period', 'time_duration'];
@@ -117,7 +92,7 @@ export const offerExpression = async (
   // Only a slot that says so takes a control, whatever the editor knows of them.
   const context = slot.control ? withControls(asked) : withoutControls(asked);
   const { type, subqueries, unique, columns, computed, aggregates, dateHistogram } = slot;
-  const { prefers, control, valueToFill, vectorToFill, single } = slot;
+  const { prefers, control, valueToFill, single } = slot;
   const { query, command, cursorPosition, cursor } = context;
   const scope = await scopeOf(slot, context);
   // A column that is written on its own is one of the expressions written, wherever it is in
@@ -206,9 +181,6 @@ export const offerExpression = async (
     // A text to fill in is offered where nothing is typed: it takes the place of nothing.
     ...(valueToFill && isStarting && !cursor.word
       ? [buildValueToFill(valueToFill, cursor.position)]
-      : []),
-    ...(vectorToFill && isStarting && !cursor.word
-      ? [buildVectorToFill(vectorToFill, cursor.position)]
       : []),
   ];
   // A word is all of the expression where it is a column the expression can read: what

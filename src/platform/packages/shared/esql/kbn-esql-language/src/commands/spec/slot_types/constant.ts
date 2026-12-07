@@ -11,15 +11,15 @@ import type { ConstantPlaceholderType } from '../../registry/complete_items';
 import type { EntitySlot } from './entity';
 
 /**
- * A value for the user to type over. It is named by itself where it has no other name, and
- * written in quotes where it is a text.
+ * A value for the user to type over. Either one value, named by itself where it has no other
+ * name and written in quotes where it is a text; or a ready-made text with places of its own
+ * to fill in, one after the other, as a vector `[${1:0.1}, ${2:0.2}]::dense_vector`, which is
+ * named by what it stands for.
  */
-export interface ValueToFill {
-  value: string;
-  label?: string;
-  detail?: string;
-  quoted?: true;
-}
+export type ValueToFill = { label?: string; detail?: string } & (
+  | { value: string; quoted?: true; snippet?: undefined }
+  | { snippet: string; label: string; value?: undefined; quoted?: undefined }
+);
 
 /** A slot that takes a literal value, as a number. */
 export interface ConstantSlot {

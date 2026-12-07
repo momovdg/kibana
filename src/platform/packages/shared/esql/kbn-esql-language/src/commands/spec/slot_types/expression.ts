@@ -48,11 +48,6 @@ export interface ExpressionSlot {
    */
   valueToFill?: ValueToFill;
   /**
-   * A vector that the editor proposes to fill in where the expression starts, by what it
-   * stands for, as `query vector`: the value is most often written out.
-   */
-  vectorToFill?: string;
-  /**
    * The expression is one value: a column, a literal or the call of a function. No operator
    * comes after it.
    */

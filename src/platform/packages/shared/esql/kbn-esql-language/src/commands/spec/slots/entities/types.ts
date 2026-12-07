@@ -36,11 +36,11 @@ export interface EntityItems {
   /** What the editor can do there, as making a new one: offered as it is. */
   actions?: ISuggestionItem[];
   /**
-   * The ones among them that another command reads, by the name the editor shows, with the
-   * name of that command. Where one is all its command has, choosing it changes the command
+   * The ones among them that another command reads, by the name the editor shows. Where the
+   * slot says which command, and one is all its command has, choosing it changes the command
    * to that one.
    */
-  readByOther?: { command: string; names: string[] };
+  readByOther?: string[];
 }
 
 /** What every kind of entity says: how the editor lists the ones there are. */

@@ -21,7 +21,6 @@ import {
 } from '../../../definitions/utils/sources';
 import { getIndicesBrowserSuggestion } from '../../../definitions/utils/autocomplete/resource_browser_suggestions';
 import { getRecommendedQueriesSuggestions } from '../../../registry/options/recommended_queries';
-import { timeSeriesCommandName } from '../../known_commands';
 import type { EntityEnv, EntityKindDefinition } from './types';
 
 const NO_EXTENSIONS = { recommendedFields: [], recommendedQueries: [] };
@@ -99,7 +98,6 @@ export const source: EntityKindDefinition<'source'> = {
     const timeSeries = new Set(
       sources.filter(({ type }) => type === SOURCES_TYPES.TIMESERIES).map(({ name }) => name)
     );
-    const command = timeSeriesCommandName();
 
     return {
       entities: [
@@ -109,14 +107,9 @@ export const source: EntityKindDefinition<'source'> = {
         ...buildDatasetsDefinitions(datasets),
       ],
       actions: await browseSources(env),
-      ...(command && {
-        readByOther: {
-          command,
-          names: indices
-            .filter(({ text }) => timeSeries.has(removeSourceNameQuotes(text)))
-            .map(({ label }) => label),
-        },
-      }),
+      readByOther: indices
+        .filter(({ text }) => timeSeries.has(removeSourceNameQuotes(text)))
+        .map(({ label }) => label),
     };
   },
   names: {
