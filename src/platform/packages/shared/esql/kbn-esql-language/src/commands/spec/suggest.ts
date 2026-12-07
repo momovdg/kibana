@@ -14,6 +14,7 @@ import { readCursor, type Cursor } from './cursor';
 import { matchSpec } from './match';
 import { offerAtCursor } from './offer';
 import { createReferences } from './references';
+import { isPastEnd } from './rest';
 import { loadEntities } from './slots/entity_load';
 import { fitsSlot } from './slots/roles';
 import type { CommandSpec } from './types';
@@ -34,9 +35,15 @@ export function createSpecAutocomplete(
       return restOfName;
     }
 
-    const context = await loadEntities(spec, callbacks, known);
     const cursor = readCursor(query.substring(0, cursorPosition), command);
     const { tokens, word, hasUnreadText } = cursor;
+
+    // What is written after the pipe that ends the command is not its to read.
+    if (isPastEnd(tokens)) {
+      return [];
+    }
+
+    const context = await loadEntities(spec, callbacks, known);
     const readReferences = (at: Pick<Cursor, 'tokens' | 'open'>) =>
       createReferences({ spec, query, command, cursorPosition, cursor: at });
     const references = readReferences(cursor);

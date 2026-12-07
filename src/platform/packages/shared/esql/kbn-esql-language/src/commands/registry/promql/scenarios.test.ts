@@ -83,6 +83,27 @@ describe('PROMQL in the editor', () => {
     expect(named.accept('sum')).toBe('PROMQL index=metrics col0 = (sum ▮) ');
   });
 
+  it('takes a duration in the brackets of a range, and nothing else', async () => {
+    const opened = await editor.at('PROMQL index=metrics rate(requests[▮');
+
+    expect(opened.labels).toEqual(['Insert duration']);
+    expect(opened.accept('Insert duration')).toBe('PROMQL index=metrics rate(requests[▮5m]');
+    // The editor closes a bracket as it is typed: the one that is there is kept.
+    expect(
+      (await editor.at('PROMQL index=metrics rate(requests[▮])')).accept('Insert duration')
+    ).toBe('PROMQL index=metrics rate(requests[▮5m])');
+    expect((await editor.at('PROMQL index=metrics requests[▮')).labels).toEqual([
+      'Insert duration',
+    ]);
+    // A duration is typed: there is no list of them to choose from.
+    expect((await editor.at('PROMQL index=metrics rate(requests[5▮')).labels).toEqual([]);
+    expect((await editor.at('PROMQL index=metrics rate(requests[5m▮')).labels).toEqual([]);
+    // The step of a range over a query is a duration too.
+    expect((await editor.at('PROMQL index=metrics rate(cpu[5m])[10m:▮')).labels).toEqual([
+      'Insert duration',
+    ]);
+  });
+
   it('goes on after a query that is whole: an operator, or the next command', async () => {
     const after = ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'];
 

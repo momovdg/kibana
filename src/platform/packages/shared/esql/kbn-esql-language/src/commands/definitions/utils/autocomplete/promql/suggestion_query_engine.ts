@@ -9,7 +9,7 @@
 
 import type { ESQLControlVariable } from '@kbn/esql-types';
 import type { ICommandContext, ISuggestionItem } from '../../../../registry/types';
-import { getQueryPosition } from './query_position';
+import { getQueryPosition, getRangePosition } from './query_position';
 import { getPreGroupedAggregationName } from '../../promql';
 import { parsePromqlAutocompleteQuery } from '../../../../../language/shared/parse_for_autocomplete_query';
 import { buildVectorSuggestions } from './query_positions/suggestion_helpers';
@@ -35,7 +35,9 @@ export function suggestForPromqlQuery(input: SuggestForPromqlQueryInput): ISugge
   }
 
   const { correctedQuery, root } = parsePromqlAutocompleteQuery(queryText);
-  const position = getQueryPosition(root, cursorRelative, correctedQuery);
+  const position =
+    getRangePosition(queryText, cursorRelative) ??
+    getQueryPosition(root, cursorRelative, correctedQuery);
   const preGroupedAgg = getPreGroupedAggregationName(correctedQuery.slice(0, cursorRelative));
 
   return (

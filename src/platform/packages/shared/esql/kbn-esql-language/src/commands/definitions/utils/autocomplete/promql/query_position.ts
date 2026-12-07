@@ -55,6 +55,25 @@ const PROMQL_BINARY_OPS_PATTERN = promqlOperatorDefinitions
 
 const PROMQL_TRAILING_BINARY_OP_REGEX = new RegExp(`(${PROMQL_BINARY_OPS_PATTERN})\\s*$`, 'i');
 
+/**
+ * The position in the brackets of a range, as `metric[|` or `query[5m:|`: read from the text
+ * as it is written, where the bracket that closes them is there or not.
+ */
+export function getRangePosition(text: string, cursor: number): PromqlDetailedPosition | undefined {
+  const written = text.slice(0, cursor);
+  const rangeStart = written.lastIndexOf('[');
+
+  if (rangeStart <= written.lastIndexOf(']')) {
+    return undefined;
+  }
+
+  // A duration starts after the bracket, or after the `:` between the range and its step.
+  const isEmpty = /[[:]\s*$/.test(written.slice(rangeStart));
+  const isClosed = text.slice(cursor).trimStart().startsWith(']');
+
+  return { type: 'inside_range', ...(isEmpty && { emptyRange: isClosed ? 'closed' : 'open' }) };
+}
+
 /** Routes cursor to the appropriate domain resolver based on deepest AST node. */
 export function getQueryPosition(
   root: PromQLAstQueryExpression,

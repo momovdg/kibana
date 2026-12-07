@@ -17,6 +17,7 @@ import { suggestOperators } from './operators';
 import type { PromqlDetailedPosition } from '../types';
 import {
   promqlLabelSelectorItem,
+  buildPromqlDurationItem,
   promqlRangeSelectorItem,
   valuePlaceholderConstant,
 } from '../../../../../registry/complete_items';
@@ -69,6 +70,10 @@ export const suggestLabelValues = (
     variables
   ),
 ];
+
+/** A duration to type over in the brackets of a range; none once one is being typed. */
+export const suggestRangeDuration = ({ emptyRange }: PromqlDetailedPosition): ISuggestionItem[] =>
+  emptyRange ? [buildPromqlDurationItem(emptyRange === 'open')] : [];
 
 /** Suggests PromQL duration snippets for range selector contexts. */
 export const suggestTimeDurations = (): ISuggestionItem[] => [promqlRangeSelectorItem];

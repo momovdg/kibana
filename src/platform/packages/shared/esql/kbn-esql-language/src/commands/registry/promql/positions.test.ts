@@ -59,7 +59,7 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
     ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'],
     false,
   ],
-  ['PROMQL index=metrics cpu{host.name="a"}[▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics cpu{host.name="a"}[▮', ['Insert duration'], false],
   [
     'PROMQL index=metrics cpu{host.name="a"}[5m]▮',
     ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'],
@@ -70,7 +70,7 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
     ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'],
     false,
   ],
-  ['PROMQL index=metrics rate(requests[▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics rate(requests[▮', ['Insert duration'], false],
   ['PROMQL index=metrics rate(requests[5m]▮', [], false],
   [
     'PROMQL index=metrics rate(requests[5m])▮',
@@ -82,8 +82,8 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
     ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'],
     false,
   ],
-  ['PROMQL index=metrics rate(requests[5m])[▮', ['-', '*', '/', '%', '^', '+'], false],
-  ['PROMQL index=metrics rate(requests[5m])[30m:▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics rate(requests[5m])[▮', ['Insert duration'], false],
+  ['PROMQL index=metrics rate(requests[5m])[30m:▮', ['Insert duration'], false],
   [
     'PROMQL index=metrics rate(requests[5m])[30m:1m]▮',
     ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'],
@@ -129,7 +129,7 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
     true,
   ],
   ['PROMQL index=metrics quantile_over_time(0, ▮', ['cpu', 'requests'], false],
-  ['PROMQL index=metrics quantile_over_time(0, cpu[▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics quantile_over_time(0, cpu[▮', ['Insert duration'], false],
   ['PROMQL index=metrics round(cpu, ▮', ['Add selector', '-', '*', '/', '%', '^', '+'], false],
   ['PROMQL index=metrics round(cpu ▮', ['Add selector', '-', '*', '/', '%', '^', '+'], false],
   ['PROMQL index=metrics col0 = (▮', ['cpu', 'requests'], true],
@@ -236,7 +236,7 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
   ['PROMQL index=metrics rate(cpu{host.name="a", ▮', ['host.name'], false],
   ['PROMQL index=metrics rate(cpu{host.name="a"}▮', ['Add time range'], false],
   ['PROMQL index=metrics rate(cpu{host.name="a"} ▮', ['Add time range'], false],
-  ['PROMQL index=metrics rate(cpu{host.name="a"}[▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics rate(cpu{host.name="a"}[▮', ['Insert duration'], false],
   ['PROMQL index=metrics rate(cpu{host.name="a"}[5m]▮', [], false],
   [
     'PROMQL index=metrics rate(cpu{host.name="a"}[5m])▮',
@@ -247,7 +247,7 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
   ['PROMQL index=metrics rate(cpu{host.name!="▮', ['-', '*', '/', '%', '^', '+'], false],
   ['PROMQL index=metrics rate(cpu{host.name!~"▮', ['-', '*', '/', '%', '^', '+'], false],
   ['PROMQL index=metrics rate(cpu{host.name=~▮', ['Insert value placeholder'], false],
-  ['PROMQL index=metrics rate(cpu[▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics rate(cpu[▮', ['Insert duration'], false],
   ['PROMQL index=metrics rate(cpu[5m]▮', [], false],
   ['PROMQL index=metrics rate(cpu[5m] ▮', [], false],
   [
@@ -336,7 +336,7 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
   ['PROMQL index=metrics sum without (host.name) (▮', ['cpu', 'requests'], true],
   ['PROMQL index=metrics avg(▮', ['cpu', 'requests'], true],
   ['PROMQL index=metrics avg(rate(▮', ['cpu', 'requests'], false],
-  ['PROMQL index=metrics avg(rate(cpu[▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics avg(rate(cpu[▮', ['Insert duration'], false],
   [
     'PROMQL index=metrics avg(rate(cpu[5m]))▮',
     ['New line ⏎', '|', 'by', '-', '*', '/', '%', '^', '+'],
@@ -377,8 +377,8 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
     false,
   ],
   ['PROMQL index=metrics cpu @ ▮', ['-', '*', '/', '%', '^', '+'], false],
-  ['PROMQL index=metrics cpu[▮', ['-', '*', '/', '%', '^', '+'], false],
-  ['PROMQL index=metrics cpu[5m:▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics cpu[▮', ['Insert duration'], false],
+  ['PROMQL index=metrics cpu[5m:▮', ['Insert duration'], false],
   ['PROMQL index=metrics cpu[5m] ▮', ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'], false],
   ['PROMQL index=metrics cpu{▮', ['host.name'], false],
   [
@@ -394,7 +394,7 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
     ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'],
     false,
   ],
-  ['PROMQL index=metrics rate(cpu{}[▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics rate(cpu{}[▮', ['Insert duration'], false],
   [
     'PROMQL index=metrics sum(rate(cpu{host.name="a"}[5m])) by (host.name) ▮',
     ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'],
@@ -527,7 +527,7 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
   ['PROMQL index=metrics rate(cpu[5m]) = ▮', ['cpu', 'requests'], false],
   ['PROMQL index=metrics sum(cpu{host.name=▮', ['Insert value placeholder'], false],
   ['PROMQL index=metrics sum(cpu{host.name="a"}) by (host.name) =▮', ['cpu', 'requests'], true],
-  ['PROMQL index=metrics cpu{host.name="a"}[5m:▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics cpu{host.name="a"}[5m:▮', ['Insert duration'], false],
   [
     'PROMQL index=metrics cpu{host.name="a"}[5m:1m] ▮',
     ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'],
@@ -617,8 +617,8 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
   ['PROMQL index=metrics 1 + 1 ▮', ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'], false],
   ['PROMQL index=metrics "a"▮', ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'], false],
   ['PROMQL index=metrics "a" ▮', ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'], false],
-  ['PROMQL index=metrics rate(cpu[5m])[▮', ['-', '*', '/', '%', '^', '+'], false],
-  ['PROMQL index=metrics rate(cpu[5m])[10m:▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics rate(cpu[5m])[▮', ['Insert duration'], false],
+  ['PROMQL index=metrics rate(cpu[5m])[10m:▮', ['Insert duration'], false],
   [
     'PROMQL index=metrics rate(cpu[5m])[10m:1m] ▮',
     ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'],
@@ -629,7 +629,7 @@ const POSITIONS: Array<[query: string, others: string[], offersFunctions: boolea
     ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'],
     false,
   ],
-  ['PROMQL index=metrics avg_over_time(cpu[▮', ['-', '*', '/', '%', '^', '+'], false],
+  ['PROMQL index=metrics avg_over_time(cpu[▮', ['Insert duration'], false],
   [
     'PROMQL index=metrics avg_over_time(cpu[5m]) ▮',
     ['New line ⏎', '|', '-', '*', '/', '%', '^', '+'],

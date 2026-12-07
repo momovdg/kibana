@@ -172,6 +172,25 @@ describe('the commands of a query', () => {
     });
   });
 
+  // A pipe ends a command: a word after one that is no command is not read by the one before.
+  describe('after a word that is no command', () => {
+    it.each([
+      'FROM logs | FOO ▮',
+      'FROM logs | KEEP status | FOO ▮',
+      'FROM logs | WHERE status > 1 | FOO ▮',
+      'FROM logs | WHERE status > 1 | FOO bar ▮',
+      'FROM logs | SORT bytes | FOO ▮',
+      'FROM logs | EVAL x = 1 | FOO bar, ▮',
+      'FROM logs | STATS COUNT(*) BY status | FOO ▮',
+    ])('offers nothing: %s', async (query) => {
+      expect((await editor.at(query)).labels).toEqual([]);
+    });
+
+    it('offers the commands while the word is typed', async () => {
+      expect((await editor.at('FROM logs | WHERE status > 1 | KE▮')).shown).toEqual(['KEEP']);
+    });
+  });
+
   // A name no column has may be one the query is given: what follows it is offered, as for any
   // other value. Where a name can be given, a lone word is that name.
   describe('after a name that no column has', () => {

@@ -255,6 +255,20 @@ export const promqlRangeSelectorItem: ISuggestionItem = withAutoSuggest({
   category: SuggestionCategory.PROMQL_METRIC_QUALIFIER,
 });
 
+/** A duration to type over in the brackets of a range, with the closing bracket where it is not written. */
+export const buildPromqlDurationItem = (closesBracket: boolean): ISuggestionItem => ({
+  label: i18n.translate('esqlLanguage.esql.autocomplete.promql.insertDuration', {
+    defaultMessage: 'Insert duration',
+  }),
+  text: `\${0:5m}${closesBracket ? ']' : ''}`,
+  asSnippet: true,
+  kind: 'Value',
+  detail: i18n.translate('esqlLanguage.esql.autocomplete.promql.insertDurationDoc', {
+    defaultMessage: 'Use units like s, m, h, d',
+  }),
+  category: SuggestionCategory.VALUE,
+});
+
 export const promqlOpenParensCompleteItem: ISuggestionItem = withAutoSuggest({
   label: '()',
   text: '($0) ',

@@ -48,6 +48,7 @@ export type PromqlDetailedPositionType =
   | 'after_label_name'
   | 'after_label_operator'
   | 'after_label_selector'
+  | 'inside_range'
   | 'after_metric';
 
 export interface PromqlDetailedPosition {
@@ -57,6 +58,8 @@ export interface PromqlDetailedPosition {
   isAfterAggregationName?: boolean;
   selector?: PromQLSelector;
   canSuggestRangeSelector?: boolean;
+  /** In the brackets of a range with nothing typed yet: whether their closing one is written. */
+  emptyRange?: 'open' | 'closed';
   isCompleteLabel?: boolean;
   canSuggestCommaInFunctionArgs?: boolean;
   signatureTypes?: PromQLFunctionParamType[];

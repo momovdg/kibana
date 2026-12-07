@@ -17,6 +17,7 @@ import {
   suggestLabelMatchers,
   suggestLabelValues,
   suggestMetrics,
+  suggestRangeDuration,
 } from './selectors';
 import {
   buildAddValuePlaceholder,
@@ -55,6 +56,7 @@ export const positionHandlers: Partial<Record<PromqlDetailedPositionType, Sugges
   after_label_operator: ({ variables, supportsControls }) =>
     suggestLabelValues(variables, supportsControls),
   after_label_selector: ({ position }) => suggestAfterLabelSelector(position),
+  inside_range: ({ position }) => suggestRangeDuration(position),
   after_metric: (input) => [...vectorsToGoOn(input), ...suggestMetrics(input.position)],
 };
 

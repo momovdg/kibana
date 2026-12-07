@@ -45,6 +45,20 @@ const upToEnd = (tokens: SpecToken[], openBrackets: number): SpecToken[] => {
 };
 
 /**
+ * Whether what is written of a command goes past its end: a pipe that is in no bracket ends
+ * it, and what is written after that pipe is another command, known or not.
+ */
+export const isPastEnd = (tokens: SpecToken[]): boolean => {
+  let depth = 0;
+
+  return tokens.slice(0, -1).some((token) => {
+    depth += depthOf(token);
+
+    return depth === 0 && token.text === PIPE;
+  });
+};
+
+/**
  * What is written of a command after a place in it, up to its end. Of the brackets open at
  * the cursor, what is written after it closes some. The ones the whole text leaves open are
  * taken to be the others. But a bracket that closes right after the cursor closes one that is
