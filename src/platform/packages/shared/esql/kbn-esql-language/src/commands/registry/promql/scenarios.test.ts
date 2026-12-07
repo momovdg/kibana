@@ -68,6 +68,15 @@ describe('PROMQL in the editor', () => {
     ]);
   });
 
+  it('takes a label alone in a selector the query starts with: no option, no name', async () => {
+    for (const query of ['PROMQL {h▮', 'PROMQL index=metrics {h▮']) {
+      const { labels, accept } = await editor.at(query);
+
+      expect(labels).toEqual(['host.name', '!=', '!~', '=', '=~']);
+      expect(accept('host.name')).toBe(query.replace('{h▮', '{host.name ▮'));
+    }
+  });
+
   it('groups by the labels of the index', async () => {
     expect((await editor.at('PROMQL index=metrics step=5m sum by (▮')).labels).toEqual([
       'host.name',

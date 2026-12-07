@@ -24,9 +24,8 @@ interface MatchOptions {
   after?: () => SpecToken[];
 }
 
-// A word that holds a bracket after its start, and is not written in quotes.
-const isMoreThanName = (word: string): boolean =>
-  !/^[`"]/.test(word) && holdsBracket(word.slice(1));
+// A word that holds a bracket, at its start too, and is not written in quotes.
+const isMoreThanName = (word: string): boolean => !/^[`"]/.test(word) && holdsBracket(word);
 
 /** The keywords, words and symbols of a spec, by kind. */
 const fixedOf = (
