@@ -106,7 +106,7 @@ export interface ChoiceNode {
   forms: readonly [Form, ...Form[]];
 }
 
-/** One or more of the same parts, separated by commas. */
+/** One or more of the same parts: separated by commas, unless it says otherwise. */
 export interface RepeatNode {
   kind: 'repeat';
   nodes: readonly [SpecNode, ...SpecNode[]];

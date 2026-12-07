@@ -7,6 +7,8 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { readMapKeys } from '../../definitions/utils/maps';
+
 /** Where the cursor is in a map: at a key, at the value of one, or after a value that is whole. */
 export type PlaceInMap = 'key' | 'value' | 'after_value';
 
@@ -60,9 +62,9 @@ export const readPlaceInMap = (written: string): PlaceInMap => {
   return depth > 1 ? 'value' : place;
 };
 
-/** The keys written in a map so far. */
+/** The names of the keys written in a map so far. */
 export const keysWritten = (written: string): string[] =>
-  [...written.matchAll(/"([^"]+)"\s*:/g)].map(([, key]) => key);
+  readMapKeys(written).map(({ key }) => key);
 
 /** Whether what is written of a map ends with a value that is no text, the cursor against it. */
 export const endsInBareValue = (written: string): boolean =>

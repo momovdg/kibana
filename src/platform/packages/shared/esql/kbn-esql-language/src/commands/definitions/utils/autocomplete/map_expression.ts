@@ -16,12 +16,10 @@ import {
   buildMapKeySuggestion,
   type MapValueType,
 } from '../../../registry/complete_items';
-import { getMapNestingLevel } from '../maps';
+import { findOpenMapStart, getMapNestingLevel, readMapKeys } from '../maps';
 
 // Strip quoted segments so foo(bar) inside strings doesn't get picked as a function
 export const DOUBLE_QUOTED_STRING_REGEX = /"([^"\\]|\\.)*"/g;
-// Extracts all object keys from "key": patterns in JSON-like syntax
-export const OBJECT_KEYS_REGEX = /"([^"]+)"\s*:/g;
 const EMPTY_MAP_VALUE_REGEX = /:\s*"?$/;
 
 export interface MapParameterValues {
@@ -66,7 +64,10 @@ export function getCommandMapExpressionSuggestions(
   }
   // Suggest a parameter entry after { or after a comma or when opening quotes after those
   if (/{\s*"?$/i.test(innerText) || /,\s*"?$/.test(innerText)) {
-    const usedParams = new Set([...innerText.matchAll(OBJECT_KEYS_REGEX)].map(([, name]) => name));
+    // Only the keys of the map the cursor is in: one written in a nested map is still free.
+    const usedParams = new Set(
+      readMapKeys(innerText.slice(Math.max(findOpenMapStart(innerText), 0))).map(({ key }) => key)
+    );
     const availableParamNames = Object.keys(availableParameters).filter(
       (paramName) => !usedParams.has(paramName)
     );

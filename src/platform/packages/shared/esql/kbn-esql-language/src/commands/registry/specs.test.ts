@@ -395,6 +395,38 @@ describe('the specs of the commands', () => {
     expect(misplaced).toEqual([]);
   });
 
+  it('have a number of times at most only for parts that come with nothing between them', () => {
+    // The parts of a list with commas are not counted as they are read: a limit there holds nothing.
+    const uncounted = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      sequencesOf(spec)
+        .flat()
+        .filter((node) => node.kind === 'repeat' && node.atMost !== undefined && !node.unseparated)
+        .map(() => name)
+    );
+
+    expect(uncounted).toEqual([]);
+  });
+
+  it('have a slot that can be a list written as one, where it is all that is repeated', () => {
+    // What holds for a list, as each column being listed once, is said with the list.
+    const LISTABLE = ['column', 'constant'];
+    const repeated = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
+      sequencesOf(spec)
+        .flat()
+        .filter(
+          (node) =>
+            node.kind === 'repeat' &&
+            !node.unseparated &&
+            node.nodes.length === 1 &&
+            node.nodes[0].kind === 'slot' &&
+            LISTABLE.includes(node.nodes[0].role)
+        )
+        .map(() => name)
+    );
+
+    expect(repeated).toEqual([]);
+  });
+
   it('have parts that are not written together only among the parts of the same order', () => {
     const misplaced = commandsWithSpec.flatMap(({ name = '', spec = [] }) =>
       sequencesOf(spec)

@@ -107,4 +107,12 @@ describe('FUSE in the editor', () => {
     ]);
     expect(afterMethod.accept('GROUP BY')).toBe('FROM logs | FUSE rrf GROUP BY ▮');
   });
+
+  it('still offers an option whose name is written as a key of the weights', async () => {
+    const { labels } = await editor.at(
+      `${BRANCHES} | FUSE linear WITH { "weights": { "normalizer": 1 }, ▮`
+    );
+
+    expect(labels).toEqual(['normalizer']);
+  });
 });

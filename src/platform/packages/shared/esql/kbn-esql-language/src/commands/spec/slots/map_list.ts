@@ -9,6 +9,7 @@
 
 import { matchesWildcardPattern } from '../../definitions/utils/regex';
 import type { ValuesByKey } from '../slot_types';
+import { readMapKeys } from '../../definitions/utils/maps';
 
 /** A list of a map that the cursor is in: the key it is the value of, and the texts in it. */
 export interface OpenList {
@@ -78,10 +79,6 @@ export const readMapText = (query: string, start: number): string => {
   return query.slice(start, isInText ? endOfCommand : query.length);
 };
 
-/** The text written for a key of a map, where one is. */
-const textOf = (key: string, mapText: string): string | undefined =>
-  [...mapText.matchAll(/"([^"]+)"\s*:\s*"([^"]*)"/g)].find(([, name]) => name === key)?.[2];
-
 const everyValue = ({ matching }: ValuesByKey): string[] =>
   [...new Set(Object.values(matching).flat())].sort();
 
@@ -91,8 +88,9 @@ const everyValue = ({ matching }: ValuesByKey): string[] =>
  * where its value matches none.
  */
 export const valuesByKey = (values: ValuesByKey, mapText: string): readonly string[] => {
-  const hasKey = new RegExp(`"${values.key}"\\s*:`).test(mapText);
-  const written = hasKey ? textOf(values.key, mapText)?.toLowerCase() : undefined;
+  const keyWritten = readMapKeys(mapText).find(({ key }) => key === values.key);
+  const hasKey = keyWritten !== undefined;
+  const written = keyWritten?.text?.toLowerCase();
   const pattern = hasKey
     ? Object.keys(values.matching).find(
         (candidate) =>

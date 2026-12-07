@@ -62,7 +62,6 @@ export const isKnownColumn = (
     ? (fieldsOfWritten(slot.of, asked)?.includes(unquoted(name)) ?? false)
     : columnExists(name, asked.context);
 
-/** The columns written for a slot where each is listed once, wherever they are in the command. */
 /**
  * The columns that are not offered again: those of a list that takes each once, and of the
  * fields of an entity, those written under their own name, where no other name is given.

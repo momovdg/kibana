@@ -11,13 +11,12 @@ import { i18n } from '@kbn/i18n';
 import type { ICommand, ICommandMethods } from '../registry';
 import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
-import { createSpecAutocomplete } from '../../spec/suggest';
 import { columnsAfter } from './columns_after';
-import { tsInfoSpec } from './spec';
+import { autocomplete } from './autocomplete';
 import { summary } from './summary';
 
 const tsInfoCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete: createSpecAutocomplete(tsInfoSpec),
+  autocomplete,
   columnsAfter,
   summary,
 };

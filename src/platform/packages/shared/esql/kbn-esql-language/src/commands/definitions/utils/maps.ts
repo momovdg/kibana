@@ -42,6 +42,78 @@ export function getMapNestingLevel(text: string): number {
   return openBraces - closeBraces;
 }
 
+/** A key written in a map, with the text written for it where its value is one. */
+export interface MapKeyWritten {
+  key: string;
+  text?: string;
+}
+
+const MAP_TEXT_REGEX = /"((?:[^"\\]|\\.)*)"/y;
+const MAP_KEY_SYMBOL_REGEX = /\s*:\s*/y;
+const OPENING_BRACKETS = ['{', '['];
+const CLOSING_BRACKETS = ['}', ']'];
+
+/**
+ * Reads the keys of a map from the brace that opens it: its own keys only, none of a map or
+ * a list that is the value of one of them.
+ */
+export function readMapKeys(textFromBrace: string): MapKeyWritten[] {
+  const keys: MapKeyWritten[] = [];
+  let depth = 0;
+  // Where the value of the last key starts, while nothing of it is read.
+  let valueStart = -1;
+
+  for (let offset = 0; offset < textFromBrace.length; offset++) {
+    MAP_TEXT_REGEX.lastIndex = offset;
+
+    const [text, inside] = MAP_TEXT_REGEX.exec(textFromBrace) ?? [];
+
+    if (text === undefined) {
+      const character = textFromBrace[offset];
+
+      depth += OPENING_BRACKETS.includes(character) ? 1 : 0;
+      depth -= CLOSING_BRACKETS.includes(character) ? 1 : 0;
+      continue;
+    }
+
+    MAP_KEY_SYMBOL_REGEX.lastIndex = offset + text.length;
+
+    const [symbol] = (depth === 1 && MAP_KEY_SYMBOL_REGEX.exec(textFromBrace)) || [];
+
+    if (symbol !== undefined) {
+      keys.push({ key: inside });
+      valueStart = offset + text.length + symbol.length;
+    } else if (depth === 1 && valueStart === offset) {
+      keys[keys.length - 1].text = inside;
+    }
+
+    offset += text.length + (symbol?.length ?? 0) - 1;
+  }
+
+  return keys;
+}
+
+/** Finds where the map that is left open at the end of a text starts; -1 when none is. */
+export function findOpenMapStart(text: string): number {
+  const open: number[] = [];
+
+  for (let offset = 0; offset < text.length; offset++) {
+    MAP_TEXT_REGEX.lastIndex = offset;
+
+    const [quoted] = MAP_TEXT_REGEX.exec(text) ?? [];
+
+    if (quoted !== undefined) {
+      offset += quoted.length - 1;
+    } else if (text[offset] === '{') {
+      open.push(offset);
+    } else if (text[offset] === '}') {
+      open.pop();
+    }
+  }
+
+  return open[open.length - 1] ?? -1;
+}
+
 /**
  * Checks if the cursor is inside an unclosed map expression.
  */

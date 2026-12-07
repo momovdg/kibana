@@ -7,6 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { readMapKeys } from '../../definitions/utils/maps';
 import { endsInBareValue, keysWritten, readPlaceInMap } from './map_place';
 
 describe('the place a map is left at', () => {
@@ -42,5 +43,22 @@ describe('the place a map is left at', () => {
 
   it('lists the keys written', () => {
     expect(keysWritten('{ "a": 1, "b": "x", "c')).toEqual(['a', 'b']);
+  });
+
+  it('lists the keys of the map alone, and none of a map or a list that is a value in it', () => {
+    expect(keysWritten('{ "a": { "b": 1, "c": [ "d" ] }, "e": [ "f" ], "g": ')).toEqual([
+      'a',
+      'e',
+      'g',
+    ]);
+    expect(keysWritten('{ "a": "b\\": 1", "c": 1')).toEqual(['a', 'c']);
+  });
+
+  it('reads the text written for a key', () => {
+    expect(readMapKeys('{ "a": "x", "b": 1, "c": { "d": "y" } }')).toEqual([
+      { key: 'a', text: 'x' },
+      { key: 'b' },
+      { key: 'c' },
+    ]);
   });
 });
