@@ -156,6 +156,8 @@ describe('PROMQL in the editor', () => {
       expect((await editor.at(`PROMQL index=metrics cpu ${operator}▮`)).labels).not.toContain('=');
     }
     expect((await editor.at('PROMQL index=metrics cpu +▮')).labels).toContain('cpu');
+    expect((await editor.at('PROMQL index=metrics -cpu ▮')).labels).not.toContain('=');
+    expect((await editor.at('PROMQL index=metrics +cpu ▮')).labels).not.toContain('=');
   });
 
   it('does not start the parameters again inside the braces of a selector', async () => {
@@ -177,6 +179,12 @@ describe('PROMQL in the editor', () => {
       expect((await several.at('PROMQL index="▮')).labels).toEqual(['metrics', 'metrics2']);
       expect((await several.at('PROMQL index="metrics, ▮')).labels).toEqual(['metrics2']);
       expect((await several.at('PROMQL index="metrics,▮')).labels).toEqual(['metrics2']);
+    });
+
+    it('go on with a comma while there is another to list', async () => {
+      expect((await several.at('PROMQL index=metrics ▮')).labels).toContain(',');
+      expect((await several.at('PROMQL index=metrics,metrics2 ▮')).labels).not.toContain(',');
+      expect((await editor.at('PROMQL index=metrics ▮')).labels).not.toContain(',');
     });
 
     it('end with the quote, after which the parameters go on', async () => {

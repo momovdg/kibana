@@ -29,8 +29,8 @@ const LITERAL_START = /^(?:[-+]?\d|')/;
  * language, nor a bracket.
  */
 export const canBeName = (tokens: SpecToken[]): boolean =>
-  // No name starts with a digit, whatever the grammar reads a number as in places.
-  !/^\d/.test(tokens[0]?.text ?? '') &&
+  // No name starts with a digit or a sign, whatever the grammar reads them as in places.
+  !/^[\d+-]/.test(tokens[0]?.text ?? '') &&
   tokens.every(
     // Nor does one hold a bracket, which the grammar reads as a part of a name in places.
     ({ isName, text: part }) => isName !== false && (part.startsWith('`') || !holdsBracket(part))

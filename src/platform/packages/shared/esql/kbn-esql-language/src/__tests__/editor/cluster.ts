@@ -9,7 +9,9 @@
 
 import type {
   ESQLControlVariable,
+  EsqlDataset,
   EsqlFieldType,
+  EsqlView,
   RecommendedField,
   RecommendedQuery,
 } from '@kbn/esql-types';
@@ -53,6 +55,12 @@ export interface Cluster {
   recommendedQueries?: Record<string, RecommendedQuery[]>;
   /** The integrations, each a source that stands for the data streams it holds. */
   integrations?: Record<string, { title?: string; dataStreams: string[] }>;
+  /** The views a query can read from, each with the query it stands for. */
+  views?: EsqlView[];
+  /** The datasets a query can read from. */
+  datasets?: EsqlDataset[];
+  /** Whether the editor opens a browser of data sources and fields: it does not where this is not set. */
+  resourceBrowser?: true;
   /** Whether the user can make a lookup index of a name: none can where this is not set. */
   canCreateLookupIndex?: true;
   /** The fields Kibana recommends, each for the indices it names a pattern of. */

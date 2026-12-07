@@ -164,4 +164,35 @@ describe('FROM in the editor', () => {
       expect((await integrating.at('FROM nginx▮')).labels).toEqual(['nginx.access', 'nginx.error']);
     });
   });
+
+  describe('where there are views and datasets', () => {
+    const reading = createEditor({
+      views: [
+        { name: 'my_saved_view', query: 'FROM logs | LIMIT 10' },
+        { name: 'my-view', query: 'FROM metrics' },
+      ],
+      datasets: [
+        { name: 'my_dataset', data_source: 'prod_s3_logs', resource: 's3://logs-bucket/*.parquet' },
+      ],
+    });
+
+    it('lists them among the sources, each of its own kind', async () => {
+      const offered = await reading.at('FROM ▮');
+
+      expect(offered.labels).toEqual([
+        ...SUBQUERIES,
+        ...SOURCES,
+        'my_dataset',
+        'my_saved_view',
+        'my-view',
+      ]);
+      expect(offered.item('my_saved_view').detail).toBe('View');
+      expect(offered.item('my_dataset').detail).toBe('Dataset');
+    });
+
+    it('offers them while their name is typed, and writes one with a dash as it is', async () => {
+      expect((await reading.typing('FROM my_▮')).shown).toEqual(['my_dataset', 'my_saved_view']);
+      expect((await reading.at('FROM ▮')).accept('my-view')).toBe('FROM my-view▮');
+    });
+  });
 });
