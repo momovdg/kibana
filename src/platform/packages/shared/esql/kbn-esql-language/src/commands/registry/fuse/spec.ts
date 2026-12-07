@@ -64,21 +64,26 @@ const configuration = anyOrder(
       }),
     }),
     slot('column', { types: ESQL_STRING_TYPES })
-  ),
-  optional(
-    keyword('WITH'),
-    slot('map', {
-      parametersBy: {
-        slot: method,
-        values: { rrf: rrfOptions, linear: linearOptions },
-        whenNotWritten: 'rrf',
-      },
-    })
   )
 );
 
+// The options come last: the parser reads nothing of the command after their map. Where it
+// comes to read them in any place, they are one more of the parts in any order.
+const options = optional(
+  keyword('WITH'),
+  slot('map', {
+    parametersBy: {
+      slot: method,
+      values: { rrf: rrfOptions, linear: linearOptions },
+      whenNotWritten: 'rrf',
+    },
+  })
+);
+
 /**
- * `FUSE [method] [SCORE BY score] [KEY BY key1[, ..., keyN]] [GROUP BY group] [WITH { ... }]`,
- * what comes after the method in any order.
+ * `FUSE [method] [SCORE BY score] [KEY BY key1[, ..., keyN]] [GROUP BY group] [WITH { ... }]`:
+ * the columns it reads in any order, then its options.
  */
-export const fuseSpec: CommandSpec = [choice([method, configuration], [configuration])];
+export const fuseSpec: CommandSpec = [
+  choice([method, configuration, options], [configuration, options]),
+];

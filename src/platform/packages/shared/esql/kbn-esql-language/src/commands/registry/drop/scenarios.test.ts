@@ -48,4 +48,8 @@ describe('DROP in the editor', () => {
       ',',
     ]);
   });
+
+  it('takes a pattern as written: what follows it is offered, and no column in its place', async () => {
+    expect((await editor.at('FROM logs | DROP by*▮')).labels).toEqual(['New line ⏎', '|', ',']);
+  });
 });

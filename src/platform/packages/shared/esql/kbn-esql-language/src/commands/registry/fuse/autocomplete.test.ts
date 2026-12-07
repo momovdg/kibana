@@ -277,7 +277,7 @@ describe('FUSE Autocomplete', () => {
         expectedStringFields.map((name) => ({ label: name, text: name }))
       );
       await fuseExpectSuggestions(
-        'FROM a | FUSE linear SCORE BY keywordField GROUP BY keywordField WITH {} KEY BY ',
+        'FROM a | FUSE linear SCORE BY keywordField GROUP BY keywordField KEY BY ',
         expectedStringFields,
         mockCallbacks
       );

@@ -84,14 +84,14 @@ describe('FUSE in the editor', () => {
     );
   });
 
-  it('proposes the values of an option, and goes on with the rest once the options are closed', async () => {
+  it('proposes the values of an option, and ends the command once the options are closed', async () => {
     const { labels, accept } = await editor.at(`${BRANCHES} | FUSE linear WITH { "normalizer": ▮`);
 
     expect(labels).toEqual(['minmax', 'none']);
     expect(accept('minmax')).toBe(`${BRANCHES} | FUSE linear WITH { "normalizer": "minmax"▮`);
     expect(
       (await editor.at(`${BRANCHES} | FUSE linear WITH { "normalizer": "minmax" } ▮`)).labels
-    ).toEqual(['GROUP BY', 'KEY BY', 'SCORE BY', 'New line ⏎', '|']);
+    ).toEqual(['New line ⏎', '|']);
   });
 
   it('offers what follows a method once, right against it', async () => {

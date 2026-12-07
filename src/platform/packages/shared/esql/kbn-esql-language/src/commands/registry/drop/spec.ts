@@ -10,4 +10,6 @@
 import { listOf, slot, type CommandSpec } from '../../spec/types';
 
 /** `DROP column, ...` */
-export const dropSpec: CommandSpec = [listOf(slot('column'), { unique: true })];
+export const dropSpec: CommandSpec = [
+  listOf(slot('column'), { unique: true, wildcard: 'inNames' }),
+];

@@ -80,4 +80,9 @@ describe('KEEP in the editor', () => {
   it('offers nothing where no query gives it columns', async () => {
     expect((await editor.at('FROM no_such_index | KEEP ▮')).labels).toEqual([]);
   });
+
+  it('takes a pattern as written: what follows it is offered, and no column in its place', async () => {
+    expect((await editor.at('FROM logs | KEEP by*▮')).labels).toEqual(['New line ⏎', '|', ',']);
+    expect((await editor.at('FROM logs | KEEP ▮')).labels).not.toContain('*');
+  });
 });

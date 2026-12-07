@@ -8,15 +8,24 @@
  */
 
 import { i18n } from '@kbn/i18n';
+import { settings } from '../../definitions/generated/settings';
 import { choice, slot, symbol, type CommandSpec } from '../../spec/types';
 
 const setting = slot('entity', { entity: 'setting' });
+
+// A setting that is on or off takes one of two values.
+const onOrOff = Object.fromEntries(
+  settings
+    .filter(({ type }) => type.includes('boolean'))
+    .map(({ name }) => [name, { values: { false: '', true: '' } }])
+);
 
 /** The value of a setting: what it can be depends on the setting. */
 const value = slot('constant', {
   valuesBy: {
     slot: setting,
     values: {
+      ...onOrOff,
       project_routing: {
         quoted: true,
         values: {

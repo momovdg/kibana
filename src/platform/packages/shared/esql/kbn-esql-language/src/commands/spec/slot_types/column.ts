@@ -28,8 +28,9 @@ export interface ColumnSlot {
     unique?: true;
     /**
      * `*` can stand for every column: next to others in the list, or `'alone'`, where it is
-     * all of the list.
+     * all of the list. Or it only stands for a part of a name, `'inNames'`, as in `host.*`:
+     * it is written and not proposed.
      */
-    wildcard?: true | 'alone';
+    wildcard?: true | 'alone' | 'inNames';
   };
 }

@@ -133,4 +133,12 @@ describe('SET in the editor', () => {
       '_alias:*',
     ]);
   });
+
+  it('proposes both values of a setting that is on or off', async () => {
+    expect((await editor.at('SET column_metadata = ▮')).labels).toEqual(['false', 'true']);
+    expect((await editor.at('SET wildcards_match_views = ▮')).labels).toEqual(['false', 'true']);
+    expect(await editor.choose('SET column_metadata = ▮', 'true')).toBe(
+      'SET column_metadata = true;▮'
+    );
+  });
 });

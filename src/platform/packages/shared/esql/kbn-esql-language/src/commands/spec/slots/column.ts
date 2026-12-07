@@ -106,7 +106,8 @@ export const offerColumns = async (
   );
 
   // A pattern is whole as it is written: no column completes it.
-  const isPattern = wildcard === true && word?.text.includes(ALL_COLUMNS) === true;
+  const takesPatterns = wildcard === true || wildcard === 'inNames';
+  const isPattern = takesPatterns && word?.text.includes(ALL_COLUMNS) === true;
 
   return offerAround(
     items,
@@ -123,7 +124,9 @@ export const offerColumns = async (
 export const takesMoreColumns = async (slot: ColumnSlot, context: OfferContext) => {
   const listed = listedColumns(slot, context);
 
-  if (slot.list?.wildcard && listed.includes(ALL_COLUMNS)) {
+  const { wildcard } = slot.list ?? {};
+
+  if (wildcard && wildcard !== 'inNames' && listed.includes(ALL_COLUMNS)) {
     return false;
   }
 
