@@ -9,13 +9,12 @@
 
 import { Walker, isSubQuery } from '@elastic/esql';
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import { isCommandAllowed } from '../../registry/gates';
 import { withAutoSuggest } from '../../definitions/utils/autocomplete/helpers';
 import { pipePrecedesCurrentWord, pipeTouchesCurrentWord } from '../../definitions/utils/shared';
-import { getCommandAutocompleteDefinitions } from '../../registry/complete_items';
+import { getCommandNameSuggestions } from '../../registry/command_names';
 import type { ISuggestionItem } from '../../registry/types';
 import { BRACKETS, afterWritten, withSymbol } from '../format';
-import { commandNamed, methodsOf, processingCommandNames } from '../known_commands';
+import { methodsOf } from '../known_commands';
 import type { OfferContext } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { SubquerySlot } from '../slot_types';
@@ -46,15 +45,16 @@ const commandsIn = ({ command }: OfferContext, start: number): ESQLAstAllCommand
 };
 
 /**
- * The commands that can start at the cursor, in the brackets: those that work on rows and can
- * come next where the query is, after what is written before the brackets and in them.
+ * The commands that can start at the cursor, in the brackets: those that come after another
+ * command and can come next where the query is, after what is written before the brackets
+ * and in them.
  */
 const offerCommands = (
   { notInItself }: Continuing,
   written: ESQLAstAllCommands[],
   { command, callbacks, context }: OfferContext
-): ISuggestionItem[] => {
-  const gates = {
+): ISuggestionItem[] =>
+  getCommandNameSuggestions('afterCommand', {
     hasMinimumLicenseRequired: callbacks?.hasMinimumLicenseRequired,
     activeProduct: context?.activeProduct,
     readsTimeSeries: context?.isTimeseriesSource,
@@ -62,17 +62,8 @@ const offerCommands = (
       ...(context?.precedingCommandNames ?? []),
       ...written.map(({ name }) => name),
     ],
-  };
-  const names = processingCommandNames()
-    .filter((name) => !notInItself || name !== command.name)
-    .filter((name) => {
-      const known = commandNamed(name);
-
-      return known !== undefined && isCommandAllowed(known, gates);
-    });
-
-  return getCommandAutocompleteDefinitions(names);
-};
+    except: notInItself ? command.name : undefined,
+  });
 
 /**
  * Whether a command starts at the cursor, after a pipe, with or without a space. Not where the lexer could not read

@@ -73,6 +73,30 @@ describe('the commands of a query', () => {
       );
     });
 
+    it('take the place of the word typed of them alike, wherever one starts', async () => {
+      expect((await editor.typing('se▮')).accept('SET')).toBe('SET ▮');
+      expect((await editor.typing('FROM logs\n  | ke▮')).accept('KEEP')).toBe(
+        'FROM logs\n  | KEEP ▮'
+      );
+      expect((await editor.typing('FROM logs, (fr▮')).accept('FROM')).toBe('FROM logs, (FROM ▮');
+      expect((await editor.typing('FROM logs | FORK (wh▮')).accept('WHERE')).toBe(
+        'FROM logs | FORK (WHERE ▮'
+      );
+
+      for (const [query, name] of [
+        ['se▮', 'SET'],
+        ['FROM logs\n  | ke▮', 'KEEP'],
+        ['FROM logs, (fr▮', 'FROM'],
+        ['FROM logs | FORK (wh▮', 'WHERE'],
+      ]) {
+        const { rangeToReplace, sortText } = (await editor.at(query)).item(name);
+        const cursor = query.indexOf('▮');
+
+        expect(rangeToReplace).toEqual({ start: cursor - 2, end: cursor });
+        expect(sortText).toBeDefined();
+      }
+    });
+
     it('include those for time series only after a source of them', async () => {
       const { labels } = await editor.at('TS metrics | ▮');
 
@@ -296,6 +320,16 @@ describe('the commands of a query', () => {
         'Create control',
         'fld',
       ]);
+    });
+
+    it('offers none for a question mark that is in a text', async () => {
+      const inText = await inDashboard.at('FROM logs | WHERE message == "what?▮');
+
+      expect(inText.labels).not.toContain('Create control');
+      expect(inText.shown).toEqual([]);
+      expect(
+        (await inDashboard.at('FROM logs | WHERE message == "what?" AND status == ?▮')).labels
+      ).toEqual(['Create control', 'st']);
     });
 
     it('offers none outside a dashboard', async () => {

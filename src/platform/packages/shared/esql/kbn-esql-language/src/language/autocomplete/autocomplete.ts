@@ -8,14 +8,15 @@
  */
 import { ControlTriggerSource, ESQLVariableType, type ESQLCallbacks } from '@kbn/esql-types';
 import type { LicenseType } from '@kbn/licensing-types';
-import { EsqlQuery, isHeaderCommand, Walker } from '@elastic/esql';
+import { isHeaderCommand, Walker } from '@elastic/esql';
 import type { ESQLColumn, ESQLCommandOption, ESQLAstAllCommands } from '@elastic/esql/types';
 import { esqlCommandRegistry } from '../../commands';
-import { isCommandAllowed } from '../../commands/registry/gates';
-import { getCommandAutocompleteDefinitions } from '../../commands/registry/complete_items';
+import {
+  getCommandNameSuggestions,
+  type CommandStart,
+} from '../../commands/registry/command_names';
 import { SuggestionOrderingEngine, SuggestionCategory } from './utils';
 import { ESQL_VARIABLES_PREFIX } from '../../commands/registry/constants';
-import { getRecommendedQueriesSuggestionsFromStaticTemplates } from '../../commands/registry/options/recommended_queries';
 import type {
   ESQLColumnData,
   GetColumnsByTypeFn,
@@ -23,9 +24,7 @@ import type {
 } from '../../commands/registry/types';
 import { getControlSuggestionIfSupported } from '../../commands/definitions/utils';
 import { getAutocompleteCursorContext } from '../shared/parse_for_autocomplete_query';
-import { getFromCommandHelper } from '../shared/resources_helpers';
 import { getFunctionsContext } from './get_functions_context';
-import { mapRecommendedQueriesFromExtensions } from './recommended_queries_helpers';
 import { getQueryForFields } from '../shared/get_query_for_fields';
 import type { ColumnsMap, GetColumnMapFn } from '../shared/columns_retrieval_helpers';
 import { getColumnsByTypeRetriever } from '../shared/columns_retrieval_helpers';
@@ -35,18 +34,9 @@ import {
   type NamedSubquery,
 } from '../../commands/definitions/utils/named_subqueries';
 import { isTimeseriesSourceCommand } from '../../commands/definitions/utils/timeseries_check';
-import { attachReplacementRanges, ReplacementRangeStrategyKind } from './utils/prefix_range';
-
-function isSourceCommandSuggestion({ label }: { label: string }) {
-  const sourceCommands = esqlCommandRegistry
-    .getSourceCommandNames()
-    .map((cmd) => cmd.toUpperCase());
-
-  return sourceCommands.includes(label);
-}
-function isHeaderCommandSuggestion({ label }: { label: string }) {
-  return esqlCommandRegistry.getCommandByName(label.toLowerCase())?.metadata.type === 'header';
-}
+import { attachReplacementRanges } from './utils/prefix_range';
+import { endsInOpenText } from '../shared/lexer_scope';
+import { getQueriesToStartWith } from './queries_to_start_with';
 
 const orderingEngine = new SuggestionOrderingEngine();
 
@@ -81,111 +71,59 @@ export async function suggest(
     : undefined;
 
   if (astContext.type === 'newCommand') {
-    // propose main commands here
-    // resolve particular commands suggestions after
-    // filter source commands if already defined
-
     const isStartingSubquery =
       astContext.isCursorInSubquery && !astContext.astForContext.commands.length;
     const precedingCommandNames = new Set(
       [...(completedHeader ?? []), ...astContext.astForContext.commands].map(({ name }) => name)
     );
 
-    const commands = esqlCommandRegistry
-      .getAllCommands({
-        isStartingSubquery,
-        queryContainsSubqueries: astContext.queryContainsSubqueries,
-      })
-      .filter((command) =>
-        isCommandAllowed(command, {
-          hasMinimumLicenseRequired,
-          activeProduct,
-          readsTimeSeries: isTimeseriesSourceCommand(astContext.astForContext.commands),
-          precedingCommandNames,
-        })
-      )
-      .map((command) => command.name);
+    const start: CommandStart = isStartingSubquery
+      ? 'sourceInBrackets'
+      : astContext.astForContext.commands.length
+        ? 'afterCommand'
+        : 'query';
+    const suggestions = getCommandNameSuggestions(start, {
+      hasMinimumLicenseRequired,
+      activeProduct,
+      readsTimeSeries: isTimeseriesSourceCommand(astContext.astForContext.commands),
+      precedingCommandNames,
+      queryContainsSubqueries: astContext.queryContainsSubqueries,
+    });
 
-    const suggestions = getCommandAutocompleteDefinitions(commands);
+    // At the start of a query, the whole queries the editor recommends come with the names.
+    const wholeQueries =
+      start === 'query' ? await getQueriesToStartWith(innerText, resourceRetriever) : [];
 
-    if (!astContext.astForContext.commands.length) {
-      if (isStartingSubquery) {
-        return suggestions;
-      }
-
-      // Root level empty state: show source commands + recommended queries
-      const recommendedQueriesSuggestions: ISuggestionItem[] = [];
-      const fromCommand = await getFromCommandHelper(resourceRetriever);
-
-      const { getColumnsByType: getColumnsByTypeEmptyState } = getColumnsByTypeRetriever(
-        EsqlQuery.fromSrc(fromCommand).ast,
-        innerText,
-        resourceRetriever
-      );
-      const editorExtensions = (await resourceRetriever?.getEditorExtensions?.(
-        fromCommand + ' '
-      )) ?? {
-        recommendedQueries: [],
-      };
-      const recommendedQueriesSuggestionsFromExtensions = mapRecommendedQueriesFromExtensions(
-        editorExtensions.recommendedQueries
-      );
-
-      const recommendedQueriesSuggestionsFromStaticTemplates =
-        await getRecommendedQueriesSuggestionsFromStaticTemplates(
-          getColumnsByTypeEmptyState,
-          fromCommand
-        );
-      recommendedQueriesSuggestions.push(
-        ...recommendedQueriesSuggestionsFromExtensions,
-        ...recommendedQueriesSuggestionsFromStaticTemplates
-      );
-
-      const headerCommandsSuggestions = suggestions.filter(isHeaderCommandSuggestion);
-      // A whole query takes the place of the one that is written. The name of a command takes
-      // the place of the word typed of it only: what is written after it stays.
-      const rootLevelSuggestions: ISuggestionItem[] = [
-        ...suggestions.filter(isSourceCommandSuggestion),
-        ...recommendedQueriesSuggestions.map((suggestion) => ({
-          ...suggestion,
-          replacementRangeStrategy: { kind: ReplacementRangeStrategyKind.ROOT_QUERY as const },
-        })),
-      ];
-
-      const rootLevelQuerySuggestions = attachReplacementRanges(innerText, rootLevelSuggestions, {
+    // Wherever a command starts, what is offered is ordered and takes the place of what is
+    // typed alike.
+    return orderingEngine.sort(
+      attachReplacementRanges(innerText, [...suggestions, ...wholeQueries], {
         fullText,
         offset,
         tokens,
-      });
-
-      return orderingEngine.sort([...headerCommandsSuggestions, ...rootLevelQuerySuggestions], {
-        command: '',
-      });
-    }
-
-    return suggestions.filter(
-      (def) => !isSourceCommandSuggestion(def) && !isHeaderCommandSuggestion(def)
+      }),
+      { command: '' }
     );
   }
 
   // ToDo: Reconsider where it belongs when this is resolved https://github.com/elastic/kibana/issues/216492
-  const lastCharacterTyped = innerText[innerText.length - 1];
-  let controlSuggestions: ISuggestionItem[] = [];
-  if (lastCharacterTyped === ESQL_VARIABLES_PREFIX) {
-    const secondToLastCharacter = innerText[innerText.length - 2];
-    const variableType =
-      secondToLastCharacter === ESQL_VARIABLES_PREFIX
-        ? ESQLVariableType.FIELDS
-        : ESQLVariableType.VALUES;
-    controlSuggestions = getControlSuggestionIfSupported(
-      Boolean(supportsControls),
-      variableType,
-      ControlTriggerSource.QUESTION_MARK,
-      getVariables?.(),
-      false
-    );
+  // A question mark starts the name of a control, but not where it is a character of a text:
+  // one for a value, two for a field.
+  if (innerText.endsWith(ESQL_VARIABLES_PREFIX) && !endsInOpenText(innerText)) {
+    const variableType = innerText.endsWith(ESQL_VARIABLES_PREFIX.repeat(2))
+      ? ESQLVariableType.FIELDS
+      : ESQLVariableType.VALUES;
 
-    return orderingEngine.sort(controlSuggestions, { command: '' });
+    return orderingEngine.sort(
+      getControlSuggestionIfSupported(
+        supportsControls,
+        variableType,
+        ControlTriggerSource.QUESTION_MARK,
+        getVariables?.(),
+        false
+      ),
+      { command: '' }
+    );
   }
 
   if (astContext.type === 'expression') {
@@ -212,10 +150,13 @@ export async function suggest(
       getNamedSubqueries(completedHeader)
     );
 
+    // A new line is not offered on a line that has nothing written on it yet.
     const lineStart = fullText.lastIndexOf('\n', offset - 1) + 1;
     const isAtStartOfLine = fullText.slice(lineStart, offset).trim() === '';
     const visibleSuggestions = isAtStartOfLine
-      ? commandsSpecificSuggestions.filter((s) => s.category !== SuggestionCategory.NEW_LINE)
+      ? commandsSpecificSuggestions.filter(
+          ({ category }) => category !== SuggestionCategory.NEW_LINE
+        )
       : commandsSpecificSuggestions;
 
     return attachReplacementRanges(innerText, visibleSuggestions, { tokens });
@@ -248,6 +189,7 @@ async function getSuggestionsWithinCommandExpression(
   namedSubqueries: readonly NamedSubquery[] = []
 ) {
   const commandDefinition = esqlCommandRegistry.getCommandByName(astContext.command.name);
+  const getColumnsFor = callbacks?.getColumnsFor;
 
   if (!commandDefinition) {
     return [];
@@ -306,11 +248,7 @@ async function getSuggestionsWithinCommandExpression(
       resources: callbacks,
       getByType: getByTypeWithContext,
       getSuggestedUserDefinedColumnName,
-      getColumnsForQuery: callbacks?.getColumnsFor
-        ? async (query: string) => {
-            return await callbacks.getColumnsFor!({ query });
-          }
-        : undefined,
+      getColumnsForQuery: getColumnsFor && (async (query: string) => getColumnsFor({ query })),
       hasMinimumLicenseRequired,
       getKqlSuggestions: callbacks?.getKqlSuggestions,
       canCreateLookupIndex: callbacks?.canCreateLookupIndex,

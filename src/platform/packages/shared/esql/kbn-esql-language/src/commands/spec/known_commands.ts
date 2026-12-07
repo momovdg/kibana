@@ -24,7 +24,3 @@ export const commandNamed = (name: string): ICommand | undefined =>
 /** What a command does by its name: its autocomplete, to hand it what it reads. */
 export const methodsOf = (name: string): ICommandMethods | undefined =>
   esqlCommandRegistry.getCommandMethods(name);
-
-/** The names of the commands that work on the rows of a query. */
-export const processingCommandNames = (): string[] =>
-  esqlCommandRegistry.getProcessingCommandNames();

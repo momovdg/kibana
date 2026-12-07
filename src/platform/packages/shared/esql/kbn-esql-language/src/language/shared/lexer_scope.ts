@@ -94,6 +94,14 @@ export function readEsqlLexer(text: string): EsqlLexerReading {
   return reading;
 }
 
+/**
+ * Whether a text ends inside a text in quotes that is not closed: the lexer makes no token of
+ * one, and leaves its quote unread.
+ */
+export function endsInOpenText(text: string): boolean {
+  return readEsqlLexer(text).unreadOffsets.some((offset) => text[offset] === '"');
+}
+
 /** Reads lexer tokens best-effort from incomplete autocomplete input. */
 export function getEsqlLexerTokens(text: string): EsqlLexerToken[] {
   return readEsqlLexer(text).tokens;
