@@ -45,15 +45,22 @@ const visibleSources = (context: ICommandContext | undefined) => {
 
   return {
     namedSubqueries,
-    sources: (context?.sources ?? []).filter(isVisible),
-    views: (context?.views ?? []).filter(isVisible),
-    datasets: (context?.datasets ?? []).filter(isVisible),
+    sources: (context?.entities?.source?.sources ?? []).filter(isVisible),
+    views: (context?.entities?.source?.views ?? []).filter(isVisible),
+    datasets: (context?.entities?.source?.datasets ?? []).filter(isVisible),
   };
 };
 
 /** The item that opens the browser of sources: where the editor has one, and nothing is typed. */
 export const browseSources = async ({ context, callbacks, typed }: EntityEnv) => {
-  const item = typed ? undefined : await getIndicesBrowserSuggestion({ callbacks, context });
+  const { source: sources, timeSeriesSource } = context?.entities ?? {};
+  // The browser is told of the sources as the code the commands share reads them.
+  const shown = context && {
+    ...context,
+    sources: sources?.sources ?? timeSeriesSource?.sources,
+    timeSeriesSources: timeSeriesSource?.indices,
+  };
+  const item = typed ? undefined : await getIndicesBrowserSuggestion({ callbacks, context: shown });
 
   return item ? [item] : [];
 };
@@ -78,9 +85,11 @@ export const source: EntityKindDefinition<'source'> = {
     ]);
 
     return {
-      ...(getSources && { sources: sources ?? [] }),
-      ...(getViews && { views: views?.views ?? [] }),
-      ...(getDatasets && { datasets: datasets?.datasets ?? [] }),
+      source: {
+        ...(getSources && { sources: sources ?? [] }),
+        ...(getViews && { views: views?.views ?? [] }),
+        ...(getDatasets && { datasets: datasets?.datasets ?? [] }),
+      },
     };
   },
   list: async (env) => {

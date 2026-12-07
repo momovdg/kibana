@@ -8,6 +8,7 @@
  */
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
+import type { EsqlLexerReading } from '../../language/shared/lexer_scope';
 import type { ICommandCallbacks, ICommandContext, ISuggestionItem } from '../registry/types';
 import { readCursor, type Cursor } from './read/cursor';
 import { matchSpec } from './read/match';
@@ -24,21 +25,23 @@ export type SpecAutocomplete = (
   command: ESQLAstAllCommands,
   callbacks?: ICommandCallbacks,
   context?: ICommandContext,
-  cursorPosition?: number
+  cursorPosition?: number,
+  /** The text up to the cursor as the query read it: it is read here where none is given. */
+  lexed?: EsqlLexerReading
 ) => Promise<ISuggestionItem[]>;
 
 /**
  * The autocomplete of a command, from its spec. The editor's entry point has found the cursor
  * inside this command and finished its name, also where the name has several words.
  *
- * 1. `readCursor`: the command is lexed up to the cursor: its tokens, the word being typed.
+ * 1. `readCursor`: of the tokens up to the cursor, those of the command, and the word being typed.
  * 2. `loadEntities`: the kinds of entity the spec names ask the editor what exists.
  * 3. `matchSpec`: the tokens are read against the spec, to find what it expects at the cursor.
  * 4. `offerAtCursor`: what is expected is turned into suggestions, with their spacing.
  */
 export function createSpecAutocomplete(spec: CommandSpec): SpecAutocomplete {
-  return async (query, command, callbacks, known, cursorPosition = query.length) => {
-    const cursor = readCursor(query.substring(0, cursorPosition), command);
+  return async (query, command, callbacks, known, cursorPosition = query.length, lexed) => {
+    const cursor = readCursor(query.substring(0, cursorPosition), command, lexed);
     const { tokens, word, hasUnreadText } = cursor;
 
     // What is written after the pipe that ends the command is not its to read.

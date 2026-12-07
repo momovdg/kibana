@@ -8,6 +8,7 @@
  */
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
+import type { EsqlLexerReading } from '../../../language/shared/lexer_scope';
 import { QUOTE } from '../offer/format';
 import { depthOf, lex, ofCommand, wordsOfName, type SpecToken } from './tokens';
 
@@ -96,8 +97,12 @@ const openIn = (tokens: SpecToken[]): Cursor['open'] =>
   }, []);
 
 /** Reads what is written of a command up to the cursor. */
-export const readCursor = (innerText: string, command: ESQLAstAllCommands): Cursor => {
-  const { tokens: lexed, unreadOffsets } = lex(innerText);
+export const readCursor = (
+  innerText: string,
+  command: ESQLAstAllCommands,
+  reading?: EsqlLexerReading
+): Cursor => {
+  const { tokens: lexed, unreadOffsets } = lex(innerText, reading);
   const all = ofCommand(lexed, command);
   const last = all[all.length - 1];
   const touching = last?.end === innerText.length ? last : undefined;

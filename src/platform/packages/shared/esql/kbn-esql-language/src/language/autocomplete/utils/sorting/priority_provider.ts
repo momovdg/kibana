@@ -93,18 +93,13 @@ const CONTEXT_BOOSTS: Partial<Record<Location, Partial<Record<SuggestionCategory
   },
 };
 
-// The commands whose suggestions are ordered as those of another: they are made of its parts.
-export const ORDERED_AS: Record<string, string> = {
-  'inline stats': 'stats',
-};
-
 /**
  * The location the suggestions of a command are ordered for: the one named after the command,
  * and after its option where the cursor is in one. A context that names no location has none.
  */
 export const locationOf = ({ command, location }: SortingContext): Location | undefined => {
   const name = command.toLowerCase();
-  const key = [ORDERED_AS[name] ?? name, ...(location ? [location.toLowerCase()] : [])].join('_');
+  const key = [name, ...(location ? [location.toLowerCase()] : [])].join('_');
 
   return Object.values(Location).find((known) => known === key);
 };

@@ -60,9 +60,14 @@ describe('the kinds of entity a spec names', () => {
     const editor = resources();
     const known = await loadEntities(spec, { resources: editor }, mockContext);
 
-    expect(known?.policies?.get('found')?.enrichFields).toEqual(['b']);
-    expect(known?.sources).toEqual([{ name: 'index', hidden: false }]);
-    expect(known?.inferenceEndpoints?.map(({ inference_id: id }) => id)).toContain('for_rerank');
+    expect(known?.entities?.policy?.get('found')?.enrichFields).toEqual(['b']);
+    expect(known?.entities?.source?.sources).toEqual([{ name: 'index', hidden: false }]);
+    expect(known?.entities?.inferenceEndpoint?.map(({ inference_id: id }) => id)).toContain(
+      'for_rerank'
+    );
+    // Each kind keeps what it is given under its own name: the rest of the context is as it was.
+    expect(known?.policies).toBe(mockContext.policies);
+    expect(known?.entities?.lookupIndex).toBe(mockContext.entities?.lookupIndex);
     expect(known?.columns).toBe(mockContext.columns);
     expect(editor.getInferenceEndpoints).toHaveBeenCalledWith('rerank');
     expect(editor.getJoinIndices).not.toHaveBeenCalled();
@@ -79,7 +84,7 @@ describe('the kinds of entity a spec names', () => {
       { ...mockContext, inferenceEndpoints: [asked] }
     );
 
-    expect(known?.inferenceEndpoints?.map(({ inference_id: id }) => id)).toEqual([
+    expect(known?.entities?.inferenceEndpoint?.map(({ inference_id: id }) => id)).toEqual([
       'for_a_function',
       'for_rerank',
     ]);

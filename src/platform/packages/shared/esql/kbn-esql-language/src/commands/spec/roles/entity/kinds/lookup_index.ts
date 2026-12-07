@@ -35,7 +35,7 @@ const buildIndices = (indices: IndexAutocompleteItem[]): ISuggestionItem[] => [
 
 /** The item that makes an index of the name being typed, where the user can and none has it. */
 const buildCreateIndex = async ({ context, callbacks, typed = '' }: EntityEnv) => {
-  const exists = context?.joinSources?.some(
+  const exists = context?.entities?.lookupIndex?.some(
     (index) => index.name === typed || index.aliases.includes(typed)
   );
   const canCreate = (await callbacks?.canCreateLookupIndex?.(typed)) ?? false;
@@ -46,14 +46,14 @@ const buildCreateIndex = async ({ context, callbacks, typed = '' }: EntityEnv) =
 /** An index to look rows up in: its columns are read next to those of the query. */
 export const lookupIndex: EntityKindDefinition<'lookupIndex'> = {
   load: async ({ getJoinIndices }) =>
-    getJoinIndices ? { joinSources: (await getJoinIndices())?.indices ?? [] } : {},
+    getJoinIndices ? { lookupIndex: (await getJoinIndices())?.indices ?? [] } : {},
   list: async (env) => ({
-    entities: buildIndices(env.context?.joinSources ?? []),
+    entities: buildIndices(env.context?.entities?.lookupIndex ?? []),
     actions: await buildCreateIndex(env),
   }),
   names: {
     exists: (name, { context }) =>
-      buildIndices(context?.joinSources ?? []).some(
+      buildIndices(context?.entities?.lookupIndex ?? []).some(
         ({ label }) => label.toLocaleLowerCase() === name.toLocaleLowerCase()
       ),
   },

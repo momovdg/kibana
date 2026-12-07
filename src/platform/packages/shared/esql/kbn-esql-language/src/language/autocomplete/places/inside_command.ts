@@ -134,7 +134,8 @@ export const suggestInsideCommand = async (
     command,
     forCommand,
     context,
-    offset
+    offset,
+    query.lexed
   );
 
   return { suggestions, place: placeInBrackets ?? place };

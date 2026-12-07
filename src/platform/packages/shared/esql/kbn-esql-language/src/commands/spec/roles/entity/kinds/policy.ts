@@ -15,7 +15,7 @@ import type { ESQLPolicy, ICommandContext, ISuggestionItem } from '../../../../r
 import type { EntityKindDefinition } from './types';
 
 const find = (name: string, context: ICommandContext | undefined): ESQLPolicy | undefined =>
-  context?.policies?.get(name);
+  context?.entities?.policy?.get(name);
 
 const buildPolicy = ({ name, sourceIndices }: ESQLPolicy): ISuggestionItem => ({
   label: name,
@@ -64,10 +64,10 @@ const buildModes = (): ISuggestionItem[] =>
 export const policy: EntityKindDefinition<'policy'> = {
   load: async ({ getPolicies }) =>
     getPolicies
-      ? { policies: new Map(((await getPolicies()) ?? []).map((found) => [found.name, found])) }
+      ? { policy: new Map(((await getPolicies()) ?? []).map((found) => [found.name, found])) }
       : {},
   list: ({ context }) => {
-    const entities = [...(context?.policies?.values() ?? [])].map(buildPolicy);
+    const entities = [...(context?.entities?.policy?.values() ?? [])].map(buildPolicy);
 
     return { entities, actions: entities.length ? [] : [buildCreatePolicy()] };
   },

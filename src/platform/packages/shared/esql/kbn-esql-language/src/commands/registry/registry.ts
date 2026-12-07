@@ -93,6 +93,7 @@ export interface ICommandMetadata {
   previewAsSubquerySource?: boolean; // Optional property to indicate that the command is still in technical preview as what a subquery starts with, though it may not be otherwise.
   readsSources?: boolean; // Optional property to indicate that the command reads from sources that exist where the query runs: its arguments are their names.
   hiddenWhenQueryContainsSubqueries?: boolean; // Optional property to hide the command when the query contains subqueries.
+  orderedAs?: string; // Optional name of another command whose ordering of suggestions this one takes: it is made of that command's parts.
   docPreserving?: boolean; // Optional property to indicate each output row still maps to one input document, so a full-text WHERE before it can be reused by HIGHLIGHT.
 }
 

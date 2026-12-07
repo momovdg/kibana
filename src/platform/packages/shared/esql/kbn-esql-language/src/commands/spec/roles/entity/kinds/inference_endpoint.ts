@@ -21,13 +21,16 @@ export const inferenceEndpoint: EntityKindDefinition<'inferenceEndpoint'> = {
     const { inferenceEndpoints = [] } = (await getInferenceEndpoints(task)) ?? {};
 
     return {
-      inferenceEndpoints: uniqBy(
+      inferenceEndpoint: uniqBy(
         [...(known?.inferenceEndpoints ?? []), ...inferenceEndpoints],
         'inference_id'
       ),
     };
   },
   list: ({ context }) => ({
-    entities: (context?.inferenceEndpoints ?? []).map(createInferenceEndpointToCompletionItem),
+    // Where the editor is not asked, the ones a function of the command asked for are there.
+    entities: (context?.entities?.inferenceEndpoint ?? context?.inferenceEndpoints ?? []).map(
+      createInferenceEndpointToCompletionItem
+    ),
   }),
 };

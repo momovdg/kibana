@@ -14,7 +14,10 @@ import { browseSources, onLineOfItsOwn, recommendedFor } from './source';
 import type { EntityKindDefinition } from './types';
 
 const namesOf = (context: ICommandContext | undefined): string[] =>
-  (context?.timeSeriesSources ?? []).flatMap(({ name, aliases = [] }) => [name, ...aliases]);
+  (context?.entities?.timeSeriesSource?.indices ?? []).flatMap(({ name, aliases = [] }) => [
+    name,
+    ...aliases,
+  ]);
 
 /** An index that holds time series: by its name, or by one of its other names. */
 export const timeSeriesSource: EntityKindDefinition<'timeSeriesSource'> = {
@@ -23,13 +26,17 @@ export const timeSeriesSource: EntityKindDefinition<'timeSeriesSource'> = {
     const [timeSeries, sources] = await Promise.all([getTimeseriesIndices?.(), getSources?.()]);
 
     return {
-      ...(getTimeseriesIndices && { timeSeriesSources: timeSeries?.indices ?? [] }),
-      ...(getSources && { sources: sources ?? [] }),
+      timeSeriesSource: {
+        ...(getTimeseriesIndices && { indices: timeSeries?.indices ?? [] }),
+        ...(getSources && { sources: sources ?? [] }),
+      },
     };
   },
   list: async (env) => ({
     // Each is listed by its name: what comes after a name is not said here.
-    entities: specialIndicesToSuggestions(env.context?.timeSeriesSources ?? []).map((item) => ({
+    entities: specialIndicesToSuggestions(
+      env.context?.entities?.timeSeriesSource?.indices ?? []
+    ).map((item) => ({
       ...item,
       text: item.label,
       asSnippet: false,

@@ -11,7 +11,7 @@ import { holdsBracket, type SpecToken } from './tokens';
 import { readNodes } from './read_nodes';
 import { readsText } from '../roles';
 import { isAtCursor, type Expected, type Reading, type WrittenValue } from './reading';
-import type { CommandSpec, SlotNode, SpecNode } from '../types';
+import { partsOf, type CommandSpec, type SlotNode, type SpecNode } from '../types';
 
 interface MatchOptions {
   /** The word being typed at the cursor, which is not one of the tokens. */
@@ -28,24 +28,12 @@ const isMoreThanName = (word: string): boolean => !/^[`"]/.test(word) && holdsBr
 const fixedOf = (
   nodes: readonly SpecNode[]
 ): Array<{ kind: 'keyword' | 'word' | 'symbol'; text: string }> =>
-  nodes.flatMap((node) => {
-    switch (node.kind) {
-      case 'slot':
-        return [];
-      case 'keyword':
-      case 'word':
-      case 'symbol':
-        // Each word of a keyword of several words.
-        return node.text.split(' ').map((text) => ({ kind: node.kind, text }));
-      case 'optional':
-      case 'repeat':
-        return fixedOf(node.nodes);
-      case 'choice':
-        return node.forms.flatMap(fixedOf);
-      case 'anyOrder':
-        return node.clauses.flatMap(({ nodes: parts }) => fixedOf(parts));
-    }
-  });
+  partsOf(nodes).flatMap((node) =>
+    node.kind === 'keyword' || node.kind === 'word' || node.kind === 'symbol'
+      ? // Each word of a keyword of several words.
+        node.text.split(' ').map((text) => ({ kind: node.kind, text }))
+      : []
+  );
 
 // Tokens that are left over once everything is written do not belong to the spec.
 const followsSpec = (reading: Reading): boolean =>

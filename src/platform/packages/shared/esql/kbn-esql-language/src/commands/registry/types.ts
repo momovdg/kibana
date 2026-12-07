@@ -24,6 +24,7 @@ import type { ESQLAstQueryExpression, ESQLLocation, ESQLProperNode } from '@elas
 import type { SupportedDataType } from '../definitions/types';
 import type { NamedSubquery } from '../definitions/utils/named_subqueries';
 import type { EditorExtensions } from './options/recommended_queries';
+import type { KnownEntities } from '../spec/roles/entity/type';
 import type { SuggestionCategory } from '../../language/autocomplete/utils/sorting/types';
 import type { ReplacementRangeStrategy } from '../../language/autocomplete/utils/prefix_range';
 
@@ -270,6 +271,8 @@ export interface ICommandContext {
   isTimeseriesSource?: boolean;
   /** The commands written before the one the cursor is in: in its query, and in the header. */
   precedingCommandNames?: string[];
+  /** What the kinds of entity a command names were given by the editor, by kind. */
+  entities?: KnownEntities;
   /** LET bindings that the sources of the current pipeline can reference. */
   namedSubqueries?: readonly NamedSubquery[];
 }

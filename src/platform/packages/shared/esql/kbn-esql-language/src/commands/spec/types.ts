@@ -233,3 +233,30 @@ export const named = (
 /** At most one of several keywords: any of them may be written, or none. */
 export const optionalOneOf = (first: KeywordNode, ...others: KeywordNode[]): ChoiceNode =>
   choice([optional(first)], ...others.map((node): Form => [optional(node)]));
+
+// The lists of parts a part holds: the one place that says what each kind of node is made of.
+const listsIn = (node: SpecNode): Array<readonly SpecNode[]> => {
+  switch (node.kind) {
+    case 'optional':
+    case 'repeat':
+      return [node.nodes];
+    case 'choice':
+      return [...node.forms];
+    case 'anyOrder':
+      return node.clauses.map(({ nodes }) => nodes);
+    case 'slot':
+    case 'keyword':
+    case 'word':
+    case 'symbol':
+      return [];
+  }
+};
+
+/** Every list of parts in a spec: the spec itself, and the lists its parts hold. */
+export const sequencesOf = (nodes: readonly SpecNode[]): Array<readonly SpecNode[]> => [
+  nodes,
+  ...nodes.flatMap((node) => listsIn(node).flatMap(sequencesOf)),
+];
+
+/** Every part of a spec, with the parts that parts hold. */
+export const partsOf = (nodes: readonly SpecNode[]): SpecNode[] => sequencesOf(nodes).flat();

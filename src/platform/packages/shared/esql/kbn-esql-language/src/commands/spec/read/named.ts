@@ -7,6 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { isColumnWhenNamed } from '../roles';
 import type { SlotNode, SpecNode } from '../types';
 
 /** Whether a part is given a name: a new name and its `=` come right before it. */
@@ -25,7 +26,7 @@ export const isGivenName = (nodes: readonly SpecNode[], position: number): boole
 export const namesColumn = (nodes: readonly SpecNode[], position: number): boolean => {
   const named = nodes[position + 1];
 
-  return isGivenName(nodes, position + 1) && !(named?.kind === 'slot' && named.role === 'subquery');
+  return isGivenName(nodes, position + 1) && !(named?.kind === 'slot' && !isColumnWhenNamed(named));
 };
 
 /** For a new name: the slot it is the name of, which comes right after its `=`. */

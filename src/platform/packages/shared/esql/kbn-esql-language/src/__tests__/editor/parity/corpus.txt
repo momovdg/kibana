@@ -1,0 +1,855 @@
+ ▮
+FROM (FROM logs | ▮
+FROM *logs ▮
+FROM *logs▮
+FROM ?▮
+FROM all_logs ▮
+FROM articles | DENSE_VECTOR title WITH { "inference_id": "a\" b", ▮
+FROM articles | DENSE_VECTOR title WITH { "inference_id": "my_embedding | x", ▮
+FROM articles | DENSE_VECTOR title WITH { "inference_id": "my_embedding", ▮
+FROM index | DENSE_VECTOR textField AS x, ▮
+FROM index | DENSE_VECTOR textField AS x,▮
+FROM index | DENSE_VECTOR textField,▮
+FROM index | DENSE_VECTOR vec = textField,▮
+FROM index | DISSECT keywordField "%{a}" APPEND_SEPARATOR=","▮
+FROM index | KEEP keywordField,▮
+FROM index | KEEP keywordField▮
+FROM index | LIMIT 10▮
+FROM index | SORT keywordField ASC ▮
+FROM index | SORT keywordField ASC▮
+FROM index | SORT keywordField A▮
+FROM index | SORT keywordField DESC NULLS ▮
+FROM index | SORT keywordField DESC▮
+FROM index | SORT keywordField NULLS FIRST ▮
+FROM index | SORT keywordField NULLS FIRST▮
+FROM index | SORT keywordField NULLS F▮
+FROM index | SORT keywordField NULLS ▮
+FROM index | SORT keywordField NULLS▮
+FROM index | SORT keywordField asc ▮
+FROM index | SORT keywordField de▮
+FROM index | SORT keywordField, doubleField ASC▮
+FROM index | SORT keywordField, doubleField▮
+FROM index | STATS x = COUNT(*) BY keywordField▮
+FROM l*o*gs ▮
+FROM lo*gs ▮
+FROM logs  ▮
+FROM logs ,▮
+FROM logs /* c ▮
+FROM logs // comment ▮
+FROM logs METADATA _id ▮
+FROM logs METADATA _id, ▮
+FROM logs METADATA ▮
+FROM logs METADATA▮
+FROM logs | ?▮
+FROM logs | CHANGE_POINT nope ▮
+FROM logs | DENSE_VECTOR nope ▮
+FROM logs | DENSE_VECTOR vec = message, ▮
+FROM logs | DENSE_VECTOR vec = message,▮
+FROM logs | DISSECT ??▮
+FROM logs | DISSECT message "%{a}",▮
+FROM logs | DISSECT nope "%{a}" ▮
+FROM logs | DROP ??▮
+FROM logs | DROP nope ▮
+FROM logs | DROP status, ho▮
+FROM logs | ENRICH ?▮
+FROM logs | ENRICH policy_a ON bytes,▮
+FROM logs | ENRICH policy_a ON nope W▮
+FROM logs | ENRICH policy_a ON nope ▮
+FROM logs | ENRICH policy_a ON▮
+FROM logs | ENRICH policy_a WITH▮
+FROM logs | EVAL ABS(status ▮
+FROM logs | EVAL ABS(status) ▮
+FROM logs | EVAL a = 1, b▮
+FROM logs | EVAL a = 1, ▮
+FROM logs | EVAL a = 1,b▮
+FROM logs | EVAL col0 = 1 | EVAL ▮
+FROM logs | EVAL col0 = 1, col1 = 2 | STATS ▮
+FROM logs | EVAL status +▮
+FROM logs | EVAL status and▮
+FROM logs | EVAL x = ((LENGTH(host.name))) ▮
+FROM logs | EVAL x = ((▮
+FROM logs | EVAL x = (LENGTH(host.name) ▮
+FROM logs | EVAL x = (status + 1) * ▮
+FROM logs | EVAL x = (status > 1 ▮
+FROM logs | EVAL x = (status > 1) AND ▮
+FROM logs | EVAL x = (status > 1) ▮
+FROM logs | EVAL x = (status > ▮
+FROM logs | EVAL x = (status ▮
+FROM logs | EVAL x = +▮
+FROM logs | EVAL x = - ▮
+FROM logs | EVAL x = -status ▮
+FROM logs | EVAL x = -▮
+FROM logs | EVAL x = 1 | FILLNULL nope ▮
+FROM logs | EVAL x = 1 | FILLNULL x = ▮
+FROM logs | EVAL x = 1 | FILLNULL x ▮
+FROM logs | EVAL x = ?▮
+FROM logs | EVAL x = ABS("a" ▮
+FROM logs | EVAL x = ABS("a", ▮
+FROM logs | EVAL x = ABS(status) ▮
+FROM logs | EVAL x = ABS(status,▮
+FROM logs | EVAL x = ATAN2(status, ▮
+FROM logs | EVAL x = BUCKET(@timestamp, 1 day ▮
+FROM logs | EVAL x = BUCKET(@timestamp, 1 ▮
+FROM logs | EVAL x = BUCKET(@timestamp, 5, ▮
+FROM logs | EVAL x = BUCKET(@timestamp, ▮
+FROM logs | EVAL x = BUCKET(status, 5, 1, ▮
+FROM logs | EVAL x = BUCKET(status, 5, ▮
+FROM logs | EVAL x = CASE(status > 1 ▮
+FROM logs | EVAL x = CASE(status > 1, "a" ▮
+FROM logs | EVAL x = CASE(status > 1, "a", status > 2 ▮
+FROM logs | EVAL x = CASE(status > 1, "a", status > 2, ▮
+FROM logs | EVAL x = CASE(status ▮
+FROM logs | EVAL x = CASE(status, ▮
+FROM logs | EVAL x = CASE(success AND ▮
+FROM logs | EVAL x = CASE(success ▮
+FROM logs | EVAL x = CASE(success, "a", success, "b" ▮
+FROM logs | EVAL x = CASE(success, 1 ▮
+FROM logs | EVAL x = CASE(success, 1, 2 ▮
+FROM logs | EVAL x = CASE(success, 1, 2, ▮
+FROM logs | EVAL x = CASE(success, 1, success, ▮
+FROM logs | EVAL x = CASE(success, 1, ▮
+FROM logs | EVAL x = CASE(success, ▮
+FROM logs | EVAL x = CIDR_MATCH(client.ip, "1.1.1.1/8", ▮
+FROM logs | EVAL x = CIDR_MATCH(client.ip, ▮
+FROM logs | EVAL x = COALESCE(status ,▮
+FROM logs | EVAL x = COALESCE(status, bytes ▮
+FROM logs | EVAL x = COALESCE(status, bytes, ▮
+FROM logs | EVAL x = COALESCE(status, ▮
+FROM logs | EVAL x = COALESCE(status,▮
+FROM logs | EVAL x = COALESCE(success, ▮
+FROM logs | EVAL x = COALESCE(▮
+FROM logs | EVAL x = CONCAT("(", ▮
+FROM logs | EVAL x = CONCAT("a", "b", ▮
+FROM logs | EVAL x = CONCAT(TO_STRING(status), ▮
+FROM logs | EVAL x = CONCAT(TO_STRING(status, 1), ▮
+FROM logs | EVAL x = CONCAT(host.name, "a,b" ▮
+FROM logs | EVAL x = CONCAT(host.name, "a,b", ▮
+FROM logs | EVAL x = CONCAT(host.name, ▮
+FROM logs | EVAL x = CONCAT(status, ▮
+FROM logs | EVAL x = DATE_DIFF("day", @timestamp, ▮
+FROM logs | EVAL x = DATE_DIFF("day", ▮
+FROM logs | EVAL x = DATE_DIFF(▮
+FROM logs | EVAL x = DATE_EXTRACT("year", ▮
+FROM logs | EVAL x = DATE_EXTRACT("▮
+FROM logs | EVAL x = DATE_EXTRACT(▮
+FROM logs | EVAL x = DATE_FORMAT("a", ▮
+FROM logs | EVAL x = DATE_FORMAT(@timestamp, ▮
+FROM logs | EVAL x = DATE_FORMAT(status, ▮
+FROM logs | EVAL x = DATE_TRUNC(1 day, ▮
+FROM logs | EVAL x = DATE_TRUNC(▮
+FROM logs | EVAL x = GREATEST(status, bytes ▮
+FROM logs | EVAL x = GREATEST(status, ▮
+FROM logs | EVAL x = IF(▮
+FROM logs | EVAL x = IP_PREFIX(client.ip, ▮
+FROM logs | EVAL x = LEFT(host.name, "a" ▮
+FROM logs | EVAL x = LEFT(host.name, "a", ▮
+FROM logs | EVAL x = LEFT(host.name, 1, ▮
+FROM logs | EVAL x = LEFT(host.name, ▮
+FROM logs | EVAL x = LEFT(status, status, ▮
+FROM logs | EVAL x = LEFT(status, ▮
+FROM logs | EVAL x = LENGTH(host.name ▮
+FROM logs | EVAL x = LENGTH(host.name) + ▮
+FROM logs | EVAL x = LENGTH(host.name) ▮
+FROM logs | EVAL x = LENGTH(host.name)+▮
+FROM logs | EVAL x = LENGTH(▮
+FROM logs | EVAL x = LOCATE(host.name, ▮
+FROM logs | EVAL x = MV_CONCAT(host.name, ▮
+FROM logs | EVAL x = MV_COUNT([1,2]) ▮
+FROM logs | EVAL x = MV_SLICE([1,2], ▮
+FROM logs | EVAL x = MV_SORT(status, "▮
+FROM logs | EVAL x = MV_SORT(status, ▮
+FROM logs | EVAL x = NOT (▮
+FROM logs | EVAL x = NOT status ▮
+FROM logs | EVAL x = NOT true ▮
+FROM logs | EVAL x = NOT ▮
+FROM logs | EVAL x = POW(host.name, ▮
+FROM logs | EVAL x = POW(status, host.name ▮
+FROM logs | EVAL x = POW(status, ▮
+FROM logs | EVAL x = REPLACE(host.name, "a", ▮
+FROM logs | EVAL x = REPLACE(host.name, ▮
+FROM logs | EVAL x = ROUND("a" ▮
+FROM logs | EVAL x = ROUND(??▮
+FROM logs | EVAL x = ROUND(?▮
+FROM logs | EVAL x = ROUND(by▮
+FROM logs | EVAL x = ROUND(status ▮
+FROM logs | EVAL x = ROUND(status) ▮
+FROM logs | EVAL x = ROUND(status, 1 ▮
+FROM logs | EVAL x = ROUND(status, ▮
+FROM logs | EVAL x = SPLIT(host.name, ▮
+FROM logs | EVAL x = SUBSTRING(host.name, 1 ▮
+FROM logs | EVAL x = SUBSTRING(host.name, 1, ▮
+FROM logs | EVAL x = SUBSTRING(host.name, ▮
+FROM logs | EVAL x = SUBSTRING(status, "a", ▮
+FROM logs | EVAL x = TBUCKET(1 hour ▮
+FROM logs | EVAL x = TBUCKET(1 ▮
+FROM logs | EVAL x = TBUCKET(▮
+FROM logs | EVAL x = TO_DATETIME("a") ▮
+FROM logs | EVAL x = TO_STRING(status) ▮
+FROM logs | EVAL x = TO_STRING(status, ▮
+FROM logs | EVAL x = ["a", ▮
+FROM logs | EVAL x = [1 ▮
+FROM logs | EVAL x = [1, ▮
+FROM logs | EVAL x = false ▮
+FROM logs | EVAL x = host.name LIKE ("a", ▮
+FROM logs | EVAL x = nope ▮
+FROM logs | EVAL x = status + ▮
+FROM logs | EVAL x = status +▮
+FROM logs | EVAL x = status > ▮
+FROM logs | EVAL x = status IN (1) ▮
+FROM logs | EVAL x = status IN (1, ▮
+FROM logs | EVAL x = status IN (▮
+FROM logs | EVAL x = status IS NULL ▮
+FROM logs | EVAL x = status and▮
+FROM logs | EVAL x = status ▮
+FROM logs | EVAL x = status::long ▮
+FROM logs | EVAL x = status::▮
+FROM logs | EVAL x = success == true ▮
+FROM logs | EVAL x = true AND ▮
+FROM logs | EVAL x = true ▮
+FROM logs | EVAL ▮
+FROM logs | FILLNULL 0 BY nope ▮
+FROM logs | FILLNULL 0 BY status ▮
+FROM logs | FILLNULL 0 BY ▮
+FROM logs | FILLNULL 0 ▮
+FROM logs | FILLNULL VALUE = ▮
+FROM logs | FILLNULL VALUE nope ▮
+FROM logs | FILLNULL VALUE ▮
+FROM logs | FILLNULL bytes ▮
+FROM logs | FILLNULL nope = 0 ▮
+FROM logs | FILLNULL nope = ▮
+FROM logs | FILLNULL nope ▮
+FROM logs | FILLNULL nope▮
+FROM logs | FILLNULL status = 0 ▮
+FROM logs | FILLNULL status = 0, nope ▮
+FROM logs | FILLNULL status = 0, ▮
+FROM logs | FILLNULL status ▮
+FROM logs | FILLNULL status▮
+FROM logs | FILLNULL ▮
+FROM logs | FORK ( ▮
+FROM logs | FORK (DISSECT message ▮
+FROM logs | FORK (ENRICH ▮
+FROM logs | FORK (EVAL x = ROUND(▮
+FROM logs | FORK (EVAL x = ▮
+FROM logs | FORK (INLINE STATS ▮
+FROM logs | FORK (INLINE▮
+FROM logs | FORK (KEEP by▮
+FROM logs | FORK (KEEP ▮
+FROM logs | FORK (LIMIT 10 BY ▮
+FROM logs | FORK (LOOKUP JOIN ▮
+FROM logs | FORK (LOOKUP▮
+FROM logs | FORK (SORT bytes ▮
+FROM logs | FORK (STATS COUNT(*) BY status | ▮
+FROM logs | FORK (STATS COUNT(*) BY ▮
+FROM logs | FORK (STATS COUNT(*) ▮
+FROM logs | FORK (STATS ▮
+FROM logs | FORK (WHERE bytes > 1 ) (SORT bytes | LIMIT 5 ▮) | KEEP bytes
+FROM logs | FORK (WHERE bytes > 1 | FORK (▮
+FROM logs | FORK (WHERE bytes > 1 | LIMIT ▮
+FROM logs | FORK (WHERE bytes > 1 | LI▮
+FROM logs | FORK (WHERE bytes > 1 | ▮
+FROM logs | FORK (WHERE bytes > 1 |▮
+FROM logs | FORK (WHERE bytes > 1 ▮
+FROM logs | FORK (WHERE bytes > 1) (LIMIT 1) | ▮
+FROM logs | FORK (WHERE bytes > 1) (STATS ▮
+FROM logs | FORK (WHERE bytes > 1) (▮
+FROM logs | FORK (WHERE bytes > 1) ▮
+FROM logs | FORK (WHERE bytes > 1)▮
+FROM logs | FORK (WHERE bytes > 1␤| ▮
+FROM logs | FORK (WHERE bytes > 1␤▮
+FROM logs | FORK (WHERE message LIKE "a▮
+FROM logs | FORK (WHERE message RLIKE "a| ▮
+FROM logs | FORK (WHERE message RLIKE "a|▮
+FROM logs | FORK (WHERE status == ?▮
+FROM logs | FORK (WHERE ▮
+FROM logs | FORK (WHERE ▮ ) (LIMIT 5)
+FROM logs | FORK (W▮
+FROM logs | FORK (▮
+FROM logs | FORK (▮) (LIMIT 5)
+FROM logs | FORK ▮
+FROM logs | FUSE LINEAR SCORE BY bytes,▮
+FROM logs | FUSE LINEAR SCORE BY nope ▮
+FROM logs | GROK nope "%{A}" ▮
+FROM logs | INLINE STATS COUNT(*) BY ▮
+FROM logs | INLINE STATS COUNT(*) ▮
+FROM logs | INLINE STATS ▮
+FROM logs | INLINE ▮
+FROM logs | INLINE▮
+FROM logs | INL▮
+FROM logs | KEEP ??▮
+FROM logs | KEEP ?▮
+FROM logs | KEEP bytes ▮
+FROM logs | KEEP bytes, ??▮
+FROM logs | KEEP bytes▮
+FROM logs | KEEP by▮
+FROM logs | KEEP nope ▮
+FROM logs | KEEP nope, by▮
+FROM logs | KEEP nope▮
+FROM logs | KEEP status ,st▮
+FROM logs | KEEP status ▮
+FROM logs | KEEP status, st▮
+FROM logs | KEEP status, ▮
+FROM logs | KEEP status,st▮
+FROM logs | KEEP ▮
+FROM logs | K▮
+FROM logs | LIMIT 10 | S▮
+FROM logs | LIMIT 10,▮
+FROM logs | LIMIT ?▮
+FROM logs | LIMIT ▮
+FROM logs | LOOKUP JOIN hosts ON host.name == os ▮
+FROM logs | LOOKUP JOIN hosts ON host.name == ▮
+FROM logs | LOOKUP JOIN hosts ON status == ▮
+FROM logs | LOOKUP JOIN lookup_idx ON bytes,▮
+FROM logs | LOOKUP JOIN lookup_idx ON nope ▮
+FROM logs | LOOKUP JOIN lookup_idx ON▮
+FROM logs | LOOKUP J▮
+FROM logs | LOOKUP ▮
+FROM logs | LOOKUP▮
+FROM logs | MMR bytes ▮
+FROM logs | MMR nope ▮
+FROM logs | MV_EXPAND ??▮
+FROM logs | MV_EXPAND bytes ▮
+FROM logs | MV_EXPAND bytes, ▮
+FROM logs | MV_EXPAND bytes,▮
+FROM logs | MV_EXPAND bytes▮
+FROM logs | MV_EXPAND nope ▮
+FROM logs | RENAME ??▮
+FROM logs | RENAME bytes AS b,▮
+FROM logs | RENAME bytes AS ▮
+FROM logs | RENAME bytes AS▮
+FROM logs | RENAME nope AS x ▮
+FROM logs | RENAME status AS a, ▮
+FROM logs | RENAME status AS▮
+FROM logs | SAMPLE ?▮
+FROM logs | SORT ??▮
+FROM logs | SORT bytes ASC▮
+FROM logs | SORT bytes A▮
+FROM logs | SORT bytes DESC NULLS▮
+FROM logs | SORT bytes DESC▮
+FROM logs | SORT bytes NULLS FIRST▮
+FROM logs | SORT bytes NULLS F▮
+FROM logs | SORT bytes NULLS▮
+FROM logs | SORT bytes asc▮
+FROM logs | SORT bytes de▮
+FROM logs | SORT bytes ▮
+FROM logs | SORT nope + 1 ▮
+FROM logs | SORT nope ASC ▮
+FROM logs | SORT nope ASC▮
+FROM logs | SORT nope A▮
+FROM logs | SORT nope DESC NULLS ▮
+FROM logs | SORT nope NULLS F▮
+FROM logs | SORT nope ▮
+FROM logs | SORT status + ▮
+FROM logs | SORT status ▮
+FROM logs | SORT status, ho▮
+FROM logs | STATS ??▮
+FROM logs | STATS ?▮
+FROM logs | STATS COUNT(*) BY ??▮
+FROM logs | STATS COUNT(*) BY ?▮
+FROM logs | STATS COUNT(*) BY BUCKET(@timestamp, 1 hour ▮
+FROM logs | STATS COUNT(*) BY BUCKET(@timestamp, 1 hour) ▮
+FROM logs | STATS COUNT(*) BY BUCKET(@timestamp, 1 ▮
+FROM logs | STATS COUNT(*) BY BUCKET(@timestamp, ▮
+FROM logs | STATS COUNT(*) BY CATEGORIZE(message, {▮
+FROM logs | STATS COUNT(*) BY CATEGORIZE(message, ▮
+FROM logs | STATS COUNT(*) BY CATEGORIZE(▮
+FROM logs | STATS COUNT(*) BY bytes,▮
+FROM logs | STATS COUNT(*) BY nope AS▮
+FROM logs | STATS COUNT(*) BY status, ho▮
+FROM logs | STATS COUNT(*) BY status,ho▮
+FROM logs | STATS COUNT(*) BY ▮
+FROM logs | STATS COUNT(*) BY▮
+FROM logs | STATS COUNT(*) WHERE status > 1 ▮
+FROM logs | STATS COUNT(*) WHERE status > 1, ▮
+FROM logs | STATS COUNT(*) WHERE status ▮
+FROM logs | STATS COUNT(*) WHERE ▮
+FROM logs | STATS COUNT(*) | FORK (▮
+FROM logs | STATS COUNT(*) | ▮
+FROM logs | STATS COUNT(*) ▮
+FROM logs | STATS COUNT(nope) BY nope ▮
+FROM logs | STATS COUNT(▮
+FROM logs | STATS PERCENTILE(status, 50 ▮
+FROM logs | STATS PERCENTILE(status, ▮
+FROM logs | STATS SUM(status ▮
+FROM logs | STATS SUM(status) +▮
+FROM logs | STATS SUM(status) BY host.name ▮
+FROM logs | STATS SUM(status) BY ▮
+FROM logs | STATS SUM(status) ▮
+FROM logs | STATS TOP(status, 3, ▮
+FROM logs | STATS TOP(status, ▮
+FROM logs | STATS x = ??▮
+FROM logs | STATS x = COUNT(*) BY BUCKET(@timestamp, 1 ▮
+FROM logs | STATS x = SUM(status) + 1 ▮
+FROM logs | STATS x = SUM(status) + ▮
+FROM logs | STATS ▮
+FROM logs | WHERE (status + 1) ▮
+FROM logs | WHERE (true) ▮
+FROM logs | WHERE @timestamp > NOW() - 1 day ▮
+FROM logs | WHERE @timestamp > NOW() - 1 ▮
+FROM logs | WHERE @timestamp > NOW() - ▮
+FROM logs | WHERE @timestamp > NOW() ▮
+FROM logs | WHERE @timestamp > ▮
+FROM logs | WHERE @timestamp ▮
+FROM logs | WHERE @t▮
+FROM logs | WHERE ABS(status) IN (▮
+FROM logs | WHERE DATE_TRUNC(1 day, @timestamp) ▮
+FROM logs | WHERE DATE_TRUNC(1 day, ▮
+FROM logs | WHERE DATE_TRUNC(1 ▮
+FROM logs | WHERE KQL("a") ▮
+FROM logs | WHERE KQL("host.name: ▮
+FROM logs | WHERE KQL("status: 200 and ▮
+FROM logs | WHERE KQL("status: ▮
+FROM logs | WHERE KQL("sta▮
+FROM logs | WHERE KQL("▮
+FROM logs | WHERE KQL(▮
+FROM logs | WHERE MATCH(message ▮
+FROM logs | WHERE MATCH(message, "a" ▮
+FROM logs | WHERE MATCH(message, "a") ▮
+FROM logs | WHERE MATCH(message, "a", {"analyzer": ▮
+FROM logs | WHERE MATCH(message, "a", {"boost": ▮
+FROM logs | WHERE MATCH(message, "a", {"fuzziness": ▮
+FROM logs | WHERE MATCH(message, "a", {"lenient": ▮
+FROM logs | WHERE MATCH(message, "a", {"operator": "AND", "lenient": ▮
+FROM logs | WHERE MATCH(message, "a", {"operator": "AND", "▮
+FROM logs | WHERE MATCH(message, "a", {"operator": "AND", ▮
+FROM logs | WHERE MATCH(message, "a", {"operator": "AND"} ▮
+FROM logs | WHERE MATCH(message, "a", {"operator": "AND"})▮
+FROM logs | WHERE MATCH(message, "a", {"operator": "AND"▮
+FROM logs | WHERE MATCH(message, "a", {"operator": "▮
+FROM logs | WHERE MATCH(message, "a", {"operator": ▮
+FROM logs | WHERE MATCH(message, "a", {"▮
+FROM logs | WHERE MATCH(message, "a", {▮
+FROM logs | WHERE MATCH(message, "a", ▮
+FROM logs | WHERE MATCH(message, "a"▮
+FROM logs | WHERE MATCH(message, ▮
+FROM logs | WHERE MATCH_PHRASE(message, "a", {"slop": ▮
+FROM logs | WHERE MATCH_PHRASE(message, "a", {"zero_terms_query": "▮
+FROM logs | WHERE MATCH_PHRASE(message, "a", {"zero_terms_query": ▮
+FROM logs | WHERE MATCH_PHRASE(message, "a", {▮
+FROM logs | WHERE NOT (success ▮
+FROM logs | WHERE NOT success ▮
+FROM logs | WHERE NOT ▮
+FROM logs | WHERE QSTR("a") ▮
+FROM logs | WHERE QSTR("a", {"default_operator": ▮
+FROM logs | WHERE QSTR("a", {▮
+FROM logs | WHERE QSTR(▮
+FROM logs | WHERE bytes > 1 ?▮
+FROM logs | WHERE bytes > 1 ▮
+FROM logs | WHERE bytes > 1,▮
+FROM logs | WHERE bytes > ??▮
+FROM logs | WHERE bytes > ?▮
+FROM logs | WHERE bytes IS NULL▮
+FROM logs | WHERE client.ip == ▮
+FROM logs | WHERE client.ip ▮
+FROM logs | WHERE false OR ▮
+FROM logs | WHERE host.name == "a" ▮
+FROM logs | WHERE host.name IN ("a" ▮
+FROM logs | WHERE host.name IN ("a") ▮
+FROM logs | WHERE host.name IN ("a", ▮
+FROM logs | WHERE host.name IN (▮
+FROM logs | WHERE host.name LIKE "a*" ▮
+FROM logs | WHERE host.name LIKE "▮
+FROM logs | WHERE host.name LIKE ("a*" ▮
+FROM logs | WHERE host.name LIKE ("a*") ▮
+FROM logs | WHERE host.name LIKE ("a*", ▮
+FROM logs | WHERE host.name LIKE ("a*",▮
+FROM logs | WHERE host.name LIKE ("a*"▮
+FROM logs | WHERE host.name LIKE (▮
+FROM logs | WHERE host.name LIKE ▮
+FROM logs | WHERE host.name NOT LIKE ("a*") ▮
+FROM logs | WHERE host.name NOT LIKE ("a*", ▮
+FROM logs | WHERE host.name NOT LIKE ▮
+FROM logs | WHERE host.name NOT RLIKE ("a") ▮
+FROM logs | WHERE host.name RLIKE ("a") ▮
+FROM logs | WHERE host.name RLIKE ("a", ▮
+FROM logs | WHERE host.name RLIKE (▮
+FROM logs | WHERE host.name RLIKE ▮
+FROM logs | WHERE message : "a" ▮
+FROM logs | WHERE message : ▮
+FROM logs | WHERE message == "a" // really?▮
+FROM logs | WHERE message == "what?" AND status == ?▮
+FROM logs | WHERE message == "what?▮
+FROM logs | WHERE message == ▮
+FROM logs | WHERE message LIKE "a▮
+FROM logs | WHERE message ▮
+FROM logs | WHERE nope > 1 ▮
+FROM logs | WHERE nope ▮
+FROM logs | WHERE status + 1 ▮
+FROM logs | WHERE status + ▮
+FROM logs | WHERE status == ??▮
+FROM logs | WHERE status == ?s▮
+FROM logs | WHERE status == ?▮
+FROM logs | WHERE status == ▮
+FROM logs | WHERE status > 1 AND NOT ▮
+FROM logs | WHERE status > 200 AND status < ▮
+FROM logs | WHERE status > 200 AND ▮
+FROM logs | WHERE status > 200 ▮
+FROM logs | WHERE status > ▮
+FROM logs | WHERE status >▮
+FROM logs | WHERE status IN (1, 2) AND NOT ▮
+FROM logs | WHERE status IN (200 ▮
+FROM logs | WHERE status IN (200, 404) ▮
+FROM logs | WHERE status IN (200, 404)▮
+FROM logs | WHERE status IN (200, 404▮
+FROM logs | WHERE status IN (200, ▮
+FROM logs | WHERE status IN (200,▮
+FROM logs | WHERE status IN (200▮
+FROM logs | WHERE status IN (?▮
+FROM logs | WHERE status IN (FROM logs | LIMIT 1) ▮
+FROM logs | WHERE status IN (FROM logs | ▮
+FROM logs | WHERE status IN (FROM logs) ▮
+FROM logs | WHERE status IN (FROM logs)▮
+FROM logs | WHERE status IN (FROM ▮
+FROM logs | WHERE status IN (bytes ▮
+FROM logs | WHERE status IN (bytes, ▮
+FROM logs | WHERE status IN (▮
+FROM logs | WHERE status IN ▮
+FROM logs | WHERE status IS NOT NULL AND ▮
+FROM logs | WHERE status IS NOT NULL ▮
+FROM logs | WHERE status IS NOT ▮
+FROM logs | WHERE status IS NULL ▮
+FROM logs | WHERE status IS N▮
+FROM logs | WHERE status IS ▮
+FROM logs | WHERE status NOT IN (200) ▮
+FROM logs | WHERE status NOT IN (▮
+FROM logs | WHERE status NOT IN ▮
+FROM logs | WHERE status NOT ▮
+FROM logs | WHERE status ▮
+FROM logs | WHERE success == true ▮
+FROM logs | WHERE success AND ▮
+FROM logs | WHERE success ▮
+FROM logs | WHERE true AND ▮
+FROM logs | WHERE true ▮
+FROM logs | ke▮
+FROM logs | ▮
+FROM logs |▮
+FROM logs* ▮
+FROM logs*, logs-archive ▮
+FROM logs*, ▮
+FROM logs*▮
+FROM logs, (F▮
+FROM logs, (▮
+FROM logs, logs-archive, ▮
+FROM logs,▮
+FROM logs-*▮
+FROM logs␤| EVAL x = ROUND(␤  ▮
+FROM logs␤| FORK␤  (WHERE bytes > 1 | LIMIT 10)␤  (▮
+FROM logs␤| KEEP bytes,␤  st▮
+FROM logs␤| KEEP bytes,␤  ▮
+FROM logs␤| KE▮
+FROM logs␤| STATS COUNT(*)␤    BY ▮
+FROM logs␤| WHERE bytes > 1␤  ▮
+FROM logs␤| WHERE bytes > 1␤▮
+FROM logs␤| ▮
+FROM logs␤▮
+FROM lo▮
+FROM ▮
+FR▮
+F▮
+LET x = (FROM logs); FR▮
+LET x = (FROM logs); ▮
+PROMQL ()▮
+PROMQL (▮
+PROMQL cpu +▮
+PROMQL cpu_total=(▮
+PROMQL index = ▮
+PROMQL index="▮
+PROMQL index=metrics "a" ▮
+PROMQL index=metrics "a"▮
+PROMQL index=metrics ((▮
+PROMQL index=metrics () ▮
+PROMQL index=metrics ()▮
+PROMQL index=metrics (cpu + requests) * ▮
+PROMQL index=metrics (cpu + requests) ▮
+PROMQL index=metrics (cpu + ▮
+PROMQL index=metrics (cpu) + ▮
+PROMQL index=metrics (cpu) ▮
+PROMQL index=metrics (cpu)▮
+PROMQL index=metrics (rate(cpu[5m])) ▮
+PROMQL index=metrics (sum(rate(requests[5m]))) + ▮
+PROMQL index=metrics (▮
+PROMQL index=metrics +▮
+PROMQL index=metrics - ▮
+PROMQL index=metrics -cpu ▮
+PROMQL index=metrics -▮
+PROMQL index=metrics 1 + 1 ▮
+PROMQL index=metrics 1 + ▮
+PROMQL index=metrics 1 ▮
+PROMQL index=metrics = ▮
+PROMQL index=metrics =▮
+PROMQL index=metrics abs(abs(▮
+PROMQL index=metrics abs(cpu) ▮
+PROMQL index=metrics abs(cpu)▮
+PROMQL index=metrics abs(cpu▮
+PROMQL index=metrics abs(▮
+PROMQL index=metrics avg(rate(cpu[5m])) by (▮
+PROMQL index=metrics avg(rate(cpu[5m]))▮
+PROMQL index=metrics avg(rate(cpu[▮
+PROMQL index=metrics avg(rate(▮
+PROMQL index=metrics avg(▮
+PROMQL index=metrics avg_over_time(cpu[5m]) ▮
+PROMQL index=metrics avg_over_time(cpu[▮
+PROMQL index=metrics avg_over_time(rate(cpu[5m])[10m:1m]) ▮
+PROMQL index=metrics buckets=10 start=▮
+PROMQL index=metrics buckets=10 ▮
+PROMQL index=metrics buckets=▮
+PROMQL index=metrics clamp(cpu, 0, ▮
+PROMQL index=metrics clamp(cpu, ▮
+PROMQL index=metrics clamp(▮
+PROMQL index=metrics col0 = (▮
+PROMQL index=metrics col0 = ▮
+PROMQL index=metrics col0=(rate(requests[5m])) | ▮
+PROMQL index=metrics col0=(rate(requests[5m])) ▮
+PROMQL index=metrics count_values("a", cpu) ▮
+PROMQL index=metrics count_values("a", ▮
+PROMQL index=metrics cpu * on (host.name) group_left ▮
+PROMQL index=metrics cpu * on (host.name) ▮
+PROMQL index=metrics cpu *▮
+PROMQL index=metrics cpu + 1 ▮
+PROMQL index=metrics cpu + requests ▮
+PROMQL index=metrics cpu + ▮
+PROMQL index=metrics cpu +▮
+PROMQL index=metrics cpu ,▮
+PROMQL index=metrics cpu - ▮
+PROMQL index=metrics cpu -▮
+PROMQL index=metrics cpu / ignoring(▮
+PROMQL index=metrics cpu = ▮
+PROMQL index=metrics cpu ==▮
+PROMQL index=metrics cpu =▮
+PROMQL index=metrics cpu > on(▮
+PROMQL index=metrics cpu >▮
+PROMQL index=metrics cpu @ ▮
+PROMQL index=metrics cpu and on(host.name) ▮
+PROMQL index=metrics cpu and ▮
+PROMQL index=metrics cpu and▮
+PROMQL index=metrics cpu offset 5m ▮
+PROMQL index=metrics cpu offset ▮
+PROMQL index=metrics cpu or▮
+PROMQL index=metrics cpu | LIMIT ▮
+PROMQL index=metrics cpu | WHERE ▮
+PROMQL index=metrics cpu | ▮
+PROMQL index=metrics cpu ▮
+PROMQL index=metrics cpu[5m:▮
+PROMQL index=metrics cpu[5m] ▮
+PROMQL index=metrics cpu[▮
+PROMQL index=metrics cpu{host.name ▮
+PROMQL index=metrics cpu{host.name!=▮
+PROMQL index=metrics cpu{host.name!~▮
+PROMQL index=metrics cpu{host.name= ▮
+PROMQL index=metrics cpu{host.name="a" ▮
+PROMQL index=metrics cpu{host.name="a", host.name="b"} ▮
+PROMQL index=metrics cpu{host.name="a", ▮
+PROMQL index=metrics cpu{host.name="a",▮
+PROMQL index=metrics cpu{host.name="a"} ▮
+PROMQL index=metrics cpu{host.name="a"}[5m:1m] ▮
+PROMQL index=metrics cpu{host.name="a"}[5m:▮
+PROMQL index=metrics cpu{host.name="a"}[5m] ▮
+PROMQL index=metrics cpu{host.name="a"}[5m]▮
+PROMQL index=metrics cpu{host.name="a"}[▮
+PROMQL index=metrics cpu{host.name="a"}▮
+PROMQL index=metrics cpu{host.name="a"▮
+PROMQL index=metrics cpu{host.name="a(v1)"}▮
+PROMQL index=metrics cpu{host.name="a|"} ▮
+PROMQL index=metrics cpu{host.name=~▮
+PROMQL index=metrics cpu{host.name=▮
+PROMQL index=metrics cpu{host.name▮
+PROMQL index=metrics cpu{h▮
+PROMQL index=metrics cpu{} ▮
+PROMQL index=metrics cpu{}▮
+PROMQL index=metrics cpu{▮
+PROMQL index=metrics cpu▮
+PROMQL index=metrics end="2026-01-13T11:30:00.000Z" start▮
+PROMQL index=metrics end=▮
+PROMQL index=metrics histogram_quantile(0.9, rate(cpu[5m])) ▮
+PROMQL index=metrics histogram_quantile(0.9, rate(▮
+PROMQL index=metrics histogram_quantile(0.9, sum(rate(cpu[5m])) by (le)) ▮
+PROMQL index=metrics histogram_quantile(0.9, sum(rate(cpu[5m])) by (▮
+PROMQL index=metrics histogram_quantile(0.9, ▮
+PROMQL index=metrics histogram_quantile(▮
+PROMQL index=metrics label_join(cpu, "a", ",", ▮
+PROMQL index=metrics label_replace(cpu, "a", ▮
+PROMQL index=metrics label_replace(cpu, ▮
+PROMQL index=metrics label_replace(▮
+PROMQL index=metrics pi ▮
+PROMQL index=metrics pi() ▮
+PROMQL index=metrics predict_linear(cpu[5m], ▮
+PROMQL index=metrics quantile(0, cpu{host.name!~"a"} * ▮
+PROMQL index=metrics quantile(0.9 ▮
+PROMQL index=metrics quantile(0.9, ▮
+PROMQL index=metrics quantile(▮
+PROMQL index=metrics quantile_over_time(0, cpu[▮
+PROMQL index=metrics quantile_over_time(0, ▮
+PROMQL index=metrics rate(cpu) +▮
+PROMQL index=metrics rate(cpu) / rate(requests) by ▮
+PROMQL index=metrics rate(cpu) / rate(requests) ▮
+PROMQL index=metrics rate(cpu[5m] offset 1h) ▮
+PROMQL index=metrics rate(cpu[5m] ▮
+PROMQL index=metrics rate(cpu[5m]) % ▮
+PROMQL index=metrics rate(cpu[5m]) * rate(▮
+PROMQL index=metrics rate(cpu[5m]) + ▮
+PROMQL index=metrics rate(cpu[5m]) +▮
+PROMQL index=metrics rate(cpu[5m]) / ▮
+PROMQL index=metrics rate(cpu[5m]) = ▮
+PROMQL index=metrics rate(cpu[5m]) == ▮
+PROMQL index=metrics rate(cpu[5m]) > bool ▮
+PROMQL index=metrics rate(cpu[5m]) > ▮
+PROMQL index=metrics rate(cpu[5m]) ^ ▮
+PROMQL index=metrics rate(cpu[5m]) and ▮
+PROMQL index=metrics rate(cpu[5m]) or ▮
+PROMQL index=metrics rate(cpu[5m]) unless ▮
+PROMQL index=metrics rate(cpu[5m]) | STATS ▮
+PROMQL index=metrics rate(cpu[5m]) | ▮
+PROMQL index=metrics rate(cpu[5m]) ▮
+PROMQL index=metrics rate(cpu[5m])[10m:1m] ▮
+PROMQL index=metrics rate(cpu[5m])[10m:▮
+PROMQL index=metrics rate(cpu[5m])[▮
+PROMQL index=metrics rate(cpu[5m]▮
+PROMQL index=metrics rate(cpu[▮
+PROMQL index=metrics rate(cpu{host.name!="▮
+PROMQL index=metrics rate(cpu{host.name!~"▮
+PROMQL index=metrics rate(cpu{host.name="a", ▮
+PROMQL index=metrics rate(cpu{host.name="a",▮
+PROMQL index=metrics rate(cpu{host.name="a"} ▮
+PROMQL index=metrics rate(cpu{host.name="a"}[5m]) offset ▮
+PROMQL index=metrics rate(cpu{host.name="a"}[5m])▮
+PROMQL index=metrics rate(cpu{host.name="a"}[5m]▮
+PROMQL index=metrics rate(cpu{host.name="a"}[▮
+PROMQL index=metrics rate(cpu{host.name="a"}▮
+PROMQL index=metrics rate(cpu{host.name="a"▮
+PROMQL index=metrics rate(cpu{host.name="▮
+PROMQL index=metrics rate(cpu{host.name=~"▮
+PROMQL index=metrics rate(cpu{host.name=~▮
+PROMQL index=metrics rate(cpu{host.name=▮
+PROMQL index=metrics rate(cpu{host.name▮
+PROMQL index=metrics rate(cpu{}[▮
+PROMQL index=metrics rate(cpu{▮
+PROMQL index=metrics rate(cpu▮
+PROMQL index=metrics rate(requests[5m]) ▮
+PROMQL index=metrics rate(requests[5m])[30m:1m]▮
+PROMQL index=metrics rate(requests[5m])[30m:▮
+PROMQL index=metrics rate(requests[5m])[▮
+PROMQL index=metrics rate(requests[5m])▮
+PROMQL index=metrics rate(requests[5m]▮
+PROMQL index=metrics rate(requests[▮
+PROMQL index=metrics rate(▮
+PROMQL index=metrics round(cpu ▮
+PROMQL index=metrics round(cpu, ▮
+PROMQL index=metrics round(▮
+PROMQL index=metrics scalar(▮
+PROMQL index=metrics scrape_interval=▮
+PROMQL index=metrics sort_by_label(cpu, ▮
+PROMQL index=metrics start="2024-01-01T00:00:00Z" ▮
+PROMQL index=metrics start=2024-01-01T00:00:00Z end=▮
+PROMQL index=metrics start=▮
+PROMQL index=metrics step="5m" (sum(avg(rate(requests[5m])))) |▮
+PROMQL index=metrics step="▮
+PROMQL index=metrics step=5m =▮
+PROMQL index=metrics step=5m avg_over_time(cpu[5m]) ▮
+PROMQL index=metrics step=5m cpu_total =▮
+PROMQL index=metrics step=5m cpu_total ▮
+PROMQL index=metrics step=5m cpu_total= ▮
+PROMQL index=metrics step=5m cpu_total=(rate(cpu[5m])) | ▮
+PROMQL index=metrics step=5m cpu_total=(rate(cpu[5m])) ▮
+PROMQL index=metrics step=5m cpu_total=(rate(▮
+PROMQL index=metrics step=5m cpu_total=(▮
+PROMQL index=metrics step=5m cpu_total=▮
+PROMQL index=metrics step=5m cpu{host.name="a", ▮
+PROMQL index=metrics step=5m end=▮
+PROMQL index=metrics step=5m rate(requests[5m]) ▮
+PROMQL index=metrics step=5m start=?_tstart end=?_tend ▮
+PROMQL index=metrics step=5m start=▮
+PROMQL index=metrics step=5m sum(rate(cpu[5m])) by (host.name) ▮
+PROMQL index=metrics step=5m ▮
+PROMQL index=metrics step=5m, ▮
+PROMQL index=metrics step=▮
+PROMQL index=metrics sum by (host.name) (cpu) ▮
+PROMQL index=metrics sum by (host.name) (cpu▮
+PROMQL index=metrics sum by (host.name) (rate(requests[5m])) ▮
+PROMQL index=metrics sum by (host.name) (▮
+PROMQL index=metrics sum by (host.name) ▮
+PROMQL index=metrics sum by (▮
+PROMQL index=metrics sum without (host.name) (▮
+PROMQL index=metrics sum ▮
+PROMQL index=metrics sum(()▮
+PROMQL index=metrics sum((▮
+PROMQL index=metrics sum(avg(rate(requests[5m]))) ▮
+PROMQL index=metrics sum(avg(rate(requests▮
+PROMQL index=metrics sum(cpu) =▮
+PROMQL index=metrics sum(cpu) by (host.name) ▮
+PROMQL index=metrics sum(cpu) by (host.name, ▮
+PROMQL index=metrics sum(cpu) by (host.name,▮
+PROMQL index=metrics sum(cpu) by (host.name▮
+PROMQL index=metrics sum(cpu) by (▮
+PROMQL index=metrics sum(cpu) by ▮
+PROMQL index=metrics sum(cpu) without (host.name) ▮
+PROMQL index=metrics sum(cpu) without (▮
+PROMQL index=metrics sum(cpu)) ▮
+PROMQL index=metrics sum(cpu{host.name="a"}) by (host.name) =▮
+PROMQL index=metrics sum(cpu{host.name=▮
+PROMQL index=metrics sum(rate(cpu[5m])) > 1 ▮
+PROMQL index=metrics sum(rate(cpu[5m])) > bool 1 ▮
+PROMQL index=metrics sum(rate(cpu[5m])) by (host.name) > ▮
+PROMQL index=metrics sum(rate(cpu{host.name="a"}[5m])) by (host.name) / sum(▮
+PROMQL index=metrics sum(rate(cpu{host.name="a"}[5m])) by (host.name) / ▮
+PROMQL index=metrics sum(rate(cpu{host.name="a"}[5m])) by (host.name) ▮
+PROMQL index=metrics sum(rate(requests[5m])) * rate(requests[5m]) + ▮
+PROMQL index=metrics sum(rate(requests[5m])) + ▮
+PROMQL index=metrics sum(rate(requests[5m])) by (host.name) |▮
+PROMQL index=metrics sum(rate(requests[5m])) by (host.name) ▮
+PROMQL index=metrics sum(rate(requests[5m])) by (host.name, ▮
+PROMQL index=metrics sum(rate(requests[5m])) by (host.name▮
+PROMQL index=metrics sum(rate(requests[5m])) by (▮
+PROMQL index=metrics time ▮
+PROMQL index=metrics time() ▮
+PROMQL index=metrics time="▮
+PROMQL index=metrics time=▮
+PROMQL index=metrics topk(5, cpu) ▮
+PROMQL index=metrics topk(5, cpu▮
+PROMQL index=metrics topk(5, ▮
+PROMQL index=metrics topk(▮
+PROMQL index=metrics vector(1) ▮
+PROMQL index=metrics vector(▮
+PROMQL index=metrics {__name__="▮
+PROMQL index=metrics {host.name="a"} ▮
+PROMQL index=metrics {h▮
+PROMQL index=metrics {▮
+PROMQL index=metrics ▮
+PROMQL index=metrics, ▮
+PROMQL index=▮
+PROMQL step = ▮5m
+PROMQL step="▮
+PROMQL step=5m (▮
+PROMQL step=5m index=metrics cpu ▮
+PROMQL step=5m index=metrics ▮
+PROMQL step=5m start=1,▮
+PROMQL step=5m ▮
+PROMQL step=5m, ▮
+PROMQL step=5m,▮
+PROMQL step=▮
+PROMQL sum ▮
+PROMQL sum()▮
+PROMQL sum(rate(▮
+PROMQL sum(▮
+PROMQL sum▮
+PROMQL {▮
+PROMQL ▮
+ROW a = 1 | ▮
+SET unmapped_fields = "LOAD"; FROM logs | FORK (▮
+SET unmapped_fields = "LOAD"; F▮
+SET unmapped_fields = "LOAD"; ▮
+SET ▮
+SHOW INFO | ▮
+TS metrics | FORK (STATS ▮
+TS metrics | FORK (▮
+TS metrics | M▮
+TS metrics | STATS ??▮
+TS metrics | ▮
+from a | dense_vector vec = textField, ▮
+from a | dense_vector vec = textField,▮
+from a | sort keywordField ASC▮
+from a | sort keywordField A▮
+from a | sort keywordField DESC▮
+from a | sort keywordField NULLS▮
+from a | sort keywordField asc▮
+fro▮
+␤▮
+▮

@@ -10,28 +10,12 @@
 import { uniqBy } from 'lodash';
 import type { ICommandCallbacks, ICommandContext } from '../../../registry/types';
 import type { KindAsked, SlotNode } from '../types';
-import type { CommandSpec, SpecNode } from '../../types';
+import { partsOf, type CommandSpec, type SpecNode } from '../../types';
 import { entityOf } from './entity';
 import { kindsOf } from '..';
 
 const slotsOf = (nodes: readonly SpecNode[]): SlotNode[] =>
-  nodes.flatMap((node) => {
-    switch (node.kind) {
-      case 'slot':
-        return [node];
-      case 'optional':
-      case 'repeat':
-        return slotsOf(node.nodes);
-      case 'choice':
-        return node.forms.flatMap(slotsOf);
-      case 'anyOrder':
-        return slotsOf(node.clauses);
-      case 'keyword':
-      case 'word':
-      case 'symbol':
-        return [];
-    }
-  });
+  partsOf(nodes).flatMap((node) => (node.kind === 'slot' ? [node] : []));
 
 // The kinds of a spec do not change: they are found once.
 const kindsBySpec = new WeakMap<CommandSpec, KindAsked[]>();
@@ -64,5 +48,9 @@ export const loadEntities = async (
     kinds.map(({ kind, purpose }) => entityOf(kind).load?.(resources, context, purpose))
   );
 
-  return Object.assign({ columns: new Map() }, context, ...known);
+  return {
+    columns: new Map(),
+    ...context,
+    entities: Object.assign({}, context?.entities, ...known),
+  };
 };

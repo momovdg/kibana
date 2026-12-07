@@ -55,9 +55,11 @@ export const depthOf = ({ text }: SpecToken): number => DEPTH[text] ?? 0;
 
 // esql-js: `Parser.tokens` gives the tokens of a text, not where the lexer could not read it,
 // which the matcher needs. To take up again if it comes to report that too.
-/** The tokens of a text, with where the lexer could not read it. */
-export const lex = (text: string) => {
-  const { tokens, unreadOffsets } = readEsqlLexer(text);
+/**
+ * The tokens of a text, with where the lexer could not read it. The text is read here unless
+ * a reading of it is given.
+ */
+export const lex = (text: string, { tokens, unreadOffsets } = readEsqlLexer(text)) => {
   const read = tokens
     .filter(isVisibleToken)
     .map(({ text: tokenText, start, stop, type }): SpecToken => ({

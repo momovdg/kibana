@@ -17,6 +17,8 @@ import {
   anyOrder as buildAnyOrder,
   keyword as buildKeyword,
   optional as buildOptional,
+  partsOf,
+  sequencesOf,
   slot as buildSlot,
   type CommandSpec,
   type Keyword,
@@ -47,51 +49,12 @@ const commandsWithSpec = readdirSync(__dirname)
     return { folder, name, spec: spec as CommandSpec | undefined };
   });
 
+// A word is no keyword of the grammar: there is nothing to compare it with.
 const keywordsOf = (nodes: readonly SpecNode[]): Keyword[] =>
-  nodes.flatMap((node) => {
-    switch (node.kind) {
-      case 'keyword':
-        return [node.text];
-      case 'optional':
-      case 'repeat':
-        return keywordsOf(node.nodes);
-      case 'choice':
-        return node.forms.flatMap(keywordsOf);
-      case 'anyOrder':
-        return node.clauses.flatMap(({ nodes: parts }) => keywordsOf(parts));
-      case 'slot':
-      case 'symbol':
-      // A word is no keyword of the grammar: there is nothing to compare it with.
-      case 'word':
-        return [];
-    }
-  });
-
-/** Every list of parts in a spec: the spec itself, and what its nodes hold. */
-const sequencesOf = (nodes: readonly SpecNode[]): Array<readonly SpecNode[]> => [
-  nodes,
-  ...nodes.flatMap((node) => {
-    switch (node.kind) {
-      case 'optional':
-      case 'repeat':
-        return sequencesOf(node.nodes);
-      case 'choice':
-        return node.forms.flatMap(sequencesOf);
-      case 'anyOrder':
-        return node.clauses.flatMap(({ nodes: parts }) => sequencesOf(parts));
-      case 'slot':
-      case 'keyword':
-      case 'word':
-      case 'symbol':
-        return [];
-    }
-  }),
-];
+  partsOf(nodes).flatMap((node) => (node.kind === 'keyword' ? [node.text] : []));
 
 const slotsOf = (spec: CommandSpec): SlotNode[] =>
-  sequencesOf(spec).flatMap((nodes) =>
-    nodes.flatMap((node) => (node.kind === 'slot' ? [node] : []))
-  );
+  partsOf(spec).flatMap((node) => (node.kind === 'slot' ? [node] : []));
 
 /** The slots that can be given a name: each comes right after a new name and its symbol. */
 const namedSlotsOf = (spec: CommandSpec): SpecNode[] =>
@@ -145,6 +108,28 @@ describe('the specs of the commands', () => {
   it('are found, each with its command', () => {
     expect(commandsWithSpec.length).toBeGreaterThan(10);
     expect(commandsWithSpec.filter(({ name, spec }) => !name || !spec)).toEqual([]);
+  });
+
+  it('are of commands the grammar has: the parser reads the name where the command can be written', () => {
+    // A command the grammar does not have is offered where a command starts, and nothing is
+    // offered inside it: its name is not read. It is added to the grammar first.
+    const isRead = (name: string, written: string): boolean =>
+      [`${written} `, `FROM a | ${written} `].some((text) => {
+        const { root } = Parser.parse(text);
+
+        return [...(root.header ?? []), ...root.commands].some((command) => command.name === name);
+      });
+    const unread = esqlCommandRegistry
+      .getAllCommands()
+      .filter(({ name, metadata }) => {
+        const [type] = metadata.types ?? [];
+
+        return !isRead(name, type ? `${type.name} ${name}` : name);
+      })
+      .map(({ name }) => name);
+
+    expect(unread).toEqual([]);
+    expect(isRead('foo', 'foo')).toBe(false);
   });
 
   it('have only keywords that the grammar has, where they are written', () => {

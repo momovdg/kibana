@@ -8,12 +8,14 @@
  */
 
 import type { Reading } from './reading';
+import { isWrittenInBraces, textToFillOf } from '../roles';
 import type { SpecNode, SymbolNode } from '../types';
 
 const symbolOf = (node: SpecNode | undefined): SymbolNode['text'] | undefined =>
   node?.kind === 'symbol' ? node.text : undefined;
 
-const isMap = (node: SpecNode | undefined): boolean => node?.kind === 'slot' && node.role === 'map';
+const opensBraces = (node: SpecNode | undefined): boolean =>
+  node?.kind === 'slot' && isWrittenInBraces(node);
 
 const opensClause = (node: SpecNode): boolean => node.kind === 'word' && node.opensClause === true;
 
@@ -21,13 +23,13 @@ const opensClause = (node: SpecNode): boolean => node.kind === 'word' && node.op
 export type Follows = Pick<Reading, 'followedBy' | 'opensMap' | 'filledWith'>;
 
 /** The text to fill in that comes after a symbol, with the keyword that closes the clause. */
-const filledWith = ([value, closing]: readonly SpecNode[]): Follows['filledWith'] =>
-  value?.kind === 'slot' && value.role === 'constant' && value.valueToFill?.quoted
-    ? {
-        text: value.valueToFill.value,
-        ...(closing?.kind === 'keyword' && { closedBy: closing.text }),
-      }
-    : undefined;
+const filledWith = ([value, closing]: readonly SpecNode[]): Follows['filledWith'] => {
+  const text = value?.kind === 'slot' ? textToFillOf(value) : undefined;
+
+  return text === undefined
+    ? undefined
+    : { text, ...(closing?.kind === 'keyword' && { closedBy: closing.text }) };
+};
 
 /** What comes right after the part at a position, among the parts it is written with. */
 export const followsOf = (nodes: readonly SpecNode[], position: number): Follows => {
@@ -35,7 +37,7 @@ export const followsOf = (nodes: readonly SpecNode[], position: number): Follows
 
   return {
     followedBy,
-    opensMap: isMap(nodes[position + 1]),
+    opensMap: opensBraces(nodes[position + 1]),
     filledWith: opensClause(nodes[position]) ? filledWith(nodes.slice(position + 2)) : undefined,
   };
 };

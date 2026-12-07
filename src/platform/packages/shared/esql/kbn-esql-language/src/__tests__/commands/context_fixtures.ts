@@ -196,6 +196,16 @@ export const mockContext: ICommandContext = {
   joinSources: joinIndices,
   timeSeriesSources: timeseriesIndices,
   inferenceEndpoints,
+  // What the kinds of entity read: the same as above, by kind.
+  entities: {
+    policy: new Map<string, ESQLPolicy>(policies.map((policy) => [policy.name, policy])),
+    lookupIndex: joinIndices,
+    inferenceEndpoint: inferenceEndpoints,
+    source: {
+      sources: indexes.map((name) => ({ name, hidden: name.startsWith('.'), type: 'Index' })),
+    },
+    timeSeriesSource: { indices: timeseriesIndices },
+  },
   histogramBarTarget: 50,
   activeProduct: {
     type: 'observability',

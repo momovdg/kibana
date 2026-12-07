@@ -7,6 +7,15 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import type {
+  ESQLSourceResult,
+  EsqlDataset,
+  EsqlView,
+  IndexAutocompleteItem,
+  InferenceEndpointAutocompleteItem,
+} from '@kbn/esql-types';
+import type { ESQLPolicy } from '../../../registry/types';
+
 /**
  * The kinds of entity, each with what it can be asked for once one is written: its `fields`
  * by name, a `match` with a column of the query, or its `columns` next to those of the query.
@@ -24,6 +33,19 @@ export interface EntityCapabilities {
   timeSeriesSource: never;
   /** A field that says something of a document, as `_id`. It is only named. */
   metadataField: never;
+}
+
+/**
+ * What the editor is asked for of each kind, kept by kind for the command that is read: a kind
+ * that asks for something says here what it keeps, and needs no field of the shared context.
+ */
+export interface KnownEntities {
+  policy?: Map<string, ESQLPolicy>;
+  lookupIndex?: IndexAutocompleteItem[];
+  inferenceEndpoint?: InferenceEndpointAutocompleteItem[];
+  source?: { sources?: ESQLSourceResult[]; views?: EsqlView[]; datasets?: EsqlDataset[] };
+  /** The indices that hold time series, with every source: the browser shows them together. */
+  timeSeriesSource?: { indices?: IndexAutocompleteItem[]; sources?: ESQLSourceResult[] };
 }
 
 /** A kind that is not listed is a compile error. */

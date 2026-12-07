@@ -13,9 +13,16 @@ import type { OfferContext } from '../../offer/offer';
 import { slot } from '../../types';
 import type { EntitySlot } from '../../types';
 import { entityOf, nameOf } from './entity';
+import type { KnownEntities } from './type';
 import { offerAfterEntity, offerEntities as offerSlot, takesMoreEntities } from './offer';
 
 const policySlot = slot('entity', { entity: 'policy' });
+
+/** The context with what some kinds of entity keep, in place of what it has for them. */
+const withEntities = (entities: KnownEntities): ICommandContext => ({
+  ...mockContext,
+  entities: { ...mockContext.entities, ...entities },
+});
 
 const at = (typed: string, context: ICommandContext = mockContext): OfferContext =>
   ({
@@ -79,15 +86,15 @@ describe('the entities a slot takes', () => {
       ['policy', 'policy2', 'other'].map((name) => [name, { ...known, name }])
     );
 
-    expect(await labelsAt('policy', { ...mockContext, policies })).toEqual(['policy2']);
-    expect(await labelsAt('_any:policy', { ...mockContext, policies })).toEqual(['policy2']);
+    expect(await labelsAt('policy', withEntities({ policy: policies }))).toEqual(['policy2']);
+    expect(await labelsAt('_any:policy', withEntities({ policy: policies }))).toEqual(['policy2']);
   });
 
   it('are replaced by a way to make one where there is none', async () => {
     const [only, ...others] = await offerEntities(
       policySlot,
       {},
-      at('', { ...mockContext, policies: new Map() })
+      at('', withEntities({ policy: new Map() }))
     );
 
     expect(others.map(({ label }) => label)).toEqual(['_any', '_coordinator', '_remote']);
@@ -128,7 +135,7 @@ describe('the indices to look rows up in', () => {
         indexSlot,
         {},
         {
-          ...at(typed, { ...mockContext, joinSources }),
+          ...at(typed, withEntities({ lookupIndex: joinSources })),
           callbacks: { canCreateLookupIndex: async () => canCreate },
         }
       )
@@ -158,9 +165,9 @@ describe('the indices to look rows up in', () => {
   });
 
   it('are each written as a value is, their other names too', async () => {
-    const texts = (await offerEntities(indexSlot, {}, at('', { ...mockContext, joinSources }))).map(
-      ({ text }) => text
-    );
+    const texts = (
+      await offerEntities(indexSlot, {}, at('', withEntities({ lookupIndex: joinSources })))
+    ).map(({ text }) => text);
 
     expect(texts).toEqual(['join_index ', 'join_alias ']);
   });
@@ -174,7 +181,7 @@ describe('what a kind of entity can say of a name', () => {
     { name: 'metrics', hidden: false },
     { name: 'nginx', hidden: false, dataStreams: [{ name: 'nginx.access' }] },
   ];
-  const context = { ...mockContext, sources };
+  const context = withEntities({ source: { sources } });
   const afterWord = [{ kind: 'end' } as const];
   const writing = (names: string[], typed = '') =>
     ({
@@ -261,7 +268,7 @@ describe('an entity that another command reads', () => {
   const offered = async (isEmptyBesidesCursor: () => boolean) =>
     (
       await offerSlot(sourceSlot, { kind: 'slot', slot: sourceSlot, listed: [] }, {
-        ...at('', { ...mockContext, sources }),
+        ...at('', withEntities({ source: { sources } })),
         references: { valueOf: () => undefined, writtenFor: () => [], isEmptyBesidesCursor },
       } as unknown as OfferContext)
     ).items;
@@ -290,7 +297,7 @@ describe('an entity that another command reads', () => {
   it('is offered as any other where the slot names no command to change to', async () => {
     const plain = slot('entity', { entity: 'source' });
     const { items } = await offerSlot(plain, { kind: 'slot', slot: plain, listed: [] }, {
-      ...at('', { ...mockContext, sources }),
+      ...at('', withEntities({ source: { sources } })),
       references: {
         valueOf: () => undefined,
         writtenFor: () => [],

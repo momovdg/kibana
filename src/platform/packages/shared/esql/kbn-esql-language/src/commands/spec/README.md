@@ -173,8 +173,8 @@ steps for every request. It reads the spec it is given and names no command.
 
 | Step | Files | What goes in | What comes out |
 | :-- | :-- | :-- | :-- |
-| a. `readCursor` | [`read/cursor.ts`](read/cursor.ts), [`read/tokens.ts`](read/tokens.ts) | The text up to the cursor and the command node. | `Cursor`: the tokens written after the command name (ES\|QL lexer), the word being typed if any, the brackets open at the cursor, whether the cursor is in an open text, and the position: `at_start`, `in_word` or `after_written`. |
-| b. `loadEntities` | [`roles/entity/load.ts`](roles/entity/load.ts), [`roles/entity/kinds/`](roles/entity/kinds/) | The spec, the callbacks, the context. | The context, with what exists for each kind of entity the spec names (policies, indices, endpoints). Each kind asks the editor once. |
+| a. `readCursor` | [`read/cursor.ts`](read/cursor.ts), [`read/tokens.ts`](read/tokens.ts) | The text up to the cursor, the command node, and the query level's lexer reading of that text (`QueryAtCursor.lexed`): the text is not lexed a second time. | `Cursor`: the tokens written after the command name (ES\|QL lexer), the word being typed if any, the brackets open at the cursor, whether the cursor is in an open text, and the position: `at_start`, `in_word` or `after_written`. |
+| b. `loadEntities` | [`roles/entity/load.ts`](roles/entity/load.ts), [`roles/entity/kinds/`](roles/entity/kinds/) | The spec, the callbacks, the context. | The context, with what exists for each kind of entity the spec names (policies, indices, endpoints), kept by kind in `context.entities`. Each kind asks the editor once. |
 | c. `matchSpec` | [`read/match.ts`](read/match.ts), [`read/read_nodes.ts`](read/read_nodes.ts), [`read/read_slot.ts`](read/read_slot.ts), [`read/reading.ts`](read/reading.ts) | The spec, the tokens, the word, and `fits` from [`roles/index.ts`](roles/index.ts). | A list of `Expected`: what the spec allows at the cursor. Each is a `slot`, a `keyword`, a `word`, a `symbol`, a `separator` or the `end` of the command. The list is empty where the text does not follow the spec. |
 | d. `offerAtCursor` | [`offer/offer.ts`](offer/offer.ts) | The `Expected` list and an `OfferContext` (query, command, callbacks, context, cursor, references). | The suggestion items. A slot is offered by the code of its role (`offerSlot` in `roles/index.ts`, then `roles/<role>/offer.ts`). Keywords come from [`offer/keyword.ts`](offer/keyword.ts); symbols, the comma, the pipe and the new line from [`offer/punctuation.ts`](offer/punctuation.ts). |
 
@@ -241,7 +241,7 @@ With brackets, `FROM logs | FORK (WHERE bytes > 1 | LIM▮`:
 
 | File or folder | What it holds |
 | :-- | :-- |
-| `types.ts` | The vocabulary: the nodes and their builders. It brings in the types of the roles only. |
+| `types.ts` | The vocabulary: the nodes and their builders, and the one walk over a spec (`partsOf`, `sequencesOf`) for code that only collects parts. It brings in the types of the roles only. |
 | `spec_autocomplete.ts` | The entry: `createSpecAutocomplete`. |
 | `read/` | What is written up to the cursor (`cursor.ts`, `tokens.ts`), and reading it against a spec (`match.ts`, `read_*.ts`, `reading.ts`); what is written elsewhere in the command (`references.ts`, `rest.ts`, `written_next.ts`). |
 | `offer/` | Turning what is expected into items (`offer.ts`, `keyword.ts`, `punctuation.ts`) and all spacing (`format.ts`). |
@@ -256,8 +256,13 @@ With brackets, `FROM logs | FORK (WHERE bytes > 1 | LIM▮`:
 
 ### A command
 
+The command must be in the grammar first (`@elastic/esql`). The parser has to read its name
+before anything is offered inside it: a command that is only registered here is offered where
+a command starts, and then offers nothing. `registry/specs.test.ts` fails for such a command.
+
 1. Write `registry/<command>/spec.ts`. Put the declaration in a doc comment above the spec.
-2. In the command's `index.ts`, declare it: `spec: <command>Spec`.
+2. In the command's `index.ts`, declare it: `spec: <command>Spec`, with its metadata (a source
+   command says `type: 'source'` and `readsSources: true`). Add it to `registry/index.ts`.
 3. Add `registry/<command>/scenarios.test.ts` (see Tests).
 4. Run `registry/specs.test.ts` and `registry/specs_parse.test.ts`: they pick the spec up by
    its folder.
@@ -275,15 +280,33 @@ wrongly in a way the types do not catch.
 
 ### A kind of entity
 
-Add the kind to `EntityCapabilities` in `roles/entity/type.ts` and a definition in
-`roles/entity/kinds/<kind>.ts` (`EntityKindDefinition`): how the ones that exist are loaded and
-listed, and what the kind can say of one that is written (`fields`, `match`, `columns`).
+1. Add the kind to `EntityCapabilities` in `roles/entity/type.ts`: what it can say of an entity
+   that is written (`fields`, `match`, `columns`, or nothing).
+2. If the kind asks the editor what exists, say what it keeps in `KnownEntities`, in the same
+   file. `load` returns it under the kind's name, and the kind reads it back from
+   `context.entities.<kind>`. It needs no field of its own in `ICommandContext`.
+3. Add its definition in `roles/entity/kinds/<kind>.ts` (`EntityKindDefinition`) and name it in
+   the table in `roles/entity/entity.ts`.
+
+Two things outside the engine are still needed for a kind that reads a new resource:
+
+- The callback that asks for it: in `ESQLCallbacks` (`@kbn/esql-types`), implemented by the
+  editor's host, and named in `EditorResources` (`commands/registry/types.ts`), the list of
+  what a command may ask the editor.
+- If its entities give columns to the commands after it, a member of `IAdditionalFields`
+  (`commands/registry/registry.ts`). That is `columnsAfter`, which the specs do not cover.
+
+The fields of `ICommandContext` named after a resource (`sources`, `policies`, `joinSources`
+and so on) are still there: validation and a few helpers the commands share read them. The
+engine does not: it neither fills nor reads them, apart from the endpoints a function of the
+command asked for.
 
 ### A role
 
 Add a folder `roles/<role>/` with its slot type (`type.ts`) and its code, name the type in
 `roles/types.ts`, and add one entry to the table in `roles/index.ts`. No other engine file
-should need to name the role.
+should need to name the role. The one role the reading code names is `newName`: `named()` is
+built of it, so a name and its `=` are a part of the structure, not a property of a role.
 
 ## Tests
 
@@ -291,6 +314,7 @@ should need to name the role.
 | :-- | :-- |
 | `registry/<command>/scenarios.test.ts` | What a user sees, through the editor's entry point. `▮` marks the cursor. |
 | `__tests__/editor/scenarios/*.test.ts` | Behaviour across commands: columns, expressions, function arguments, spacing around the cursor. |
+| `__tests__/editor/parity/parity.test.ts` | What is shown at 855 queries with a cursor, next to what was shown before the specs. A change at any of them fails until it is recorded in `differences.json`, where it is reviewed. |
 | `registry/specs.test.ts` | Every spec uses the vocabulary correctly (keywords exist in the grammar, slots point at slots of the same spec, and so on). |
 | `registry/specs_parse.test.ts` | What a spec allows is written out and parsed: a spec wider than the grammar fails. It does not catch a spec that is narrower. |
 | `spec/boundary.test.ts` | The engine names no command, imports from no command folder, runs no command and does not ask the registry. |
@@ -330,6 +354,24 @@ brackets or quotes the editor closed, and on a later line are in
 `__tests__/editor/scenarios/cursor_states.test.ts`; spacing around symbols in
 `around_cursor.test.ts`; names, branches and controls in `commands.test.ts`.
 
+## What the specs do not cover
+
+Known limits, so that nobody looks for them in the engine:
+
+- **Validation and `columnsAfter`** are written per command, as before.
+- **Checks by command name outside autocomplete.** The code that works out the columns of a
+  query still names commands: `fork` and `eval` in `language/shared/get_query_for_fields.ts`,
+  `fork` in `language/shared/subqueries_helpers.ts`, and `TRANSFORMATIONAL_COMMANDS` in
+  `query_columns_service/helpers.ts`. They are main's, unchanged here. What autocomplete
+  itself needs to know of a command is metadata (`type`, `readsSources`, `subquerySource`,
+  `hiddenAfterCommands`, `orderedAs`, and the rest of `ICommandMetadata`).
+- **The lexer is asked more than once for a request**, by the helpers the query level shares
+  with main (`readEsqlLexer` keeps its last readings, so each text is lexed once). The engine
+  is handed the reading of the text up to the cursor and lexes only what it reads beyond it:
+  the rest of the command, and the text of an embedded query.
+- **A new kind of resource** still needs its callback named outside the engine: see "A kind of
+  entity".
+
 ## Glossary
 
 The code uses plain words in place of parser terms. This table maps them.
@@ -359,6 +401,10 @@ What the editor offers here and did not on main (`660f45034283`), or the other w
 built by running 855 queries with a cursor through both, and reading every one whose shown
 suggestions differ (144). Each row is a rule, with one query that shows it. Most have a
 scenario.
+
+The comparison can be run again: the queries, what main showed at each, and the 144
+differences are in `__tests__/editor/parity/`, with a test that fails when what is shown at
+one of the queries changes (see its header for how to record a change, or main again).
 
 ### Rules that hold everywhere
 

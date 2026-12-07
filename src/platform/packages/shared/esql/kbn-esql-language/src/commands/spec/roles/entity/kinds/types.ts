@@ -15,6 +15,7 @@ import type {
   ISuggestionItem,
 } from '../../../../registry/types';
 import type { EntityCapabilities, EntityKind } from '../../types';
+import type { KnownEntities } from '../type';
 
 /** What a kind of entity is asked with: what the editor knows, and what is typed of a name. */
 export interface EntityEnv {
@@ -26,8 +27,8 @@ export interface EntityEnv {
   written?: string;
 }
 
-/** What a kind of entity knows of the ones there are, as the editor keeps it for a command. */
-export type Known = Partial<Omit<ICommandContext, 'columns'>>;
+/** What a kind of entity keeps of the ones there are, once the editor is asked: by kind. */
+export type Known = KnownEntities;
 
 /** What the editor offers where an entity is expected. */
 export interface EntityItems {

@@ -13,6 +13,7 @@ import { validate } from './validate';
 import { summary } from './summary';
 import type { ICommandContext } from '../types';
 import type { ICommandMethods } from '../registry';
+import { Commands } from '../../definitions/keywords';
 
 const inlineStatsCommandMethods: ICommandMethods<ICommandContext> = {
   validate,
@@ -25,6 +26,7 @@ export const inlineStatsCommand = {
   spec: inlineStatsSpec,
   methods: inlineStatsCommandMethods,
   metadata: {
+    orderedAs: Commands.STATS,
     docPreserving: true,
     hidden: false,
     preview: false,

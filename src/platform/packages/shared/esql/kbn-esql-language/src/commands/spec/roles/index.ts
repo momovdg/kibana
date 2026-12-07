@@ -52,6 +52,12 @@ interface RoleDefinition<Slot extends SlotNode> {
   atEnd?: (slot: Slot, context: OfferContext) => Promise<ISuggestionItem[]>;
   /** The kinds of entity it names: what each knows is asked for before the command is read. */
   kinds?: (slot: Slot) => KindAsked[];
+  /** Set where it is written in braces: the keyword before it is written with them. */
+  isWrittenInBraces?: true;
+  /** The text to fill in that the symbol before it is written with, where it has one. */
+  textToFill?: (slot: Slot) => string | undefined;
+  /** Set to false where one that is given a name is no column of the query. */
+  isColumnWhenNamed?: false;
 }
 
 type Roles = { [Role in SlotRole]: RoleDefinition<SlotOf<Role>> };
@@ -75,6 +81,7 @@ const roles = (): Roles => ({
     read: readOne(readValue),
     canBeValue: canBeConstant,
     readsWordsAsValues: false,
+    textToFill: ({ valueToFill }) => (valueToFill?.quoted ? valueToFill.value : undefined),
     // One whose values are texts: a text can be chosen while its quote is open.
     readsText: ({ valuesBy }) => valuesBy !== undefined,
     offer: offerConstants,
@@ -102,6 +109,7 @@ const roles = (): Roles => ({
     read: readOne((slot, reading) => readBracketed(slot, '{', reading)),
     readsText: () => true,
     offer: offerMap,
+    isWrittenInBraces: true,
     kinds: kindsOfMap,
   },
   newName: {
@@ -117,6 +125,7 @@ const roles = (): Roles => ({
     readsText: ({ continues }, { start }) => continues !== undefined && start !== undefined,
     offer: offerSubquery,
     atEnd: offerAfterSubquery,
+    isColumnWhenNamed: false,
     kinds: ({ standsFor }) => (standsFor ? [{ kind: standsFor }] : []),
   },
 });
@@ -163,6 +172,17 @@ export const offerAtEnd = async (
   slot: SlotNode | undefined,
   context: OfferContext
 ): Promise<ISuggestionItem[]> => (slot && (await roleOf(slot).atEnd?.(slot, context))) || [];
+
+/** Whether a slot is written in braces. */
+export const isWrittenInBraces = (slot: SlotNode): boolean =>
+  roleOf(slot).isWrittenInBraces === true;
+
+/** The text to fill in that a slot is written with. */
+export const textToFillOf = (slot: SlotNode): string | undefined => roleOf(slot).textToFill?.(slot);
+
+/** Whether a slot that is given a name is a column of the query. */
+export const isColumnWhenNamed = (slot: SlotNode): boolean =>
+  roleOf(slot).isColumnWhenNamed !== false;
 
 /** The kinds of entity a slot names. */
 export const kindsOf = (slot: SlotNode): KindAsked[] => roleOf(slot).kinds?.(slot) ?? [];

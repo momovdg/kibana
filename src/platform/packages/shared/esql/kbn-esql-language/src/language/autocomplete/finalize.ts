@@ -7,6 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
+import { esqlCommandRegistry } from '../../commands';
 import type { ISuggestionItem } from '../../commands/registry/types';
 import type { CursorPlace } from './cursor_place';
 import type { QueryAtCursor } from './query_at_cursor';
@@ -15,12 +16,19 @@ import { attachReplacementRanges } from './utils/prefix_range';
 
 const orderingEngine = new SuggestionOrderingEngine();
 
+// A command that is made of the parts of another says so, and is ordered as that one.
+const orderedAs = (name: string): string =>
+  esqlCommandRegistry.getCommandByName(name)?.metadata.orderedAs ?? name;
+
 /** In the order of the place: inside a command, the one its command and its option give. */
 const orderForPlace = (suggestions: ISuggestionItem[], place: CursorPlace): ISuggestionItem[] =>
   orderingEngine.sort(
     suggestions,
     place.kind === 'inCommand'
-      ? { command: place.command.name.toUpperCase(), location: place.option?.name.toUpperCase() }
+      ? {
+          command: orderedAs(place.command.name).toUpperCase(),
+          location: place.option?.name.toUpperCase(),
+        }
       : { command: '' }
   );
 
