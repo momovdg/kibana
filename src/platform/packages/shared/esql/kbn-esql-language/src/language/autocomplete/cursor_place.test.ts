@@ -64,6 +64,15 @@ describe('the place of the cursor', () => {
     });
   });
 
+  it('does not count a name typed in full among the commands written before it', () => {
+    for (const query of ['FROM logs | STATS a = 1 | LIMIT▮', 'FROM logs | STATS a = 1 | INLINE▮']) {
+      expect(placeAt(query)).toMatchObject({
+        kind: 'commandStart',
+        precedingCommandNames: ['from', 'stats'],
+      });
+    }
+  });
+
   describe('in the name of a command that has several words', () => {
     it('is where a command starts while its first word is typed, as with any other name', () => {
       for (const query of ['FROM logs | LOO▮', 'FROM logs | LOOKUP▮', 'FROM logs | INLINE▮']) {

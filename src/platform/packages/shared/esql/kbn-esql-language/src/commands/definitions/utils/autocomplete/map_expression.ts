@@ -77,7 +77,7 @@ export function getCommandMapExpressionSuggestions(
       return buildMapKeySuggestion(paramName, type, description, {
         filterText: `"${paramName}`,
         replacementRangeStrategy: {
-          kind: ReplacementRangeStrategyKind.SCOPED_PREFIX,
+          kind: ReplacementRangeStrategyKind.QUOTED_VALUE,
           scopeText: innerText,
         },
       });

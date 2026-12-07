@@ -89,9 +89,14 @@ export const locateCursor = ({
   });
 
   if (astContext.type === 'newCommand') {
+    // A name typed in full is read as its command already: it is still the one that starts.
+    const typedFrom = innerText.search(/\S+$/);
+    const written =
+      typedFrom === -1 ? commands : commands.filter(({ location }) => location.min < typedFrom);
+
     return endsAfterUnknownWord(innerText)
       ? { kind: 'unknownCommand' }
-      : commandStartAfter(commands);
+      : commandStartAfter(written);
   }
 
   // ToDo: Reconsider where it belongs when this is resolved https://github.com/elastic/kibana/issues/216492

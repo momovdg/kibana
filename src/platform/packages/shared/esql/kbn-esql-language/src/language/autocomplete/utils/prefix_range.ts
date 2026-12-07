@@ -209,14 +209,19 @@ function computeScopedReplacementRange(
   };
 }
 
-/** Computes a replacement range for quoted map values. */
+/**
+ * Computes a replacement range for a quoted key or value of a map: the closing quote is
+ * replaced too where there is one right after the cursor, as the editor writes one.
+ */
 function computeQuotedValueReplacementRange(
   scopeText: string,
-  options: ScopedReplacementRangeOptions = {}
+  options: ScopedReplacementRangeOptions = {},
+  { fullText, offset }: { fullText?: string; offset?: number } = {}
 ): SuggestionRangeToReplace {
   const prefixResult = computePrefixRange(scopeText);
   const range = computeScopedReplacementRange(scopeText, options);
-  const needsClosingQuoteReplacement = prefixResult.prefix.startsWith('"');
+  const isQuoteNext = fullText === undefined || offset === undefined || fullText[offset] === '"';
+  const needsClosingQuoteReplacement = prefixResult.prefix.startsWith('"') && isQuoteNext;
 
   return {
     start: range.start,
@@ -273,9 +278,11 @@ function resolveReplacementRange(
       });
 
     case ReplacementRangeStrategyKind.QUOTED_VALUE:
-      return computeQuotedValueReplacementRange(strategy.scopeText, {
-        startOffset: strategy.startOffset,
-      });
+      return computeQuotedValueReplacementRange(
+        strategy.scopeText,
+        { startOffset: strategy.startOffset },
+        cursor
+      );
 
     case ReplacementRangeStrategyKind.ROOT_QUERY:
       if (cursor.fullText === undefined || cursor.offset === undefined) {

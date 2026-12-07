@@ -43,7 +43,7 @@ describe('getCommandMapExpressionSuggestions', () => {
       const suggestions = getCommandMapExpressionSuggestions(innerText, availableParameters);
       expect(suggestions.map((s) => s.label)).toEqual(['param1', 'param2']);
       expect(suggestions[0].replacementRangeStrategy).toEqual({
-        kind: ReplacementRangeStrategyKind.SCOPED_PREFIX,
+        kind: ReplacementRangeStrategyKind.QUOTED_VALUE,
         scopeText: innerText,
       });
     });
