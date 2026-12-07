@@ -35,20 +35,15 @@ export interface EntityItems {
   entities: ISuggestionItem[];
   /** What the editor can do there, as making a new one: offered as it is. */
   actions?: ISuggestionItem[];
-  /**
-   * The ones among them that another command reads, by the name the editor shows. Where the
-   * slot says which command, and one is all its command has, choosing it changes the command
-   * to that one.
-   */
+  /** The ones among them that another command reads, by the name the editor shows. */
   readByOther?: string[];
 }
 
 /** What every kind of entity says: how the editor lists the ones there are. */
 interface Listed {
   /**
-   * What the kind asks the editor for before a command is read: the ones there are, where
-   * the query runs, and the ones for a purpose where it is asked for one. A kind that knows
-   * its entities without asking has none.
+   * What the kind asks the editor for before a command is read, for a purpose where it is
+   * asked for one. A kind that knows its entities without asking has none.
    */
   load?: (
     resources: EditorResources,
@@ -57,10 +52,7 @@ interface Listed {
   ) => Promise<Known>;
   /** The entities there are, and what the editor can do where one is expected. */
   list: (env: EntityEnv) => EntityItems | Promise<EntityItems>;
-  /**
-   * What can be written before a name, with a colon between the two. The editor offers the
-   * ones that have an item.
-   */
+  /** What can be written before a name, with a colon between: those with an item are offered. */
   qualifiers?: { names: readonly string[]; items?: () => ISuggestionItem[] };
   /** What the kind knows of a name that is typed in full. */
   names?: {
@@ -100,10 +92,6 @@ type UnionToIntersection<Union> = (Union extends unknown ? (given: Union) => voi
   ? Intersection
   : never;
 
-/**
- * A kind of entity: something that exists where the query runs, not in the query, as a
- * policy or an index. It says how the editor lists the ones there are, and what it knows of
- * one that is written: exactly what that kind is said to be able to give.
- */
+/** A kind of entity: how its entities are listed, and exactly what the kind is said to give. */
 export type EntityKindDefinition<Kind extends EntityKind = EntityKind> = Listed &
   UnionToIntersection<Capabilities[EntityCapabilities[Kind]]>;

@@ -86,8 +86,10 @@ describe('a query in another language', () => {
     expect(await textsAt('(doubleField ', { start: 0, after: ')' })).toContain('+ ');
   });
 
-  it('has nothing written where its brackets are empty', async () => {
-    expect(await textsAt('(', { start: 0, after: ')' })).toEqual(await starting);
+  it('has nothing written where its brackets are empty: what starts it brings no space between two closing brackets', async () => {
+    expect(await textsAt('(', { start: 0, after: ')' })).toEqual(
+      (await starting).map((text) => text.replace(/\) $/, ')'))
+    );
   });
 
   it('can still start with anything while a name is typed: the editor filters by it', async () => {

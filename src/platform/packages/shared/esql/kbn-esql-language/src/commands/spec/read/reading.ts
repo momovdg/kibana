@@ -26,10 +26,7 @@ export interface ExpectedSlot {
   naming?: SlotNode;
   /** Where what is written of it starts in the query, where something is. */
   start?: number;
-  /**
-   * What the spec allows at the cursor once what is written of it is whole, where only the
-   * code that offers it can tell that it is: an expression.
-   */
+  /** What can come once its value is whole, which only the code that offers it can tell. */
   then?: Expected[];
   /** What the spec allows after the word being typed, once that word is all of its value. */
   afterWord?: Expected[];
@@ -38,10 +35,7 @@ export interface ExpectedSlot {
 /** What the spec allows at the cursor. */
 export type Expected =
   | ExpectedSlot
-  /**
-   * A keyword, or a word that acts as one, with the symbol right after it where there is one,
-   * and what is left of it to write where its first words are written.
-   */
+  /** A keyword, or a word that acts as one, with what is left of it to write (`rest`). */
   | ((KeywordNode | WordNode) & {
       followedBy?: SymbolText;
       /** A map is what always follows it: it comes with the braces of that map. */
@@ -52,18 +46,12 @@ export type Expected =
     })
   /** A symbol. An `=` says what it does where it gives a column its name. */
   | (SymbolNode & { namesColumn?: boolean })
-  /**
-   * The comma before the next item of a list, with the slots an item can start with: none
-   * where an item starts with something else.
-   */
+  /** The comma before the next item of a list, with the slots an item can start with. */
   | { kind: 'separator'; items: SlotNode[] }
   /** The end of the command, with the slot of the value it ends after where there is one. */
   | { kind: 'end'; after?: SlotNode };
 
-/**
- * The text to fill in that follows a word which opens a clause and its symbol, as the text in
- * `word = "text" KEYWORD`, and the keyword that closes the clause where there is one.
- */
+/** The text to fill in after `word =`, and the keyword that closes the clause, if any. */
 export interface FilledWith {
   text: string;
   closedBy?: string;
@@ -83,16 +71,10 @@ export interface WrittenValue {
   end: number;
 }
 
-/**
- * How reading a part of the spec ended: it is all written, or the cursor is in it and nothing
- * after it can come yet, or the text does not follow it.
- */
+/** How reading a part ended: all written, the cursor is in it, or the text does not follow it. */
 export type Outcome = 'written' | 'cursor' | 'invalid';
 
-/**
- * One way to read the tokens by the spec, as far as it goes. Where the spec has a choice, the
- * tokens are read each way, so there are several.
- */
+/** One way to read the tokens by the spec, as far as it goes. */
 export interface Reading {
   tokens: SpecToken[];
   /** What is written of the command after the cursor, read when a part asks for it. */
@@ -122,10 +104,7 @@ export interface Reading {
   namesColumn?: boolean;
   /** The part being read is a new name: the slot of what it is the name of. */
   naming?: SlotNode;
-  /**
-   * An expression is read up to the cursor as if it were whole: what this reading expects can
-   * only come once it is.
-   */
+  /** An expression reaching the cursor is read as if it were whole, to see what would follow. */
   pending?: boolean;
 }
 
@@ -160,9 +139,6 @@ export const withValue = (reading: Reading, slot: SlotNode, end: number): Readin
   };
 };
 
-/**
- * What is already written on its own for a slot that comes more than once in a list. What is
- * given a name is not on its own: it is that name which is written once.
- */
+/** What is written on its own for a slot of a list: what is given a name does not count. */
 export const listedFor = (slot: SlotNode, { written }: Reading): string[] =>
   written.filter((value) => value.slot === slot && !value.name).map(({ text }) => text);

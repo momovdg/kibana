@@ -11,7 +11,7 @@ import { isSubQuery, Walker } from '@elastic/esql';
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { findAstPosition } from '../../../commands/definitions/utils/ast';
 import type { BracketsWithCommands, ICommandContext } from '../../../commands/registry/types';
-import { startsCommand } from '../../shared/get_cursor_context';
+import { endsAfterUnknownWord, startsCommand } from '../../shared/get_cursor_context';
 import { placeInName, type CursorPlace } from '../cursor_place';
 
 /** The command that has the brackets, with what it was handed of the query around it. */
@@ -22,11 +22,7 @@ export interface CommandWithBrackets {
   context?: ICommandContext;
 }
 
-/**
- * Where the cursor is inside brackets of a command that hold commands going on from the
- * query: where a command starts, at their start and after a pipe, or inside the last command
- * written in them. The places are the query's own: what is offered at each is too.
- */
+/** Where the cursor is inside brackets that hold commands, as one of the query's own places. */
 export const locateCursorInBrackets = (
   { start, notInItself }: BracketsWithCommands,
   { fullText, offset, command, context }: CommandWithBrackets
@@ -47,8 +43,10 @@ export const locateCursorInBrackets = (
     except: notInItself ? command.name : undefined,
   });
 
-  if (!current || startsCommand(fullText.substring(0, offset))) {
-    return commandStartAfter(written);
+  const before = fullText.substring(0, offset);
+
+  if (!current || startsCommand(before)) {
+    return endsAfterUnknownWord(before) ? { kind: 'unknownCommand' } : commandStartAfter(written);
   }
 
   const at = brackets && isSubQuery(brackets) ? findAstPosition(brackets.child, offset) : undefined;

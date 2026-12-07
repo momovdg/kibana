@@ -21,6 +21,7 @@ import { readQueryAtCursor, type QueryAtCursor } from './query_at_cursor';
 const suggestAtPlace: SuggestAtPlace = async (place, query, resources) => {
   switch (place.kind) {
     case 'comment':
+    case 'unknownCommand':
       return { suggestions: [], place };
     case 'commandStart':
       return { suggestions: await suggestCommandNames(place, query, resources), place };
@@ -62,17 +63,14 @@ const suggestBeforeMarks = async (
 };
 
 /**
- * The suggestions at the cursor of a query, for the editor. This is the query's level: it
- * finds which command the cursor is in, or that it is in none. What a command offers inside
+ * The suggestions at the cursor of a query, for the editor. What a command offers inside
  * itself is worked out from its spec (`commands/spec/spec_autocomplete.ts`).
  *
  * 1. `readQueryAtCursor`: the query is parsed and lexed up to the cursor, once.
- * 2. `locateCursor`: the cursor is in a comment, where a command starts, in a name of several
- *    words, after the question marks of a control, or inside a command.
+ * 2. `locateCursor`: which kind of place the cursor is in (`CursorPlace`).
  * 3. `suggestAtPlace`: the code of that kind of place makes the suggestions, asking Kibana
  *    (`kibanaResourcesFor`) only for what it needs.
- * 4. `finalizeSuggestions`: they are ordered, the rules that hold everywhere are applied,
- *    and each gets the text it takes the place of.
+ * 4. `finalizeSuggestions`: they are ordered and each gets the text it takes the place of.
  */
 export async function suggest(
   fullText: string,

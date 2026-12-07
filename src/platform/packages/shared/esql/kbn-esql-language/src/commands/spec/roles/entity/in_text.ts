@@ -12,12 +12,6 @@ import { isText, QUOTE } from '../../offer/format';
 import type { OfferContext } from '../../offer/offer';
 import type { EntitySlot } from '../../types';
 
-/*
- * A list of entities written as one text in quotes, with the commas in it, as `"a, b"`:
- * what a slot that says so offers inside the quotes, and what it no longer does outside them.
- */
-
-/** A list written in one text whose quote is still open: its items, and the one being typed. */
 interface OpenText {
   listed: string[];
   typed: string;
@@ -44,10 +38,7 @@ export const openTextAt = ({
   };
 };
 
-/**
- * The entities a list in one text can still take, each as its name alone: it takes the place
- * of what is typed of it, and the text goes on after it.
- */
+/** The entities a list in one text can still take, each as its name in place of what is typed. */
 export const offerInText = (
   entities: ISuggestionItem[],
   { listed, typed }: OpenText,

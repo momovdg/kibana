@@ -29,7 +29,6 @@ const spaceAfter = (item: ISuggestionItem, isInBrackets: boolean): ISuggestionIt
   if (item.kind === 'Operator') {
     return format(item, 'keyword');
   }
-  // A column or a literal.
   if (item.kind === 'Variable' || item.kind === 'Constant') {
     return format(item, isInBrackets ? 'listed' : 'value');
   }
@@ -45,13 +44,7 @@ interface ExpressionFormat {
   controlsAreFunctions?: boolean;
 }
 
-/**
- * An item of an expression, spaced by the rules every command shares. The code the commands
- * share for expressions says what can come, with no space around it; how it is spaced is
- * decided here. What inserts more than itself, as a function with its brackets, keeps what it
- * has after it, and so does what a bracket comes right against. The comma a value comes with
- * is written as every comma is.
- */
+/** An item of an expression, spaced by the rules every command shares. */
 export const formatExpressionItem = (
   item: ISuggestionItem,
   { position, open }: Pick<Cursor, 'position' | 'open'>,

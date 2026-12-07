@@ -86,8 +86,8 @@ export const enrichSpec: CommandSpec = [
 A request goes through two levels. The editor's entry point
 (`language/autocomplete/autocomplete.ts`, `suggest`) works at the level of the query: it reads
 the query (`readQueryAtCursor`), finds where the cursor is (`locateCursor`: in a comment,
-where a command starts, in a command name of several words, after the `?` of a control, or
-inside a command), lets the code of
+where a command starts, after a word that is no command, in a command name of several words,
+after the `?` of a control, or inside a command), lets the code of
 that place make the suggestions (`suggestAtPlace`), and orders and ranges them
 (`finalizeSuggestions`). Inside a command, it calls the command's autocomplete, which is the
 second level and is described here. A name of several words (`LOOKUP JOIN`, `INLINE STATS`)
@@ -222,3 +222,18 @@ The code uses plain words in place of parser terms. This table maps them.
 | entity | A resource outside the query (index, policy, inference endpoint, setting). |
 | kind | The type of an entity. |
 | listed | The values already written in a list, used to offer each once. |
+
+## Decisions
+
+Behaviour that was looked at and decided, so that it is not taken for an oversight. Each has
+a scenario unless it says otherwise.
+
+| Where | What happens | Decided |
+| :-- | :-- | :-- |
+| A snippet with a name to type over (`USER_AGENT ▮`, the suffix of DENSE_VECTOR) | The suggestions do not open again after Tab. | Left so. |
+| `(▮)` in a PROMQL query, choosing a function | `(rate(▮))`: what ends with a closing bracket brings no space before another one. A metric keeps its space (`rate(cpu ▮)`): a selector, a range or an operator can follow it. | No space between two closing brackets. |
+| `▮FROM logs`, choosing a command | The name is written at the cursor, in front of what is there. | No smart handling: the editor does what it is asked. |
+| A word that is no command, then a space (`FROM logs \| FOO ▮`, `FOO ▮`, `FORK (FOO ▮`) | Nothing is offered: no command starts after it, and the command before the pipe does not read it. | Offer nothing. |
+| A text that is still open (`WHERE KQL("status: ▮`, `EVAL x = "a ▮`) | An expression offers only what says which part of the text it takes the place of (the key or value of a map). Anything else would be written over the text. | Offer nothing else. |
+| FUSE | `WITH` stays last. | Left so. |
+

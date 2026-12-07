@@ -33,11 +33,7 @@ interface ExpressionRead {
   upTo: number;
 }
 
-/**
- * The expression as it reads in front of the word being typed, where more of it is written
- * before that word: the command is read again as it is up to the word. None where the word
- * is all of the expression.
- */
+// The expression in front of the word being typed, where more of it is written before that word.
 const readInFrontOfWord = (
   { query, command, cursor: { word } }: OfferContext,
   start: number | undefined
@@ -57,10 +53,7 @@ const readInFrontOfWord = (
   );
 };
 
-/**
- * What starts or continues an expression, from the code the commands share for expressions.
- * Once it is whole, and of the type the slot asks for, what the spec has after it can come.
- */
+/** What starts or continues an expression and, once it is whole, what the spec has after it. */
 export const offerExpression = async (
   slot: ExpressionSlot,
   { start, isNamed, then, afterWord }: ExpectedSlot,
@@ -72,8 +65,7 @@ export const offerExpression = async (
   const { prefers, control, valueToFill, single } = slot;
   const { query, command, cursorPosition, cursor } = context;
   const scope = await scopeOf(slot, context);
-  // A column that is written on its own is one of the expressions written, wherever it is in
-  // the command: where each is listed once, it is not offered again.
+  // Where each is listed once, a column written on its own in the command is not offered again.
   const listed = unique
     ? context.references
         .writtenFor(slot)
@@ -91,7 +83,6 @@ export const offerExpression = async (
   const isTopOfAggregation = aggregates !== undefined && isAtTop;
   const readsNoColumn =
     columns === false || ((columns === 'insideCalls' || aggregates !== undefined) && isAtTop);
-  // Where no column can be read, none is offered, whatever the editor knows of.
   const callbacks = readsNoColumn
     ? { ...scope.callbacks, getByType: async () => [] }
     : scope.callbacks;
@@ -99,7 +90,6 @@ export const offerExpression = async (
   const takesNoOperator = single && cursor.open.length === 0;
   // The word being typed is a part of the expression, though it is not read as written yet.
   const root = findExpressionRoot(command, start ?? cursor.word?.start);
-  // What the code the commands share offers for the expression, as it is written up to a place.
   const ask = ({ command: written, root: expressionRoot, upTo }: ExpressionRead) =>
     suggestForExpression({
       query,
@@ -141,7 +131,6 @@ export const offerExpression = async (
   // Nothing of it is written before the cursor, or the word being typed there.
   const isStarting = start === undefined;
 
-  // A value starts where the expression does, and after an operator in it.
   const startsValue =
     isStarting ||
     ((found.position === 'after_operator' || found.position === 'after_not') &&
@@ -150,9 +139,8 @@ export const offerExpression = async (
   const histogram =
     dateHistogram && isStarting && !cursor.isInText ? [await buildDateHistogram(context)] : [];
 
-  // In a text that is still open, the text is the value being written. Only what says which
-  // part of the text it takes the place of is offered, as the key of a map: anything else
-  // would be written over the text.
+  // In a text that is still open, only what says which part of the text it takes the place of
+  // is offered, as the key of a map: anything else would be written over the text.
   const fitsInText = (item: ISuggestionItem) =>
     !cursor.isInText ||
     item.replacementRangeStrategy !== undefined ||
@@ -165,23 +153,20 @@ export const offerExpression = async (
         formatExpressionItem(item, cursor, { controlsAreFunctions: isTopOfAggregation })
       ),
     ...histogram,
-    // A text to fill in is a value: it is offered where one starts and nothing is typed, at
-    // the start of the expression or after an operator in it.
+    // A text to fill in is offered where a value starts and nothing is typed.
     ...(valueToFill && startsValue && !cursor.word
       ? [buildValueToFill(valueToFill, cursor.position)]
       : []),
   ];
-  // A word is all of the expression where it is a column the expression can read: what
-  // follows it comes with it then, next to the longer names it can still go on to be.
+  // A word that is a column the expression can read is whole: what follows it comes with it.
   const typed = cursor.word?.text;
   const columnsRead = scope.context?.columns;
   const isColumnTyped =
     typed !== undefined && (columnsRead?.has(typed) || columnsRead?.has(unquoted(typed))) === true;
 
   const isColumnWhole = isWhole && isColumnTyped;
-  // The code the commands share proposes no value once one is written. The longer names are
-  // among what it offers in front of the word, of the types that can come there: it is asked
-  // again with the expression as it is written up to the word.
+  // The code the commands share proposes no value once one is written: it is asked again with
+  // the expression as it is written up to the word, for the longer names.
   const offered = new Set(items.map(({ label }) => label));
   const columnsToGoOn =
     isColumnWhole && inFrontOfWord

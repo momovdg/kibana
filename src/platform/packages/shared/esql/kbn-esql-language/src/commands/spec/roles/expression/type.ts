@@ -31,35 +31,26 @@ export interface ExpressionSlot {
   /** The type the expression has to have: what follows it can come only once it has it. */
   type?: PreferredExpressionType;
   /**
-   * The types the expression is most likely to have: the editor puts forward what gives one
-   * of them, and holds nothing back for it. `'any'` says it can be of every type, a condition
-   * among them: a comparison can go on from any value then, as from a text.
+   * The types the expression is most likely to have: the editor puts forward what gives one of
+   * them, and holds nothing back. `'any'` says every type, a condition among them.
    */
   prefers?: readonly PreferredExpressionType[];
   /**
-   * A value of the expression can be a control of the editor: where one is expected, the
-   * editor is asked whether it can make one, and proposes it next to the ones that exist.
-   * A kind of control says which one it proposes where the expression starts.
+   * A value of the expression can be a control of the editor. A kind of control says which one
+   * the editor proposes where the expression starts.
    */
   control?: true | ESQLVariableType;
-  /**
-   * A value that the editor proposes to type over where the expression starts, by what it
-   * stands for, as `"Your prompt to the LLM."`.
-   */
+  /** A value to type over, proposed where the expression starts, as `"Your prompt to the LLM."`. */
   valueToFill?: ValueToFill;
-  /**
-   * The expression is one value: a column, a literal or the call of a function. No operator
-   * comes after it.
-   */
+  /** One value: a column, a literal or the call of a function. No operator comes after it. */
   single?: true;
   /** Whether a query in brackets can stand where the expression takes a list of values. */
   subqueries?: true;
   /** Functions that are not offered, and for each the functions it is still offered inside. */
   ignoredFunctions?: IgnoredFunctions;
   /**
-   * The expression computes a value. A column on its own computes nothing, so the editor does
-   * not take it for a whole expression, unless it is given a name: an operator is what the
-   * user is most likely to write next.
+   * The expression computes a value. A column on its own computes nothing, so it is not taken
+   * for a whole expression unless it is given a name.
    */
   computed?: true;
   /**
@@ -72,23 +63,20 @@ export interface ExpressionSlot {
     overTimeSeries?: Location;
   };
   /**
-   * A part of the command whose names the expression reads too, wherever it is written: the
-   * language works that part out first. A name is the one given to it, as `name = expression`,
-   * or its own text. The part reads no other in turn: an order of parts has no circle.
+   * A part of the command whose names the expression reads too, wherever it is written. A name
+   * is the one given to it, as `name = expression`, or its own text. The part reads no other.
    */
   reads?: ReadSlot;
   /**
-   * The expression joins the query with the entity written for that slot: it reads the
-   * columns of that entity next to those of the query. A column both have is marked as
-   * shared, and on its own it is a whole condition.
+   * The expression joins the query with the entity written for that slot, and reads the columns
+   * of both. A column both have is marked as shared, and on its own it is a whole condition.
    */
   joinedWith?: EntityThatGives<'columns'>;
   /** The editor proposes a ready-made date histogram where the expression starts. */
   dateHistogram?: true;
   /**
-   * Where the expression reads no column. `false`: nowhere, as nothing comes before the
-   * command. `'insideCalls'`: not on its own, as the value is written out or computed, and a
-   * column is read only as what a function is called with.
+   * Where the expression reads no column. `false`: nowhere, as nothing comes before the command.
+   * `'insideCalls'`: only as what a function is called with.
    */
   columns?: false | 'insideCalls';
 }

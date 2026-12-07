@@ -13,22 +13,12 @@ import type { ISuggestionItem } from '../../registry/types';
 import type { CursorPosition } from '../read/cursor';
 import type { SymbolText } from '../types';
 
-/*
- * How what the editor inserts is spaced, so that a query reads the same whatever command is
- * being written. It is decided here, by the kind of thing inserted, and nowhere else: the
- * code that offers something says what it is, not how it is spaced.
- */
-
-/** Whether a space stands before and after a kind of thing. */
 interface Spacing {
   before: boolean;
   after: boolean;
 }
 
-/**
- * The kinds of thing a spec has, each with its spacing. A new kind (a bracket, a brace) is a
- * line here.
- */
+/** The spacing of each kind of thing inserted. A new kind (a bracket, a brace) is a line here. */
 const SPACING = {
   /** A value on its own: a column, a constant, a name. */
   value: { before: true, after: true },
@@ -67,18 +57,13 @@ export const BRACES = '{ $0 }';
 /** The brackets of a query as the editor writes them: the cursor is left between them. */
 export const BRACKETS = '($0)';
 
-/**
- * A text as it starts right against something written: with a space, where a thing of its
- * kind has one before it.
- */
+/** A text as it starts right against something written: with a space, where its kind has one. */
 export const afterWritten = (text: string, kind: Inserted, position: CursorPosition): string =>
   SPACING[kind].before && position === 'after_written' && !text.startsWith(' ') ? ` ${text}` : text;
 
 /**
  * An item as the editor inserts it: spaced by the rule of its kind, whatever spacing it came
- * with, and the suggestions open again after it. Right against something written, what has a
- * space before it starts with one; after a space, what sticks to the word before it takes the
- * place of that space.
+ * with. After a space, what sticks to the word before it takes the place of that space.
  */
 export const format = (
   item: ISuggestionItem,
@@ -99,7 +84,6 @@ export const format = (
   });
 };
 
-/** How each symbol of a spec is spaced: as which kind of thing. */
 const SYMBOL_KINDS: Record<SymbolText, Inserted> = {
   '=': 'assignment',
   ',': 'separator',
@@ -108,10 +92,7 @@ const SYMBOL_KINDS: Record<SymbolText, Inserted> = {
 
 export const kindOfSymbol = (symbol: SymbolText): Inserted => SYMBOL_KINDS[symbol];
 
-/**
- * An item right before a symbol that is written already: where that symbol sticks to what is
- * before it, the item leaves no space there.
- */
+/** An item right before a symbol already written: no space is left where the symbol sticks. */
 export const beforeSymbol = (item: ISuggestionItem, symbol: SymbolText): ISuggestionItem =>
   SPACING[kindOfSymbol(symbol)].before ? item : { ...item, text: item.text.trimEnd() };
 

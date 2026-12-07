@@ -92,6 +92,22 @@ describe('PROMQL in the editor', () => {
     expect(named.accept('sum')).toBe('PROMQL index=metrics col0 = (sum ▮) ');
   });
 
+  it('writes no space between two closing brackets', async () => {
+    const choose = async (query: string, label: string) => (await editor.at(query)).accept(label);
+
+    expect(await choose('PROMQL index=metrics (▮)', 'rate')).toBe('PROMQL index=metrics (rate(▮))');
+    expect(await choose('PROMQL index=metrics col0 = (▮)', 'rate')).toBe(
+      'PROMQL index=metrics col0 = (rate(▮))'
+    );
+    expect(await choose('PROMQL index=metrics col0 = (sum ▮)', 'by')).toBe(
+      'PROMQL index=metrics col0 = (sum by (▮))'
+    );
+    // A metric keeps its space: a selector, a range or an operator can follow it.
+    expect(await choose('PROMQL index=metrics rate(▮)', 'cpu')).toBe(
+      'PROMQL index=metrics rate(cpu ▮)'
+    );
+  });
+
   it('takes a duration in the brackets of a range, and nothing else', async () => {
     const opened = await editor.at('PROMQL index=metrics rate(requests[▮');
 

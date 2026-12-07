@@ -18,7 +18,6 @@ const { AGG, GROUPING, TIME_SERIES_AGG } = FunctionDefinitionTypes;
 
 type Open = Cursor['open'];
 
-/** Whether the cursor is in the call of a function of a type, at any depth. */
 const isInside = (type: FunctionDefinitionTypes, open: Open): boolean =>
   open.some((name) => name !== undefined && getFunctionDefinition(name)?.type === type);
 
@@ -51,12 +50,9 @@ const nestedAggregations = (open: Open): FunctionDefinitionTypes[] => {
 };
 
 /**
- * The functions that are not offered in an expression, for the code the commands share for
- * expressions: it asks at the top of the expression, and for each parameter of a function.
- *
- * The functions the slot leaves out, always. Inside a function: a grouping function takes no
- * grouping function; and where the expression aggregates, an aggregation takes no aggregation
- * inside it, unless the parameter asks for one.
+ * The functions that are not offered, at the top of the expression and for each parameter of a
+ * function. A grouping function takes no grouping function; where the expression aggregates, an
+ * aggregation takes none inside it, unless the parameter asks for one.
  */
 export const getFunctionsToIgnore =
   (
@@ -83,10 +79,7 @@ export const getFunctionsToIgnore =
     };
   };
 
-/**
- * Which functions an expression takes where the cursor is: those of the slot, or inside an
- * aggregation over a time series, the ones that aggregate over time too.
- */
+/** The functions an expression takes at the cursor: those of the slot, or its `overTimeSeries`. */
 export const functionsAt = (
   { functions, aggregates }: ExpressionSlot,
   open: Open,

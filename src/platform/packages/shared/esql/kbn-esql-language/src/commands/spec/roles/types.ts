@@ -32,10 +32,8 @@ export type { NewNameSlot } from './new_name/type';
 export type { SubquerySlot } from './subquery/type';
 
 /**
- * A place in a command where the user writes something. What a slot takes is its role, and
- * each role has its own options: what the language says about it, and the closed list of what
- * the editor adds there. A new option is a change here, not a condition in the code that
- * reads specs.
+ * A place in a command where the user writes something. What a slot takes is its role; a new
+ * option of a role is a change here, not a condition in the code that reads specs.
  */
 export type SlotNode =
   | ColumnSlot

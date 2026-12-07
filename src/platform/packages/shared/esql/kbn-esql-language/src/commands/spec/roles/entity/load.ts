@@ -14,7 +14,6 @@ import type { CommandSpec, SpecNode } from '../../types';
 import { entityOf } from './entity';
 import { kindsOf } from '..';
 
-/** The slots of a spec, wherever they are in it. */
 const slotsOf = (nodes: readonly SpecNode[]): SlotNode[] =>
   nodes.flatMap((node) => {
     switch (node.kind) {
@@ -48,11 +47,7 @@ export const kindsIn = (spec: CommandSpec): KindAsked[] => {
   return found;
 };
 
-/**
- * What the editor knows for a command, with what the kinds of entity its spec names know of
- * the ones there are: each kind asks the editor itself, and only the kinds of this spec ask.
- * Without the editor to ask, what is known is all there is.
- */
+/** The context of a command, with what the kinds of entity its spec names ask the editor for. */
 export const loadEntities = async (
   spec: CommandSpec,
   callbacks: ICommandCallbacks | undefined,

@@ -27,10 +27,7 @@ export const countWritten = (
   return count === -1 ? wordsOf(node).length : count;
 };
 
-/**
- * What can come at the cursor for it. A word is offered with what always follows it, and
- * what is left of a keyword of several words where its first words are written.
- */
+/** What can come at the cursor for it, with what follows it and what is left of it to write. */
 export const expectedFor = (
   node: FixedNode,
   { followedBy, opensMap, filledWith: filled }: Follows,

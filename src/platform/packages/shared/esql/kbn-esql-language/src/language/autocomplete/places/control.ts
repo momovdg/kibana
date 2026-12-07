@@ -20,11 +20,7 @@ import type { CursorPlace } from '../cursor_place';
 // What the marks ask for where the place says nothing: one for a value, two for a field.
 const ASKED_BY_MARKS = { 1: ESQLVariableType.VALUES, 2: ESQLVariableType.FIELDS } as const;
 
-/**
- * The kind of control the marks ask for. The marks say whether a value or a name is meant;
- * which kind of value or of name, the place says, where it takes one: a function where rows
- * are aggregated, a field where a column is read.
- */
+/** The marks say whether a value or a name is meant; the place says which kind, if it takes one. */
 const kindAsked = (marks: 1 | 2, offeredBeforeMarks: ISuggestionItem[]): ESQLVariableType => {
   const typed = getVariablePrefix(ASKED_BY_MARKS[marks]);
   const taken = offeredBeforeMarks
@@ -34,10 +30,7 @@ const kindAsked = (marks: 1 | 2, offeredBeforeMarks: ISuggestionItem[]): ESQLVar
   return taken ?? ASKED_BY_MARKS[marks];
 };
 
-/**
- * After the question marks of a control: the controls of the kind they ask for, by name, and
- * the one that creates a control, where the editor has controls.
- */
+/** The controls of the kind the question marks ask for, and the item that creates a control. */
 export const suggestControls = async (
   { marks }: Extract<CursorPlace, { kind: 'control' }>,
   { supportsControls, getVariables }: KibanaResources,

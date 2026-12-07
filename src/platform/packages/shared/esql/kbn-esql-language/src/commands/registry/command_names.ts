@@ -33,10 +33,7 @@ const STARTS_AT: Record<CommandStart, (command: ICommand) => boolean> = {
   afterCommand: ({ metadata: { type } }) => type !== 'source' && type !== 'header',
 };
 
-/**
- * The names of the commands that can start at a place, as suggestions. It is the one list
- * wherever a command starts: in the query, after a pipe, and in brackets.
- */
+/** The names of the commands that can start at a place: the one list wherever a command starts. */
 export const getCommandNameSuggestions = (
   start: CommandStart,
   { queryContainsSubqueries, except, ...gates }: CommandNamesOptions

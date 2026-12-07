@@ -11,10 +11,7 @@ import { uniqBy } from 'lodash';
 import { createInferenceEndpointToCompletionItem } from '../../../../definitions/utils/autocomplete/helpers';
 import type { EntityKindDefinition } from './types';
 
-/**
- * An endpoint that runs a model: the editor knows the ones there are for what the model is
- * asked to do. The ones a function of the command asked for stay next to them.
- */
+/** An endpoint that runs a model, by task: those a function of the command asked for stay. */
 export const inferenceEndpoint: EntityKindDefinition<'inferenceEndpoint'> = {
   load: async ({ getInferenceEndpoints }, known, task) => {
     if (!getInferenceEndpoints || task === undefined) {

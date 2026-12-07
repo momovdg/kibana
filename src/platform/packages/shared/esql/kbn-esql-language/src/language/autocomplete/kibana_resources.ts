@@ -21,10 +21,7 @@ const once = <T>(ask: () => T): (() => T) => {
   return () => (answer ??= { value: ask() }).value;
 };
 
-/**
- * What Kibana provides for a query: the license, the product, the columns of the query and
- * the controls. Each is asked for when a place needs it, and once.
- */
+/** What Kibana provides for a query: each is asked for when a place needs it, and once. */
 export type KibanaResources = ReturnType<typeof kibanaResourcesFor>;
 
 export const kibanaResourcesFor = (

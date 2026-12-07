@@ -16,7 +16,6 @@ import { isListClosed, readSlot } from '../roles';
 import { expecting, isAtCursor, listedFor, nextToken, type Reading } from './reading';
 import type { ChoiceNode, OptionalNode, SlotNode, SpecNode, SymbolText } from '../types';
 
-/** A part that may be left out is there when its keyword is written. */
 const readOptional = (node: OptionalNode, reading: Reading): Reading[] => {
   if (isAtCursor(reading)) {
     return [startingAtCursor(node, reading)];
@@ -25,7 +24,6 @@ const readOptional = (node: OptionalNode, reading: Reading): Reading[] => {
   return isWrittenAt(node, reading) ? readNodes(node.nodes, reading) : [reading];
 };
 
-/** Each form the text follows is a way to read it. */
 const readChoice = ({ forms }: ChoiceNode, reading: Reading): Reading[] =>
   // The symbol after the choice is the one after the last part of whichever form is written.
   forms.flatMap((form) => readNodes(form, reading, reading.followedBy));
@@ -54,7 +52,6 @@ const readListed = (
     if (read.outcome !== 'written' || isClosed(read)) {
       return [read];
     }
-    // It can go on after any of its items.
     if (isAtCursor(read)) {
       return [expecting(read, { kind: 'separator', items }, 'written')];
     }
@@ -64,10 +61,7 @@ const readListed = (
       : [read];
   });
 
-/**
- * Something once, then again right after it, with nothing between the two: the next one
- * starts where this one ends.
- */
+/** Something once, then again right after it, with nothing between the two. */
 const readSeveral = (
   nodes: readonly SpecNode[],
   reading: Reading,
@@ -87,7 +81,6 @@ const readSeveral = (
       return [read, ...next];
     }
 
-    // Elsewhere the next one is there or it is not.
     return next.some(({ outcome }) => outcome !== 'invalid') ? next : [read];
   });
 
@@ -119,10 +112,7 @@ const readNode = (node: SpecNode, reading: Reading): Reading[] => {
   }
 };
 
-/**
- * Reads the parts of a spec in order, each way the text can be read: a reading goes on while
- * its parts are written, and stops at the part the cursor is in.
- */
+/** Reads the parts of a spec in order, each way the text can be read, up to the cursor. */
 export function readNodes(
   nodes: readonly SpecNode[],
   reading: Reading,

@@ -47,11 +47,7 @@ const endOfValue = (reading: Reading): number => {
   return index;
 };
 
-/**
- * Whether a token can start the value of a slot. A comma cannot, nor a keyword or a symbol of
- * the spec. A word of the spec that the grammar reads as a name can be a name: a column, or a
- * new name.
- */
+/** A word of the spec that the grammar reads as a name can be a value: a column, a new name. */
 const canStartValue = (token: SpecToken, slot: SlotNode, reading: Reading): boolean =>
   !endsValue(token, reading) ||
   (readsWordsAsValues(slot) && reading.nameWords.has(token.text.toUpperCase()));
@@ -100,9 +96,8 @@ const endOfExpression = (reading: Reading): number => {
 };
 
 /**
- * An expression is read by the code that offers it: it ends where the spec goes on. Where it
- * reaches the cursor it can go on there, and what follows it can come too once it is whole,
- * which only that code can tell: so there is a second reading, of what follows it.
+ * Reads an expression up to where the spec goes on. Where it reaches the cursor, only the code
+ * that offers it can tell whether it is whole: so there is a second reading, of what follows it.
  */
 export const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
   const end = endOfExpression(reading);
@@ -129,9 +124,8 @@ export const readExpression = (slot: SlotNode, reading: Reading): Reading[] => {
 const BETWEEN_PARTS = /^[,=;]$/;
 
 /**
- * A query in another language goes on to the end of the command: the cursor is in it, and
- * the code of that language reads it. It does not start with a name and an `=`: that is the
- * name it is given. Nor with what stands between the parts of a command.
+ * Reads a query in another language, which goes on to the end of the command. It does not
+ * start with a name and an `=`, which is the name it is given, nor with what stands between parts.
  */
 export const readEmbedded = (slot: SlotNode, reading: Reading): Reading => {
   const [first, second] = reading.tokens.slice(reading.index);

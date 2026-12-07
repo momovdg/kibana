@@ -19,11 +19,7 @@ import type { ColumnSlot, SlotNode } from '../../types';
 import { entityOf, fieldsOfWritten, writtenEntity } from '../entity/entity';
 import { offerAround } from '../typed_word';
 
-/**
- * The columns a slot takes: the fields of the entity it points at, or the columns of the
- * query so far. Where a column of the query is matched with an entity, the editor says with
- * what, and offers none while it does not know that entity.
- */
+/** The columns a slot takes. One matched with an entity says with what: none while unknown. */
 const getColumns = async (
   { of, matchedWith, types }: ColumnSlot,
   used: string[],
@@ -62,10 +58,7 @@ export const isKnownColumn = (
     ? (fieldsOfWritten(slot.of, asked)?.includes(unquoted(name)) ?? false)
     : columnExists(name, asked.context);
 
-/**
- * The columns that are not offered again: those of a list that takes each once, and of the
- * fields of an entity, those written under their own name, where no other name is given.
- */
+/** Not offered again: the columns of a list that takes each once, the fields written unnamed. */
 const listedColumns = (
   slot: ColumnSlot,
   { references }: OfferContext,
@@ -84,11 +77,7 @@ const listedColumns = (
   return slot.list?.unique ? written.map(({ expression }) => unquoted(expression)) : [];
 };
 
-/**
- * The columns of a slot. In a list where each is listed once, the ones already listed are
- * left out. A column typed in full comes with what follows it, next to the columns with a
- * longer name; so does a pattern, where `*` can stand for columns next to others.
- */
+/** The columns of a slot: one typed in full, or a pattern, comes with what follows it. */
 export const offerColumns = async (
   slot: ColumnSlot,
   { listed, afterWord, endsItem, isNamed }: ExpectedSlot,
@@ -116,10 +105,7 @@ export const offerColumns = async (
   );
 };
 
-/**
- * Whether a list of columns can take another one: where each is listed once, one is left,
- * and none is once `*` stands for them all.
- */
+/** Whether a list of columns can take another: one is left, and `*` does not stand for them all. */
 export const takesMoreColumns = async (slot: ColumnSlot, context: OfferContext) => {
   const listed = listedColumns(slot, context);
 

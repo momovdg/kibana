@@ -10,10 +10,7 @@
 /** The languages a query can be written in inside a command, besides the command's own. */
 export type QueryLanguage = 'promql';
 
-/**
- * A slot that takes a query in another language, in brackets or not: it goes on to the end
- * of the command, and the code of that language reads it and offers what it takes.
- */
+/** A slot that takes a query in another language, in brackets or not, to the end of the command. */
 export interface EmbeddedSlot {
   kind: 'slot';
   role: 'embedded';

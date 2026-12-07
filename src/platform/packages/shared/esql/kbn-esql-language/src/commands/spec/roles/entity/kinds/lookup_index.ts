@@ -28,7 +28,6 @@ const buildName = (name: string, detail: string): ISuggestionItem => ({
   detail,
 });
 
-/** The indices by their names, then by their other names. */
 const buildIndices = (indices: IndexAutocompleteItem[]): ISuggestionItem[] => [
   ...indices.map(({ name, mode }) => buildName(name, mode ?? SOURCES_TYPES.INDEX)),
   ...indices.flatMap(({ aliases = [] }) => aliases.map((alias) => buildName(alias, ALIAS))),

@@ -14,11 +14,6 @@ import { readWithRest } from './rest';
 import type { SpecToken } from './tokens';
 import type { CommandSpec, SlotNode } from '../types';
 
-/*
- * What a slot points at: another slot of the same command, whose values it depends on. They
- * are read here, once, from the whole command: what is written after the cursor counts too.
- */
-
 // esql-js: `Parser.parseExpression(name).root.parts` is the name as the grammar reads it, a
 // quote written twice inside quotes too. It throws on a pattern and on a word still being
 // typed, so the quotes are taken off here. To take up again with a way to read a name alone.
@@ -39,10 +34,7 @@ export interface Definition {
 export interface References {
   /** Every value written for a slot, in the order they are written. */
   writtenFor: (slot: SlotNode) => Definition[];
-  /**
-   * The one value written for a slot that is written once, as an entity: the last before the
-   * cursor, or the first after it where none comes before.
-   */
+  /** The value of a slot written once: the last before the cursor, else the first after it. */
   valueOf: (slot: SlotNode) => string | undefined;
   /** Whether nothing is written in the command but what is at the cursor. */
   isEmptyBesidesCursor: () => boolean;

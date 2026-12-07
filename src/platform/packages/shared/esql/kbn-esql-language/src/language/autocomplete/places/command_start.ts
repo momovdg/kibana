@@ -14,10 +14,7 @@ import type { CursorPlace } from '../cursor_place';
 import { getQueriesToStartWith } from '../queries_to_start_with';
 import type { QueryAtCursor } from '../query_at_cursor';
 
-/**
- * Where a command starts: the names of the commands that can start there and, at the start
- * of a query, the whole queries the editor recommends.
- */
+/** The commands that can start at a place and, at the start of a query, the recommended queries. */
 export const suggestCommandNames = async (
   { start, ...written }: Extract<CursorPlace, { kind: 'commandStart' }>,
   { innerText }: QueryAtCursor,

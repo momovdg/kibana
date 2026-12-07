@@ -41,11 +41,8 @@ const parse = (expression: string): ESQLSingleAstItem | undefined => {
   }
 };
 
-/**
- * What a part defines as columns, each typed from its expression read on its own against the
- * columns before the command. A column on its own defines nothing: it is the column it names,
- * unless it takes up a name given before it.
- */
+// A column on its own defines nothing: it is the column it names, unless it takes up a name
+// given before it.
 const toColumns = (
   definitions: Definition[],
   { columns, unmappedFieldsStrategy }: ICommandContext
@@ -90,7 +87,6 @@ const withColumns =
     ];
   };
 
-/** The scope of a slot that reads another part of the command: with the names that part defines. */
 const withDefinitions = (
   reads: NonNullable<ExpressionSlot['reads']>,
   { references, context, callbacks }: OfferContext
@@ -110,11 +106,7 @@ const withDefinitions = (
   };
 };
 
-/**
- * What an expression reads: what the editor gives; for a slot that reads another part of the
- * command, the names that part defines too, wherever it is written; and for one that joins
- * the query with an entity, the columns of that entity.
- */
+/** What an expression reads: the columns of the query, with what the slot adds to them. */
 export const scopeOf = async (
   { reads, joinedWith }: ExpressionSlot,
   context: OfferContext

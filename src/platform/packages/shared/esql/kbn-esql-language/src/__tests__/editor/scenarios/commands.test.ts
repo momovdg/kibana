@@ -206,6 +206,11 @@ describe('the commands of a query', () => {
       'FROM logs | SORT bytes | FOO ▮',
       'FROM logs | EVAL x = 1 | FOO bar, ▮',
       'FROM logs | STATS COUNT(*) BY status | FOO ▮',
+      // Nor is it where a command starts: at the start of a query, or of a branch.
+      'FOO ▮',
+      'FOO bar ▮',
+      'FROM logs | FORK (FOO ▮',
+      'FROM logs | FORK (LIMIT 1 | FOO ▮',
     ])('offers nothing: %s', async (query) => {
       expect((await editor.at(query)).labels).toEqual([]);
     });

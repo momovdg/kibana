@@ -18,17 +18,13 @@ import type { ExpressionScope } from './scope';
 
 type Shared = ReturnType<EntityKindDefinition<'lookupIndex'>['shared']>;
 
-/** A column of the query that the entity has too, said to be shared. */
 const asShared = (item: ISuggestionItem, { note, ...marks }: Shared): ISuggestionItem => ({
   ...item,
   ...marks,
   detail: item.detail ? `${item.detail} ${note}` : note,
 });
 
-/**
- * The columns of the query with those of an entity after them. A column both have is offered
- * once, as the query's, and said to be shared.
- */
+// A column both have is offered once, as the query's, and said to be shared.
 const withJoined =
   (
     getByType: GetColumnsByTypeFn,
@@ -54,11 +50,7 @@ const withJoined =
     ];
   };
 
-/**
- * The scope of an expression that joins the query with the entity written for a slot: the
- * columns of that entity are read next to those of the query, which come first where both
- * have one.
- */
+/** The scope of an expression that joins the query with the entity written for a slot. */
 export const joinWith = async (
   slot: EntityThatGives<'columns'>,
   asked: OfferContext

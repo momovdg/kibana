@@ -13,23 +13,14 @@ import type { CursorPosition } from '../read/cursor';
 import { afterWritten, quoted, write } from '../offer/format';
 import type { ValueToFill } from './types';
 
-/*
- * What the editor proposes for the user to fill in: the cursor is left on it, so what is
- * typed takes its place.
- */
-
-/**
- * A value to type over, named by itself where it has no other name: in quotes where it is a
- * text. The cursor is left on it, so what is typed takes its place.
- */
+/** A value to type over, in quotes where it is a text: the cursor is left on it. */
 export const buildValueToFill = (
   toFill: ValueToFill,
   position: CursorPosition
 ): ISuggestionItem => {
   const { detail = '' } = toFill;
 
-  // A ready-made text is a value like another: the cursor goes through its places, and ends
-  // after it.
+  // A ready-made text is a value like another: the cursor goes through its places, to its end.
   if (toFill.snippet !== undefined) {
     return {
       label: toFill.label,

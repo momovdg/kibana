@@ -19,11 +19,9 @@ import { offerAfterKind } from '../entity/offer';
 import { offerContinuing } from './continuing';
 
 /**
- * What a query in brackets offers. One that goes on from the query it is in has its own
- * rules. One that starts from a source offers, before it is opened, its brackets with a
- * command a query can start with, for each such command: not inside another query in
- * brackets, while a word is typed, or right before one that is written. What is written
- * inside it is a query of its own, and is not offered here.
+ * What a query in brackets offers. One that starts from a source offers its brackets with each
+ * command a query can start with: not inside another query in brackets, while a word is typed,
+ * or right before one that is written. What is written inside it is not offered here.
  */
 export const offerSubquery = async (
   slot: SubquerySlot,

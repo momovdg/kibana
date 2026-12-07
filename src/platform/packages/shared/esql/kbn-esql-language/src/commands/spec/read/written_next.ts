@@ -17,10 +17,7 @@ const REST_OF_WORD = /^[^\s,=:;()[\]{}|]*/;
 // What a word is made of, as the last thing before the cursor: the cursor is in a word then.
 const IN_WORD = /[^\s,=:;()[\]{}|]$/;
 
-/**
- * What is left, after the cursor, of the word the cursor is in: nothing where it is in none,
- * as right before a word that starts there.
- */
+/** What is left of the word the cursor is in, after the cursor: nothing where it is in none. */
 export const restOfWord = ({
   query,
   cursorPosition,
@@ -29,10 +26,7 @@ export const restOfWord = ({
     ? (REST_OF_WORD.exec(query.slice(cursorPosition))?.[0] ?? '')
     : '';
 
-/**
- * Whether something is the next thing written after the cursor: after what is left of the
- * word the cursor is in, and any space.
- */
+/** Whether a text is written next after the cursor, past the rest of its word and any space. */
 export const isWrittenNext = (
   text: string | undefined,
   { query, cursorPosition }: Pick<OfferContext, 'query' | 'cursorPosition'>
@@ -43,10 +37,7 @@ export const isWrittenNext = (
     .trimStart()
     .startsWith(text);
 
-/**
- * Whether a keyword, or a word that acts as one, is the next thing written after the cursor:
- * all of it, in small letters or capitals, and not as the start of a longer name.
- */
+/** Whether a keyword is written next after the cursor, whole and not as the start of a name. */
 export const isKeywordWrittenNext = (
   text: string,
   { query, cursorPosition }: Pick<OfferContext, 'query' | 'cursorPosition'>

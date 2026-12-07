@@ -16,7 +16,6 @@ import type { SubquerySlot } from '../types';
 
 type Continuing = NonNullable<SubquerySlot['continues']>;
 
-/** The brackets that open the query, with the cursor inside them. */
 const buildOpening = (
   { opening }: Continuing,
   { followedBy }: ExpectedSlot,
@@ -34,8 +33,7 @@ const buildOpening = (
 
 /**
  * What a query that goes on from the one it is in offers. Before it is opened, its brackets:
- * one can be opened right before another, and none while a word is typed. Inside it, commands
- * are written as in the query: what is offered there is the query's to say, and it is asked.
+ * right before another one too, but not while a word is typed. Inside it, the query is asked.
  */
 export const offerContinuing = async (
   continues: Continuing,

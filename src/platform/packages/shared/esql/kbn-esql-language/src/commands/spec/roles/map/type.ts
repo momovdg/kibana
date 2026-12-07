@@ -9,10 +9,7 @@
 import type { ConstantSlot } from '../constant/type';
 import type { EntityKind, EntitySlot, PurposedKind } from '../entity/type';
 
-/**
- * The values a list can hold where they depend on what is written for another key of the map,
- * wherever that key is written.
- */
+/** The values a list can hold where they depend on what is written for another key of the map. */
 export interface ValuesByKey {
   /** The key they depend on. */
   key: string;
@@ -54,10 +51,7 @@ export type MapParameter = MapKey &
       ))
     | {
         type: 'number';
-        /**
-         * Values the editor proposes, where any number is valid: as they are, or each with
-         * the name the editor lists it under and what it says about it.
-         */
+        /** Values the editor proposes, where any number is valid, each as it is or under a name. */
         suggestedValues?: readonly string[] | Readonly<Record<string, NamedValue>>;
       }
     | { type: 'boolean' | 'map' }
@@ -71,10 +65,7 @@ export type MapParameter = MapKey &
 
 export type MapParameters = Readonly<Record<string, MapParameter>>;
 
-/**
- * A slot that takes a map: keys with their values between braces, as `{ "key": "value" }`.
- * Each key is written once, in any order.
- */
+/** A slot that takes a map, as `{ "key": "value" }`: each key is written once, in any order. */
 export type MapSlot = {
   kind: 'slot';
   role: 'map';
@@ -87,9 +78,8 @@ export type MapSlot = {
   | {
       parameters?: undefined;
       /**
-       * The keys depend on what is written for a slot, wherever it is written: for a name
-       * listed, its keys; for any other, none the editor knows. While nothing is written for
-       * that slot, the keys of the name that holds then, where one does.
+       * The keys depend on what is written for a slot: for a name listed, its keys; for any
+       * other, none. While nothing is written for that slot, the keys of `whenNotWritten`.
        */
       parametersBy: {
         slot: ConstantSlot | EntitySlot;

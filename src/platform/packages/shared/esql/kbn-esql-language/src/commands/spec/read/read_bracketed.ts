@@ -11,10 +11,7 @@ import { depthOf } from './tokens';
 import { expecting, invalid, nextToken, withValue, type Reading } from './reading';
 import type { SlotNode } from '../types';
 
-/**
- * A map, or a query in brackets, is read by the code that offers it: from the bracket that
- * opens it to the one that closes it. Where it is not closed, the cursor is in it.
- */
+/** Reads a map or a query in brackets: where it is not closed, the cursor is in it. */
 export const readBracketed = (slot: SlotNode, opens: '{' | '(', reading: Reading): Reading => {
   const token = nextToken(reading);
   const atCursor = expecting(reading, {

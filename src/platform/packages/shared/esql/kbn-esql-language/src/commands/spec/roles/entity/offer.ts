@@ -37,10 +37,6 @@ export const envOf = (
   typed: kind && cursor?.word ? nameOf(kind, cursor.word.text) : undefined,
 });
 
-/**
- * The entities written for a slot, wherever they are in the command. An entity is listed once:
- * no list of them takes one twice.
- */
 const listedEntities = (slot: EntitySlot, { references }: OfferContext): string[] =>
   references.writtenFor(slot).map(({ expression }) => nameOf(slot.entity, expression));
 
@@ -55,10 +51,8 @@ const leftToList = async (slot: EntitySlot, context: OfferContext) => {
 };
 
 /**
- * The entities of a kind, as the editor offers them, with what it can do there. While the
- * word being typed can still become what is written before a name, that is offered in its
- * place. A name typed in full that the kind knows comes with what follows it, or with what it
- * stands for where it is a group.
+ * The entities of a kind, with what the editor can do there. A word that can still become what
+ * is written before a name offers that; a name typed in full comes with what follows it.
  */
 export const offerEntities = async (
   slot: EntitySlot,
@@ -122,17 +116,13 @@ export const offerEntities = async (
     afterWord
   );
 
-  // What can be written before a name is listed after the names, where none is started: the
-  // editor then shows it once what is typed can only be that.
+  // With no word started, what can be written before a name is listed after the names.
   const before = word ? [] : (qualifiers?.items?.() ?? []).map(withAutoSuggest);
 
   return { items: [...(isOneOfThem ? [] : actions), ...named, ...before], afterWord: following };
 };
 
-/**
- * Whether a list of entities can take another one: one of them is not written yet. One that
- * is written as one text takes the next inside its quotes, not after them.
- */
+/** Whether a list of entities can take another one after it: never one written as one text. */
 export const takesMoreEntities = async (slot: EntitySlot, context: OfferContext) =>
   !isWrittenInOneText(slot, context) && (await leftToList(slot, context)).entities.length > 0;
 

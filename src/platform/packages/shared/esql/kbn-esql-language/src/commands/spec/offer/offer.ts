@@ -19,7 +19,6 @@ import { offerEnd, offerSeparator, offerSymbol } from './punctuation';
 import { offerSlot } from '../roles';
 import { isKeywordWrittenNext, symbolWrittenAfter } from '../read/written_next';
 
-/** The cursor, as an offer reads it. */
 type OfferCursor = Omit<Cursor, 'hasUnreadText' | 'isInText'> &
   Partial<Pick<Cursor, 'hasUnreadText' | 'isInText'>>;
 
@@ -37,10 +36,7 @@ export interface OfferContext {
   readReferences: (cursor: OfferCursor) => References;
 }
 
-/**
- * What a slot offers: its own items, and of what the spec has after it, what can come now.
- * Only the slot can tell: an expression has to be whole, a word has to be all of a value.
- */
+/** What a slot offers: its own items, and of what the spec has after it, what can come now. */
 export interface SlotOffer {
   items: ISuggestionItem[];
   then?: Expected[];
@@ -55,10 +51,7 @@ export const offerAll = async (
 ): Promise<ISuggestionItem[]> =>
   (await Promise.all(expected.map((item) => offer(item, context)))).flat();
 
-/**
- * What comes after the word being typed, offered with it: one choice ends the word and goes
- * on. It is offered as it would be with the word written, and the cursor right after it.
- */
+/** Offered as it would be with the word written, and the cursor right after it. */
 const offerAfterWord = async (
   expected: Expected[],
   context: OfferContext
@@ -80,9 +73,8 @@ const offerAfterWord = async (
   return (await offerAll(expected, afterIt)).map(
     ({ rangeToReplace, replacementRangeStrategy: strategy, ...item }) => ({
       ...item,
-      // What is to be written right after the word comes with the word, and the two take its
-      // place: a place of its own is kept only where it is another one, and no space is
-      // written before it to take the place of.
+      // What is written right after the word takes its place with it: a place of its own is
+      // kept only where it is another one, and no space is written before it to take the place of.
       ...(rangeToReplace && rangeToReplace.start !== rangeToReplace.end && { rangeToReplace }),
       ...(strategy &&
         strategy.kind !== ReplacementRangeStrategyKind.TRAILING_WHITESPACE && {
@@ -93,7 +85,6 @@ const offerAfterWord = async (
   );
 };
 
-/** What one thing the spec allows at the cursor offers, and whether the word typed is all of it. */
 interface Offered {
   items: ISuggestionItem[];
   isWordWhole?: true;
@@ -101,8 +92,7 @@ interface Offered {
 
 /**
  * What is offered at the cursor, of all the spec allows there. Where the word being typed is
- * all of a value, it is what its slot offers alone: what follows the word, with it, and the
- * longer names it can still go on to be. Anything else would take the place of the word.
+ * all of a value, only what its slot offers: anything else would take the place of the word.
  */
 export const offerAtCursor = async (
   expected: Expected[],

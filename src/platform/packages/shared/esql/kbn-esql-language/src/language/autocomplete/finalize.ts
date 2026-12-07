@@ -38,14 +38,10 @@ const withoutNewLineOnEmptyLine = (
 };
 
 /**
- * Each with the text it takes the place of. This is the one place where that is worked out.
- * A suggestion takes the place of the word being typed, unless the code that made it says
- * otherwise: by a strategy (`replacementRangeStrategy`: the space before it, a value in
- * quotes, the whole query), or by the range itself (`rangeToReplace`) where only that code
- * can know it, as for a name in quotes. The code that reads specs has its own reading of the
- * word being typed, to match the spec with; it is not what is replaced: `status::` is one
+ * Each with the text it takes the place of: the word being typed, unless the code that made
+ * it says otherwise by a strategy (`replacementRangeStrategy`) or a range (`rangeToReplace`).
+ * The word the code that reads specs matches with is not what is replaced: `status::` is one
  * word to it, and a type takes the place of what follows the `::`.
- *
  * The question marks of a control stay as they are typed: its name is written after them.
  */
 const withReplacementRanges = (
@@ -57,10 +53,7 @@ const withReplacementRanges = (
     ? suggestions
     : attachReplacementRanges(innerText, suggestions, { fullText, offset, tokens });
 
-/**
- * What is done to the suggestions of every place, in one place: their order, the rules that
- * hold whatever is offered, and the text each one takes the place of.
- */
+/** Orders the suggestions of any place, applies the rules that hold everywhere, and ranges them. */
 export const finalizeSuggestions = (
   suggestions: ISuggestionItem[],
   place: CursorPlace,

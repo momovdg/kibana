@@ -8,10 +8,7 @@
  */
 import type { EntityKind } from '../entity/type';
 
-/**
- * A slot that takes a query between brackets. What is written inside it is a query of its
- * own: either one that starts from a source, or one that goes on from the query it is in.
- */
+/** A slot that takes a query between brackets: what is written inside it is a query of its own. */
 export type SubquerySlot = {
   kind: 'slot';
   role: 'subquery';
@@ -28,9 +25,7 @@ export type SubquerySlot = {
       standsFor?: undefined;
       /**
        * The query goes on from the one it is in: it reads from no source of its own, and is
-       * made of the commands that work on rows. What is written inside it is offered here:
-       * where a command starts, those commands; anywhere else, what the command the cursor
-       * is in offers.
+       * made of the commands that work on rows. What is written inside it is offered here.
        */
       continues: {
         /** How the editor names the brackets that open one. */

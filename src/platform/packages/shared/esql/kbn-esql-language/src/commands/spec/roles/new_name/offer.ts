@@ -24,17 +24,13 @@ import { fieldsOfWritten } from '../entity/entity';
 const entityNamed = ({ naming }: ExpectedSlot) =>
   naming?.role === 'column' ? naming.of : undefined;
 
-/**
- * The fields a made-up name has to differ from, more than the columns of the query: those of
- * the entity that the part it names reads. None where that entity is not a known one.
- */
+/** The fields of that entity, which a made-up name has to differ from: none where it is unknown. */
 const fieldsNamed = (expected: ExpectedSlot, context: OfferContext): string[] | undefined => {
   const entity = entityNamed(expected);
 
   return entity && fieldsOfWritten(entity, context);
 };
 
-/** A name made up by the editor, for what is given one before an `=`. */
 const buildMadeUpName = (expected: ExpectedSlot, context: OfferContext): ISuggestionItem => {
   // A query in brackets is named as one, apart from the columns.
   if (expected.naming?.role === 'subquery') {
@@ -50,9 +46,8 @@ const buildMadeUpName = (expected: ExpectedSlot, context: OfferContext): ISugges
 };
 
 /**
- * A name for something new, as the editor proposes one, with the symbol that follows it. It
- * is the name of the slot where it has one; before an `=`, a name the editor makes up; and
- * anywhere else the name is left to the user.
+ * A name for something new, with the symbol that follows it: the name of the slot where it has
+ * one; before an `=`, a name the editor makes up; anywhere else the name is left to the user.
  */
 export const offerNewName = (
   { suggestedName }: NewNameSlot,

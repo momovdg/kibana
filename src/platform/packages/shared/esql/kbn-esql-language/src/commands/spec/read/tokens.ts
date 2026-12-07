@@ -11,11 +11,6 @@ import { Parser } from '@elastic/esql';
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { isVisibleToken, readEsqlLexer } from '../../../language/shared/lexer_scope';
 
-/*
- * The text of a command as tokens: what the lexer makes of it, with what the code that reads
- * specs needs to know of each.
- */
-
 /** A token of a command, as the matcher needs it. */
 export interface SpecToken {
   text: string;
@@ -23,10 +18,7 @@ export interface SpecToken {
   end: number;
   /** False where the grammar reads it as something that is no part of a name. */
   isName?: boolean;
-  /**
-   * It stands for what is at the cursor, where what comes after the cursor is read too: what
-   * is being written there ends at it, and it closes the brackets that are left open there.
-   */
+  /** It stands for what is at the cursor, and closes the brackets that are left open there. */
   isHole?: boolean;
 }
 

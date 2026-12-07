@@ -69,7 +69,6 @@ export const policy: EntityKindDefinition<'policy'> = {
   list: ({ context }) => {
     const entities = [...(context?.policies?.values() ?? [])].map(buildPolicy);
 
-    // Where there is none, the editor offers to make one.
     return { entities, actions: entities.length ? [] : [buildCreatePolicy()] };
   },
   names: { exists: (name, { context }) => find(name, context) !== undefined },

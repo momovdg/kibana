@@ -35,7 +35,6 @@ export const kindsOfMap = ({ parameters, parametersBy }: MapSlot): KindAsked[] =
         : []
     );
 
-/** Values that are proposed: each under its own name where it has one, with what is said of it. */
 const buildProposed = (
   values: readonly string[] | Readonly<Record<string, NamedValue>>
 ): ISuggestionItem[] =>
@@ -46,7 +45,6 @@ const buildProposed = (
         detail,
       }));
 
-/** The values the editor proposes for a key, by what its value is. */
 const valuesOf = async (
   parameter: MapParameter,
   context: OfferContext
@@ -54,7 +52,6 @@ const valuesOf = async (
   switch (parameter.type) {
     case 'string':
       return [
-        // The entities of a kind, where it takes one.
         ...(parameter.valuesOf
           ? (await entityOf(parameter.valuesOf).list(envOf(context))).entities
           : []),
@@ -71,7 +68,6 @@ const valuesOf = async (
   }
 };
 
-/** A key of a map, as the code the commands share for maps takes it. */
 const toParameter = async (
   parameter: MapParameter,
   context: OfferContext
@@ -91,10 +87,7 @@ const toParameters = async (parameters: KeysOfMap, context: OfferContext): Promi
     )
   );
 
-/**
- * The keys a map has: its own, or those of what is written for the slot they depend on. None
- * for a name that has no keys of its own.
- */
+// None for a name that has no keys of its own.
 const parametersOf = (slot: MapSlot, context: OfferContext): KeysOfMap => {
   if (!slot.parametersBy) {
     return slot.parameters;
@@ -106,7 +99,6 @@ const parametersOf = (slot: MapSlot, context: OfferContext): KeysOfMap => {
   return (name !== undefined && values[name]) || {};
 };
 
-/** The braces of a map, where it is not opened yet. */
 const buildOpening = (): ISuggestionItem => ({
   label: '{ }',
   text: BRACES,
@@ -118,10 +110,8 @@ const buildOpening = (): ISuggestionItem => ({
 // What closes a map or a list of one, where it comes next after the cursor.
 const CLOSING_NEXT = { '}': /^\s*\}/, ']': /^\s*\]/ } as const;
 
-/**
- * The bracket that closes a map, or a list of one: it takes the place of the one the editor
- * wrote when it was opened, where that one comes next, so that the cursor is left after it.
- */
+// The closing bracket takes the place of the one the editor wrote when it was opened, where
+// that one comes next, so that the cursor is left after it.
 const buildClosing = (
   { query, cursorPosition, cursor }: OfferContext,
   bracket: keyof typeof CLOSING_NEXT = '}'
@@ -141,10 +131,7 @@ const buildClosing = (
 const buildComma = ({ cursor }: OfferContext): ISuggestionItem =>
   withAutoSuggest(format(commaCompleteItem, 'separator', cursor.position));
 
-/**
- * What a list of the map offers: the texts it can still take, those it can hold that are not
- * written in it; and after one of its texts, the comma while one is left, and its end.
- */
+// After one of its texts: the comma while one is left, and the end of the list.
 const offerListed = (
   parameters: KeysOfMap,
   innerText: string,
@@ -179,12 +166,7 @@ const offerAfterValue = (
   return [...(hasKeyLeft ? [buildComma(context)] : []), buildClosing(context)];
 };
 
-/**
- * What a map offers. Before it is opened: its braces. Inside it: its keys and their values,
- * from the code the commands share for maps, which reads the text itself; inside a list of
- * it, the texts the list can hold; and after a value, what separates it from the next key or
- * ends the map.
- */
+/** What a map offers: its braces before it is opened, then its keys, their values and its end. */
 export const offerMap = async (
   slot: MapSlot,
   { start, followedBy }: ExpectedSlot,

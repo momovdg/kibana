@@ -9,10 +9,7 @@
 
 import { getAutocompleteCursorContext } from '../shared/parse_for_autocomplete_query';
 
-/**
- * What the editor asks about: the query, where the cursor is in it, and what is read of the
- * query up to the cursor. It is read once, and holds nothing of what Kibana provides.
- */
+/** The query, where the cursor is in it, and what is read of it up to the cursor. */
 export type QueryAtCursor = ReturnType<typeof readQueryAtCursor>;
 
 /** Reads the query up to the cursor: its text, its tokens and its tree. */

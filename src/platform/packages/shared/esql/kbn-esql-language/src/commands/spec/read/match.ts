@@ -16,18 +16,15 @@ import type { CommandSpec, SlotNode, SpecNode } from '../types';
 interface MatchOptions {
   /** The word being typed at the cursor, which is not one of the tokens. */
   word?: SpecToken;
-  /** Something is written that the lexer made no token of. */
   hasUnreadText?: boolean;
   /** Whether a written value can be what its slot takes. It tells two readings apart. */
   fits?: (value: WrittenValue) => boolean;
-  /** What is written of the command after the cursor, read when a part asks for it. */
   after?: () => SpecToken[];
 }
 
 // A word that holds a bracket, at its start too, and is not written in quotes.
 const isMoreThanName = (word: string): boolean => !/^[`"]/.test(word) && holdsBracket(word);
 
-/** The keywords, words and symbols of a spec, by kind. */
 const fixedOf = (
   nodes: readonly SpecNode[]
 ): Array<{ kind: 'keyword' | 'word' | 'symbol'; text: string }> =>
@@ -105,8 +102,7 @@ const keyOf = (expected: Expected): string =>
 
 const withoutDuplicates = (expected: Expected[]): Expected[] => {
   const seen = new Set<string>();
-  // A symbol is offered once, whatever it does in each way to read the text: where it gives
-  // a column its name in one of them, it says so.
+  // A symbol is offered once: where it gives a column its name in one reading, it says so.
   const namesColumn = (text: string) =>
     expected.some((item) => item.kind === 'symbol' && item.text === text && item.namesColumn);
 
@@ -141,27 +137,16 @@ const expectedAfter = (slot: SlotNode, readings: Reading[]): Expected[] =>
   );
 
 /**
- * What can come at the cursor by the spec of a command, given the tokens written after its
- * name. Nothing where the text does not follow the spec.
- *
- * Where the value the text ends with can be read in several ways, the readings in which it
- * fits its slot are the ones kept, and all of them where it fits none. While a word is typed
- * every reading is kept: the editor filters by the word.
- *
- * A slot comes with what can follow it. `then`: where an expression reaches the cursor, what
- * the spec has after it, for the code that knows whether it is whole. `afterWord`: what the
- * spec has after the word being typed, read as a value of the slot.
- *
- * Where something is written that the lexer made no token of, or the word being typed is more
- * than a name, only what reads the text itself can go on: an expression, a map.
+ * What can come at the cursor by the spec of a command: nothing where the text does not follow
+ * the spec. Where the last value can be read in several ways, the readings in which it fits its
+ * slot are kept, or all of them where it fits none; while a word is typed every reading is kept.
  */
 export const matchSpec = (
   spec: CommandSpec,
   tokens: SpecToken[],
   { word, hasUnreadText = false, fits = () => true, after }: MatchOptions = {}
 ): Expected[] => {
-  // Only a value the text ends with can be read in several ways: what is written after a
-  // value tells what it is.
+  // Only the last value can be read several ways: what comes after a value tells what it is.
   const fitting = (readings: Reading[]): Reading[] => {
     const kept = readings.filter((reading) => {
       const last = reading.written[reading.written.length - 1];
@@ -202,8 +187,7 @@ export const matchSpec = (
     };
   });
 
-  // A word that holds a bracket is more than a name: as with what the lexer could not read,
-  // only what reads the text itself can take it.
+  // As with what the lexer could not read, only what reads the text itself takes such a word.
   const holdsMore = word !== undefined && isMoreThanName(word.text);
 
   return hasUnreadText || holdsMore ? expected.filter(readsText) : expected;

@@ -22,11 +22,8 @@ import { offerAround } from '../typed_word';
 // A word of letters alone: it can still become anything a query starts with, a name or not.
 const PLAIN_NAME = /^[A-Za-z_]\w*$/;
 
-/**
- * Where a query starts, given where what is written of it does: inside its brackets, where
- * it is all in brackets. It is, where the bracket it starts with closes at its end, or is
- * not closed yet. Nowhere, where nothing is written in them.
- */
+// Where the query starts: inside its brackets, where it is all in them. Undefined where nothing
+// is written in them.
 const startInside = (context: OfferContext, start: number, end: number): number | undefined => {
   const { query } = context;
   const tokens = lex(query).tokens.filter((token) => token.start >= start && token.end <= end);
@@ -49,11 +46,10 @@ const startInside = (context: OfferContext, start: number, end: number): number 
 const asEnd = (item: ISuggestionItem): ISuggestionItem =>
   item.category === SuggestionCategory.PIPE ? { ...item, text: write(item.text, 'pipe') } : item;
 
-/**
- * What a query in another language offers: what its language takes at the cursor, given the
- * text of the query. The language reads all of it, to the end of the command: the word being
- * typed too, where it is more than a name. A name can be the start of the query as well.
- */
+const CLOSES_BRACKET = /^[)\]}]/;
+const ENDS_IN_BRACKET_AND_SPACE = /([)\]}]) +$/;
+
+/** What a query in another language offers: what its language takes at the cursor. */
 export const offerEmbedded = async (
   { language }: EmbeddedSlot,
   expected: ExpectedSlot,
@@ -70,22 +66,23 @@ export const offerEmbedded = async (
   const { offer, isWholeName, replaces } = languageOf(language);
   const end = endOfCommand(query, cursorPosition, context.command, cursor);
   const from = start === undefined ? undefined : startInside(context, start, end);
+  // No space stands between two closing brackets: what ends with one brings none before another.
+  const isBeforeClosing = CLOSES_BRACKET.test(query.slice(cursorPosition));
+  const tight = (item: ISuggestionItem): ISuggestionItem =>
+    isBeforeClosing ? { ...item, text: item.text.replace(ENDS_IN_BRACKET_AND_SPACE, '$1') } : item;
 
   if (from === undefined) {
-    // A query that is given a name is written in brackets. What starts a query is spaced as
-    // a value of the command: inside its text, the language spaces what it offers.
+    // A named query is written in brackets. What starts a query is spaced as a value.
     const starters = await offer({
       opensBrackets: isNamed && start === undefined,
       context: known,
       callbacks,
     });
-    const items = starters.map((item) => ({
-      ...item,
-      text: afterWritten(item.text, 'value', cursor.position),
-    }));
+    const items = starters.map((item) =>
+      tight({ ...item, text: afterWritten(item.text, 'value', cursor.position) })
+    );
     const name = isTypingName ? cursor.word?.text : undefined;
-    // The name can be all of what starts the query too: what the language takes after it
-    // comes with it then, next to the longer names.
+    // A name that is whole comes with what the language takes after it, next to the longer names.
     const isWhole = name !== undefined && isWholeName(name, context.context);
 
     return offerAround(items, name, isWhole, [{ ...expected, start: cursor.word?.start }]);
@@ -103,18 +100,20 @@ export const offerEmbedded = async (
   const written = query.slice(from, cursorPosition);
 
   return {
-    // The words of the query are the language's, not the ones the query around it is read
-    // in: each item takes the place of what the language says it does.
-    items: items.map(asEnd).map((item) =>
-      item.rangeToReplace || item.replacementRangeStrategy
-        ? item
-        : {
-            ...item,
-            rangeToReplace: {
-              start: cursorPosition - replaces(item, written),
-              end: cursorPosition,
-            },
-          }
-    ),
+    // The words are the language's: each item takes the place of what the language says it does.
+    items: items
+      .map(asEnd)
+      .map(tight)
+      .map((item) =>
+        item.rangeToReplace || item.replacementRangeStrategy
+          ? item
+          : {
+              ...item,
+              rangeToReplace: {
+                start: cursorPosition - replaces(item, written),
+                end: cursorPosition,
+              },
+            }
+      ),
   };
 };

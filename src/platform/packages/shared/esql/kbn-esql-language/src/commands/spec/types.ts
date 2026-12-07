@@ -29,11 +29,6 @@ export type {
   SlotRole,
 } from './roles/types';
 
-/*
- * The syntax of a command as data: what comes after its name, in order, and what each part
- * means. A command adds one spec; the code that reads specs knows no command.
- */
-
 /** The keywords a spec can have: one that is not listed is a compile error. */
 export type Keyword =
   | 'AS'
@@ -60,18 +55,14 @@ export interface KeywordNode {
   detail?: string;
 }
 
-/**
- * A word that acts as a keyword where it is written, and is no keyword of the grammar: it
- * reads it as a name.
- */
+/** A word that acts as a keyword where it is written; the grammar reads it as a name. */
 export interface WordNode {
   kind: 'word';
   /** As the editor writes it: all in capitals, or all in small letters. */
   text: Uppercase<string> | Lowercase<string>;
   /**
    * The word opens a clause that the editor writes in one go: its symbol, the text to fill in
-   * that follows, and the keyword after that text where there is one. The clause comes before
-   * what the command takes, and is listed so.
+   * and the keyword after that text, if any. The clause is listed before what the command takes.
    */
   opensClause?: true;
   /** What the editor says about it. */
@@ -81,11 +72,7 @@ export interface WordNode {
 /** The symbols a spec can have. */
 export type SymbolText = '=' | ',' | ';';
 
-/**
- * A symbol between two things, as the `=` after a new name, or the comma between two parts
- * that are not a list, or the `;` that ends a statement before the query: each is written
- * once, in its place.
- */
+/** A symbol written once in its place, as the `=` after a new name: not the comma of a list. */
 export interface SymbolNode {
   kind: 'symbol';
   text: SymbolText;
@@ -137,23 +124,20 @@ export type SpecNode =
 /** The syntax of a command after its name. */
 export type CommandSpec = readonly SpecNode[];
 
-// The options of each form of a slot, where a role has more than one: a form keeps what it
-// asks for.
+// The options of each form of a slot, where a role has more than one: each keeps its own.
 type OptionsOfEach<Slot> = Slot extends unknown ? Omit<Slot, 'kind' | 'role' | 'list'> : never;
 
 type OptionsOf<Role extends SlotRole> = OptionsOfEach<SlotOf<Role>>;
 
-// A role that has no options takes none: anything passed for it is a mistake. A role with an
-// option that has to be given takes its options always.
+// A role with no options takes none; one with an option that has to be given always takes them.
 export type OptionsArgument<Role extends SlotRole> = keyof OptionsOf<Role> extends never
   ? []
   : {} extends OptionsOf<Role>
     ? [options?: OptionsOf<Role>]
     : [options: OptionsOf<Role>];
 
-// A slot is built as what its options say: one that is not said to read another part reads
-// none, so it can be read; and an entity is of the kind it is given, so what points at it
-// knows what it can give.
+// A slot is built as what its options say: an expression not said to read another part can be
+// read, and an entity is of the kind it is given, so what points at it knows what it can give.
 type SlotBuilt<Role extends SlotRole, Options> = Role extends 'expression'
   ? Options extends { reads: object }
     ? SlotOf<Role>
@@ -164,9 +148,8 @@ type SlotBuilt<Role extends SlotRole, Options> = Role extends 'expression'
       : never
     : SlotOf<Role>;
 
-// An option that the role does not have is a mistake, as a typo in the name of one. The
-// options are inferred as given, so one that is not known is refused here: what is built with
-// it is no slot, and has no place in a spec.
+// An option the role does not have, as a typo in the name of one, is refused here: what is
+// built with it is no slot, and has no place in a spec.
 type UnknownOptions<Role extends SlotRole, Given> = Given extends object
   ? Exclude<keyof Given, keyof OptionsOf<Role>>
   : never;
@@ -181,7 +164,6 @@ export const slot = <Role extends SlotRole, const Args extends OptionsArgument<R
   role: Role,
   ...[options]: Args
 ): Checked<Role, Args[0], SlotBuilt<Role, Args[0]>> =>
-  // The role and its own options make the slot of that role.
   ({ kind: 'slot', role, ...options }) as Checked<Role, Args[0], SlotBuilt<Role, Args[0]>>;
 
 /** One or more of a slot, separated by commas, with what holds for the list. */
@@ -224,10 +206,7 @@ export const choice = (...forms: ChoiceNode['forms']): ChoiceNode => ({ kind: 'c
 /** One or more of the same parts, separated by commas. */
 export const repeat = (...nodes: RepeatNode['nodes']): RepeatNode => ({ kind: 'repeat', nodes });
 
-/**
- * One or more of the same parts, one after the other with nothing between them. Each starts
- * with something that is written: what may be left out would start none.
- */
+/** One or more of the same parts with nothing between them: each starts with something written. */
 export const several = (
   first: SlotNode | KeywordNode | WordNode,
   ...others: SpecNode[]

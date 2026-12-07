@@ -25,19 +25,13 @@ import type { EntityEnv, EntityKindDefinition } from './types';
 
 const NO_EXTENSIONS = { recommendedFields: [], recommendedQueries: [] };
 
-/**
- * What the editor recommends for the query as it is written: asked for once the query has
- * what it reads from, and not before.
- */
+/** What the editor recommends for the query as it is written. */
 export const recommendedFor = async ({ callbacks, context, written = '' }: EntityEnv) =>
   (await callbacks?.resources?.getEditorExtensions?.(written)) ??
   context?.editorExtensions ??
   NO_EXTENSIONS;
 
-/**
- * A query to go on with starts on a line of its own: it takes the place of the space that
- * is written before it, so the line it comes after does not end in one.
- */
+/** A query to go on with starts on its own line: it takes the place of the space before it. */
 export const onLineOfItsOwn = (items: ISuggestionItem[]): ISuggestionItem[] =>
   items.map((item) => ({
     ...item,
@@ -74,10 +68,7 @@ const namesOf = (context: ICommandContext | undefined): Set<string> => {
 const insideOf = (name: string, context: ICommandContext | undefined) =>
   visibleSources(context).sources.find((source) => source.name === name)?.dataStreams;
 
-/**
- * What a query reads from: an index, a view, a dataset, or a query in brackets that was given
- * a name. An index that holds time series is read by the command for time series.
- */
+/** What a query reads from: an index, a view, a dataset, or a query in brackets with a name. */
 export const source: EntityKindDefinition<'source'> = {
   load: async ({ getSources, getViews, getDatasets }) => {
     const [sources, views, datasets] = await Promise.all([
@@ -123,7 +114,6 @@ export const source: EntityKindDefinition<'source'> = {
       );
     },
   },
-  // The queries the editor recommends to go on with, once the query has what it reads from.
   thenOffers: async (env) =>
     onLineOfItsOwn(
       await getRecommendedQueriesSuggestions(await recommendedFor(env), env.callbacks?.getByType)

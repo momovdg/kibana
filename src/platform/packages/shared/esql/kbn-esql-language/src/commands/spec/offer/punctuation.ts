@@ -23,15 +23,7 @@ import { OPENS_QUERY } from '../read/tokens';
 import type { SymbolText } from '../types';
 import { isWrittenNext } from '../read/written_next';
 
-/*
- * What stands between the parts of a command, and what ends it, as the editor offers them:
- * a symbol, the comma of a list, the end of the command.
- */
-
-/**
- * A symbol of a spec, as the editor offers it: each one has its item. An `=` says that it
- * defines a column only where it does.
- */
+/** The item of a symbol of a spec. An `=` says that it defines a column only where it does. */
 export const symbolItem = (text: SymbolText, namesColumn = false): ISuggestionItem => {
   switch (text) {
     case '=':
@@ -53,10 +45,7 @@ export const offerSymbol = (
     ? []
     : [format(symbolItem(text, namesColumn), kindOfSymbol(text), context.cursor.position)];
 
-/**
- * The comma before the next item of a list: none where the list can take nothing more, nor
- * where one is written next.
- */
+/** The comma of a list: none where the list takes nothing more, nor where one is written next. */
 export const offerSeparator = async (
   { items }: Extract<Expected, { kind: 'separator' }>,
   context: OfferContext
@@ -71,9 +60,8 @@ export const offerSeparator = async (
 
 /**
  * The end of a command: the next line, the pipe, and what the editor proposes after what it
- * ends with. A command does not end right before a bracket that opens: what is in it is a
- * part of the command. While a word is typed the command is not at its end: what the editor
- * proposes there takes the place of no word, so it waits for the word to be written.
+ * ends with, which waits while a word is typed: it takes the place of no word. A command does
+ * not end right before a bracket that opens: what is in it is a part of the command.
  */
 export const offerEnd = async (
   { after }: Extract<Expected, { kind: 'end' }>,

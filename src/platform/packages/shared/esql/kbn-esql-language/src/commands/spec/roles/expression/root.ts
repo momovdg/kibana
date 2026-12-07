@@ -14,12 +14,7 @@ import type { ESQLAstAllCommands, ESQLSingleAstItem } from '@elastic/esql/types'
 // as `a DESC`, is around the one it orders; an option, as `WITH …`, around what follows it.
 const AROUND_EXPRESSIONS = new Set(['order', 'option']);
 
-/**
- * The expression of the command, as parsed, that starts where a slot does: the first one from
- * there on, wherever it is in the tree of the command, and the widest that starts there. A
- * part that starts before is looked into, and so is one that is no expression. What the
- * parser makes of the text after it, as a word being typed, is not it.
- */
+/** The first and widest expression of the command, as parsed, from where a slot starts. */
 export const findExpressionRoot = (
   command: ESQLAstAllCommands,
   start: number | undefined

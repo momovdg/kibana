@@ -24,13 +24,6 @@ import { kindsOfMap, offerMap } from './map/offer';
 import { offerNewName } from './new_name/offer';
 import { offerAfterSubquery, offerSubquery } from './subquery/offer';
 
-/*
- * What each role says of its slots, in one place: how one is read, what its value can be made
- * of, what fits it, and what it offers. The code that reads a spec and the code that offers
- * what it allows both ask here, and neither knows a role.
- */
-
-/** What a reading is asked with, to tell whether a written value fits its slot. */
 type Asked = Pick<OfferContext, 'references' | 'context'>;
 
 /** What a role says of its slots. */
@@ -39,22 +32,13 @@ interface RoleDefinition<Slot extends SlotNode> {
   read: (slot: Slot, reading: Reading) => Reading[];
   /** Whether some tokens written against each other can be its value: any can, by default. */
   canBeValue?: (slot: Slot, tokens: SpecToken[]) => boolean;
-  /**
-   * A word of the spec that the grammar reads as a name is no value of it, where this is
-   * false: by default it can be, as the name of a column.
-   */
+  /** Set to false where a word of the spec that the grammar reads as a name is no value of it. */
   readsWordsAsValues?: false;
   /** Whether a list of them takes nothing more, given what is listed. */
   isListClosed?: (slot: Slot, listed: string[]) => boolean;
-  /**
-   * Whether a written value can be what the slot takes. It tells apart two forms that start
-   * the same way, as `name = value` and `value`. By default it can.
-   */
+  /** Whether a written value fits the slot: it tells `name = value` from `value`. */
   fits?: (value: WrittenValue, asked: Asked) => boolean;
-  /**
-   * Whether the code that offers the slot reads the text itself, so that it can go on where
-   * the lexer made no token of what is written, as inside a quote that is open.
-   */
+  /** Whether its offer reads the text itself, as in an open quote, where the lexer made none. */
   readsText?: (slot: Slot, expected: ExpectedSlot) => boolean;
   /** What the slot offers at the cursor. */
   offer: (
@@ -83,7 +67,6 @@ const roles = (): Roles => ({
     canBeValue: (_slot, tokens) => canBeColumn(tokens),
     // A list of columns that is `*` alone has nothing after that `*`.
     isListClosed: ({ list }, listed) => list?.wildcard === 'alone' && listed.includes('*'),
-    // A column is one the slot can read.
     fits: ({ slot, text }, asked) => isKnownColumn(slot, text, asked),
     offer: offerColumns,
     takesMore: takesMoreColumns,
@@ -130,8 +113,7 @@ const roles = (): Roles => ({
   },
   subquery: {
     read: readOne((slot, reading) => readBracketed(slot, '(', reading)),
-    // One whose inside is offered, once it is opened: the command the cursor is in reads it.
-    // Before that, nothing of it is written to read.
+    // One whose inside is offered, once it is opened: before that, nothing of it is written.
     readsText: ({ continues }, { start }) => continues !== undefined && start !== undefined,
     offer: offerSubquery,
     atEnd: offerAfterSubquery,

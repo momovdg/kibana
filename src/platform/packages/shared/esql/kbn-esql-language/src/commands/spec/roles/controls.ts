@@ -12,10 +12,7 @@ import type { OfferContext } from '../offer/offer';
 
 type Asked = Pick<OfferContext, 'callbacks' | 'context'>;
 
-/**
- * The controls of the editor: whether it can make one, and the ones that exist. The editor
- * is asked where it can be; without it, what is known already is all there is.
- */
+/** The controls of the editor, asked from it where it can be: without it, what is known already. */
 export const controlsOf = ({
   callbacks,
   context,

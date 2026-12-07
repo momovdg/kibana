@@ -13,10 +13,7 @@ import type { Expected } from '../read/reading';
 
 const bare = (name: string): string => name.replace(/[`"]/g, '').trim().toLowerCase();
 
-/**
- * Whether an item is a longer name than the word typed: the word is how it starts. The name
- * is what the editor shows; what is written can come with more, as the symbol that follows.
- */
+/** The name is what the editor shows: what is written can come with more, as a symbol. */
 const goesOnFrom = (word: string) => {
   const typed = bare(word);
 
@@ -25,9 +22,8 @@ const goesOnFrom = (word: string) => {
 };
 
 /**
- * What a slot offers around the word being typed. While the word is a part of a value, the
- * values the slot takes: the editor filters them by the word. Once the word is all of a
- * value, what follows it comes with it, next to the values it can still go on to be.
+ * What a slot offers around the word being typed: its values, which the editor filters. Once
+ * the word is all of a value, what follows it, and the values it can still go on to be.
  */
 export const offerAround = (
   items: ISuggestionItem[],

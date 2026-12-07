@@ -17,10 +17,8 @@ import { mapRecommendedQueriesFromExtensions } from './recommended_queries_helpe
 import { ReplacementRangeStrategyKind } from './utils/prefix_range';
 
 /**
- * The whole queries the editor recommends where no command is written yet: those Kibana has
- * for the source a query would read by default, then the ones every source has. Each takes
- * the place of all that is written. The queries to go on with, once a source is written, are
- * offered by the source itself.
+ * The whole queries the editor recommends where no command is written yet: each takes the
+ * place of all that is written. Those to go on with are offered by the source itself.
  */
 export const getQueriesToStartWith = async (
   innerText: string,

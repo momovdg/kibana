@@ -13,21 +13,12 @@ import type { ConstantSlot } from '../types';
 
 const text = (tokens: SpecToken[]): string => tokens.map((token) => token.text).join('');
 
-// A sign with nothing after it.
 const SIGN = /^[-+]$/;
 
 // How a number, with its sign where it has one, or a text starts.
 const LITERAL_START = /^(?:[-+]?\d|')/;
 
-/*
- * What the value of a slot can be made of, by what the slot takes. It tells apart two parts of
- * a spec that can stand in the same place, as a name and a text.
- */
-
-/**
- * Whether some tokens can be a name: one is a name for the grammar too, not a word of the
- * language, nor a bracket.
- */
+/** Whether some tokens can be a name: the grammar reads them as one, and none is a bracket. */
 export const canBeName = (tokens: SpecToken[]): boolean =>
   // No name starts with a digit or a sign, whatever the grammar reads them as in places.
   !/^[\d+-]/.test(tokens[0]?.text ?? '') &&
@@ -40,11 +31,9 @@ export const canBeName = (tokens: SpecToken[]): boolean =>
 export const canBeColumn = ([first]: SpecToken[]): boolean => !isText(first.text);
 
 /**
- * Whether some tokens can be a constant. One of the words a constant can be is its value,
- * though the grammar reads it as a name; and where it is one of a few words, no other value
- * is one. Otherwise it is a literal: no name is one, nor what a bracket opens. What starts
- * with a digit is a number, with its unit where it has one, and what starts with a quote is a
- * text, whatever the grammar reads them as where they are written. A number can have a sign.
+ * Whether some tokens can be a constant: one of the words the slot gives, where it gives some,
+ * and otherwise a literal. A literal is a number, with its sign and unit where it has them, or
+ * a text, whatever the grammar reads them as: no name is one, nor what a bracket opens.
  */
 export const canBeConstant = ({ words }: ConstantSlot, tokens: SpecToken[]): boolean =>
   words

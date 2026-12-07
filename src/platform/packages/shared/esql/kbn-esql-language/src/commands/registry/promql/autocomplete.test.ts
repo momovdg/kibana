@@ -685,7 +685,8 @@ describe('aggregation functions (by clause)', () => {
 
     await expectPromqlSuggestions(
       query,
-      { textsContain: [promqlByCompleteItem.text] },
+      // No space stands between the bracket it opens and the one that closes the outer call.
+      { textsContain: [promqlByCompleteItem.text.trimEnd()] },
       mockCallbacks,
       undefined,
       cursorPosition

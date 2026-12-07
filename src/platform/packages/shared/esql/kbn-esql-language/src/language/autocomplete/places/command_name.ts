@@ -13,12 +13,6 @@ import { esqlCommandRegistry } from '../../../commands/registry';
 import type { ISuggestionItem } from '../../../commands/registry/types';
 import { write } from '../../../commands/spec/offer/format';
 
-/*
- * The name of a command that is written in several words, as a type and a name. While its
- * first word is typed it is a command that starts, as any other. Once that word is written,
- * what is left of the name is what comes next, before anything of the command itself.
- */
-
 /** A name a command can be written under, in capitals, with what the editor says of it. */
 interface Name {
   words: string[];
@@ -55,10 +49,7 @@ export interface NameBeingWritten {
   rest: ISuggestionItem[];
 }
 
-/**
- * The name of a command, where it has several words and they are not all written yet.
- * Undefined where the name is written or is one word: the command itself goes on.
- */
+/** A command's name of several words while it is not all written; undefined otherwise. */
 export const nameBeingWritten = (
   query: string,
   command: ESQLAstAllCommands,

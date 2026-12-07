@@ -14,17 +14,11 @@ import { expecting, isAtCursor, type Reading } from './reading';
 import { depthOf, type SpecToken } from './tokens';
 import type { AnyOrderNode, OptionalNode } from '../types';
 
-/*
- * Parts that may each be left out and come in any order, each once: how they are read, and
- * how a part that may be left out is found to be written.
- */
-
 type Place = Pick<Reading, 'tokens' | 'index'>;
 
 /**
- * Whether a part that may be left out is written at a place: its keyword is. A word that
- * acts as one is a name for the grammar, so it is that word only where its symbol comes
- * after it, or nothing does yet: anywhere else it is a name like any other.
+ * Whether a part that may be left out is written at a place: its keyword is. A word that acts
+ * as one is that word only where its symbol comes after it, or nothing does yet.
  */
 export const isWrittenAt = (
   { nodes: [first, second] }: OptionalNode,
@@ -62,9 +56,8 @@ const isWrittenIn = (clause: OptionalNode, tokens: SpecToken[]): boolean => {
 };
 
 /**
- * Parts in any order, each once: the one whose keyword is written next is read, then the
- * ones that are left in turn. At the cursor, each one that is not written can start: not
- * one written after the cursor, nor one that is not written together with one that is.
+ * Reads parts in any order, each once. At the cursor, each one that is not written can start:
+ * not one written after the cursor, nor one kept apart from one that is written.
  */
 export const readAnyOrder = (
   node: AnyOrderNode,
@@ -83,8 +76,7 @@ export const readAnyOrder = (
       .filter((clause) => !written.includes(clause) && !isApart(clause))
       .reduce((given, clause) => startingAtCursor(clause, given), reading);
 
-    // Before one that is written right after the cursor, nothing that comes after them all
-    // can come.
+    // Before one written right after the cursor, nothing that comes after them all can come.
     return writtenAfter.some((clause) => isWrittenAt(clause, { tokens: after, index: 0 }, false))
       ? [{ ...read, outcome: 'cursor' }]
       : [read];
@@ -102,7 +94,6 @@ export const readAnyOrder = (
       return readAnyOrder(node, others, read);
     }
 
-    // The cursor is in the part.
     return [read];
   });
 };

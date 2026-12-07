@@ -53,7 +53,6 @@ export const readOpenList = (textBefore: string): OpenList | undefined => {
 export const readMapText = (query: string, start: number): string => {
   let depth = 0;
   let isInText = false;
-  // Where the command ends, where the map is not closed: at a pipe that is in no text.
   let endOfCommand = query.length;
 
   for (let offset = start; offset < query.length; offset++) {
@@ -82,11 +81,7 @@ export const readMapText = (query: string, start: number): string => {
 const everyValue = ({ matching }: ValuesByKey): string[] =>
   [...new Set(Object.values(matching).flat())].sort();
 
-/**
- * The values a list can hold by what another key of the map says: those of the pattern its
- * value matches; of the pattern that holds while it is not written; and every value there is
- * where its value matches none.
- */
+/** The values a list can hold by what another key says: every value where that key matches none. */
 export const valuesByKey = (values: ValuesByKey, mapText: string): readonly string[] => {
   const keyWritten = readMapKeys(mapText).find(({ key }) => key === values.key);
   const hasKey = keyWritten !== undefined;

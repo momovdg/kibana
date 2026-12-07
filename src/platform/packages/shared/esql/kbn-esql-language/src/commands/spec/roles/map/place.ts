@@ -17,10 +17,8 @@ const OPENING = ['{', '['];
 const CLOSING = ['}', ']'];
 
 /**
- * The place a map is left at by what is written of it, from the brace that opens it. A value
- * is whole once its text or its brackets are closed, or once a space follows it: one the
- * cursor is still against, as a number, can go on. Inside a list or a map of the map the
- * cursor is at a value.
+ * The place a map is left at by what is written of it. A value is whole once its text or its
+ * brackets are closed, or once a space follows it; inside a list or a map of it, it is a value.
  */
 export const readPlaceInMap = (written: string): PlaceInMap => {
   // Any place can be the one a character is read at: the loop comes back to each.

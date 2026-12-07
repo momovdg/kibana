@@ -12,16 +12,16 @@ import type { CommandStart } from '../../commands/registry/command_names';
 import { ESQL_VARIABLES_PREFIX } from '../../commands/registry/constants';
 import { isTimeseriesSourceCommand } from '../../commands/definitions/utils/timeseries_check';
 import { endsInOpenText } from '../shared/lexer_scope';
+import { endsAfterUnknownWord } from '../shared/get_cursor_context';
 import { nameBeingWritten } from './places/command_name';
 import type { QueryAtCursor } from './query_at_cursor';
 
-/**
- * Where the cursor is, as the editor's entry point tells places apart: each kind has its
- * own code to make suggestions, and those of all kinds are finalized alike.
- */
+/** Where the cursor is: each kind has its own code to make suggestions. */
 export type CursorPlace =
   /** In a comment: nothing is offered. */
   | { kind: 'comment' }
+  /** After a word that is no command, where one would start: nothing is offered. */
+  | { kind: 'unknownCommand' }
   /** Where a command starts: the names of the commands that can start there. */
   | {
       kind: 'commandStart';
@@ -46,9 +46,8 @@ export type CursorPlace =
     };
 
 /**
- * The place of a cursor that is in the name of a command of several words, in the query or in
- * brackets that hold commands. While the first word is typed, a command starts, as with any
- * other name; after it, the name is finished before anything else. None once it is written.
+ * The place of a cursor in a command's name of several words: a command starts while the first
+ * word is typed, and the name is finished after it. None once the name is written.
  */
 export const placeInName = (
   text: string,
@@ -65,10 +64,7 @@ export const placeInName = (
   return name.wholeWords === 0 ? commandStart() : { kind: 'commandName', command };
 };
 
-/**
- * The place of the cursor in a query. It reads the query only: what Kibana provides changes what is
- * offered at a place, not which place it is.
- */
+/** The place of the cursor in a query. It reads the query only, not what Kibana provides. */
 export const locateCursor = ({
   innerText,
   astContext,
@@ -79,7 +75,6 @@ export const locateCursor = ({
   }
 
   const { commands } = astContext.astForContext;
-  // Where a command starts, after the commands that are written before it.
   const commandStartAfter = (before: typeof commands): CursorPlace => ({
     kind: 'commandStart',
     start:
@@ -94,7 +89,9 @@ export const locateCursor = ({
   });
 
   if (astContext.type === 'newCommand') {
-    return commandStartAfter(commands);
+    return endsAfterUnknownWord(innerText)
+      ? { kind: 'unknownCommand' }
+      : commandStartAfter(commands);
   }
 
   // ToDo: Reconsider where it belongs when this is resolved https://github.com/elastic/kibana/issues/216492

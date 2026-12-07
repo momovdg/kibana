@@ -8,9 +8,8 @@
  */
 
 /**
- * The kinds of entity a spec can have, each with what it can be asked for once one is
- * written: its `fields` by name, what a column of the query is in a `match` with it, or its
- * `columns` to read next to those of the query.
+ * The kinds of entity, each with what it can be asked for once one is written: its `fields`
+ * by name, a `match` with a column of the query, or its `columns` next to those of the query.
  */
 export interface EntityCapabilities {
   policy: 'fields' | 'match';
@@ -30,10 +29,7 @@ export interface EntityCapabilities {
 /** A kind that is not listed is a compile error. */
 export type EntityKind = keyof EntityCapabilities;
 
-/**
- * The kinds the editor knows by what their entities are for, as the endpoints that run a
- * model for a task: where one is named, what it is for is said with it.
- */
+/** The kinds the editor knows by what their entities are for, as endpoints by their task. */
 export type PurposedKind = 'inferenceEndpoint';
 
 /** A kind of entity, with what its entities are for where the editor knows them by that. */
@@ -42,23 +38,16 @@ export interface KindAsked {
   purpose?: string;
 }
 
-/**
- * A slot that takes an entity: something that exists where the query runs and not in the
- * query, as an enrich policy.
- */
+/** A slot that takes an entity: something that exists where the query runs, not in the query. */
 export interface EntitySlot<Kind extends EntityKind = EntityKind> {
   kind: 'slot';
   role: 'entity';
   entity: Kind;
-  /**
-   * A list of them can also be written as one text in quotes, with the commas in it, as
-   * `"a, b"`: they are offered inside a quote that is open too.
-   */
+  /** A list of them can also be one text in quotes, as `"a, b"`: offered in an open quote too. */
   inOneText?: true;
   /**
-   * The command that reads the entities the kind says another command reads, as the indices
-   * that hold time series are read by the command for time series: choosing one, where it is all this command has,
-   * writes that command in the place of this one.
+   * The command that reads the entities the kind says another command reads. Choosing one,
+   * where it is all this command has, writes that command in the place of this one.
    */
   readByCommand?: string;
 }

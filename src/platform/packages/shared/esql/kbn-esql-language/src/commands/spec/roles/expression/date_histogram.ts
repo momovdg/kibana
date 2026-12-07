@@ -13,11 +13,7 @@ import {
 import type { ISuggestionItem } from '../../../registry/types';
 import type { OfferContext } from '../../offer/offer';
 
-/**
- * A ready-made date histogram, for a grouping by time: the one for a time series where the
- * source is one. It aims for the number of bars the user prefers, which the editor is asked
- * for here, and for the number the editor suggests where there is none.
- */
+/** A ready-made date histogram, with the number of bars the user prefers or the editor suggests. */
 export const buildDateHistogram = async ({
   context,
   callbacks,

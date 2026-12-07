@@ -10,8 +10,7 @@ import { suggestForPromqlQuery } from '../definitions/utils/autocomplete';
 import { getPreGroupedAggregationName } from '../definitions/utils/promql';
 import type { LanguageDefinition } from '../spec/roles/embedded/language';
 
-// What is typed of a name at the end of a text: a metric, a label, a function, a duration or
-// a control. Names are those of columns, which can hold dots.
+// The word typed at the end of a text: a name, a duration or a control. Names can hold dots.
 const WORD_TYPED = /\??[\w.:]*$/;
 // A name that is still being typed where a text ends.
 const ENDS_IN_NAME = /[\w.]$/;
@@ -38,8 +37,7 @@ export const promql: LanguageDefinition = {
       isTypingName: !isPastText && ENDS_IN_NAME.test(text.slice(0, cursor)),
     });
   },
-  // A name takes the place of the word typed of it. A selector, a range, an operator and
-  // what ends the query are written after what is there.
+  // A name takes the place of the word typed of it: anything else is written after what is there.
   replaces: ({ text }, written) =>
     STARTS_A_NAME.test(text) ? (WORD_TYPED.exec(written)?.[0].length ?? 0) : 0,
   // A metric is a column of the sources the query reads.

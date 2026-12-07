@@ -25,7 +25,6 @@ import { writtenKey } from '../entity/entity';
 import { buildValueToFill } from '../fill';
 import { offerAround } from '../typed_word';
 
-/** A control for the value, where the editor can make one, and the controls that exist. */
 const offerControls = (type: ESQLVariableType, context: OfferContext): ISuggestionItem[] => {
   const { supportsControls, variables } = controlsOf(context);
 
@@ -43,7 +42,6 @@ const WHOLE_LITERAL = /^(-?\d+(\.\d+)?|true|false|null)$/i;
 // A number with its unit.
 const WITH_UNIT = /^\d+(\.\d+)?[a-z]+$/i;
 
-/** A value the editor proposes, with what it says about it. */
 const buildValue = (value: string, detail: string, isQuoted: boolean): ISuggestionItem => ({
   label: value,
   text: value,
@@ -56,7 +54,6 @@ const buildValue = (value: string, detail: string, isQuoted: boolean): ISuggesti
 const offerPointsInTime = (position: CursorPosition): ISuggestionItem[] =>
   getDateLiterals().map((item) => (item.text ? format(item, 'value', position) : item));
 
-/** The values that depend on what is written for another slot: those of the name written. */
 const namedValuesOf = (
   { valuesBy }: ConstantSlot,
   { references }: OfferContext
@@ -66,10 +63,7 @@ const namedValuesOf = (
   return name === undefined ? undefined : valuesBy?.values[name];
 };
 
-/**
- * The values of a name, as the editor offers them. A text is written in quotes; inside a quote
- * that is open, it takes the place of what is typed there.
- */
+/** A text is written in quotes: inside an open quote, it takes the place of what is typed there. */
 const offerNamedValues = (
   { quoted: isQuoted, values }: NamedValues,
   { cursor: { word, position } }: OfferContext
@@ -97,10 +91,6 @@ const offerNamedValues = (
   }));
 };
 
-/**
- * Whether a word is all of a value: a number or a word that is one, with its unit where the
- * slot takes one, or a value proposed.
- */
 const isWholeValue = (
   word: string,
   proposed: ISuggestionItem[],
@@ -111,10 +101,8 @@ const isWholeValue = (
   proposed.some(({ text }) => text.trim().toLowerCase() === word.toLowerCase());
 
 /**
- * What the editor proposes for a constant: values, ready-made values to fill in, and
- * controls. In a list, the values for an item after the first can differ. A value that is
- * always followed by a symbol comes with it; what is filled in does not. A value typed in
- * full comes with what follows it, next to the values it can still go on to be.
+ * What the editor proposes for a constant: values, ready-made values to fill in, and controls.
+ * A value that is always followed by a symbol comes with it; what is filled in does not.
  */
 export const offerConstants = (
   slot: ConstantSlot,

@@ -15,10 +15,7 @@ import type { Expected } from '../read/reading';
 
 const capitalized = (text: string): string => `${text[0]}${text.slice(1).toLowerCase()}`;
 
-/**
- * A keyword, or a word that acts as one, as the editor offers it. One that is always followed
- * by a symbol comes with it, as a name comes with its `=`.
- */
+/** A keyword or a word, as the editor offers it: with the symbol that always follows it, if any. */
 export const buildKeywordItem = (
   {
     text,
@@ -48,9 +45,8 @@ export const buildKeywordItem = (
     return { ...item, text: `${item.text}${BRACES}`, asSnippet: true };
   }
 
-  // One that opens a clause comes with all of it: the text after its symbol, to be typed
-  // over, and the keyword that closes the clause. Where the symbol is written after the cursor
-  // the clause is there: the word comes alone.
+  // One that opens a clause comes with all of it: the text to type over and the keyword that
+  // closes it. Where the symbol is written after the cursor the clause is there: it comes alone.
   if (filledWith && followedBy) {
     const { text: fill, closedBy } = filledWith;
     const assigned = withSymbol(item, followedBy);

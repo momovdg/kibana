@@ -11,10 +11,8 @@ import type { ConstantPlaceholderType } from '../../../registry/complete_items';
 import type { EntitySlot } from '../entity/type';
 
 /**
- * A value for the user to type over. Either one value, named by itself where it has no other
- * name and written in quotes where it is a text; or a ready-made text with places of its own
- * to fill in, one after the other, as a vector `[${1:0.1}, ${2:0.2}]::dense_vector`, which is
- * named by what it stands for.
+ * A value for the user to type over: one value, in quotes where it is a text, or a ready-made
+ * text with places of its own to fill in, as a vector `[${1:0.1}, ${2:0.2}]::dense_vector`.
  */
 export type ValueToFill = { label?: string; detail?: string } & (
   | { value: string; quoted?: true; snippet?: undefined }
@@ -26,15 +24,11 @@ export interface ConstantSlot {
   kind: 'slot';
   role: 'constant';
   /**
-   * The value is one of a few words, each with what the editor says about it, as a method
-   * that is named. The grammar reads such a word as a name; no other value is valid, and it
-   * is written in either case.
+   * The value is one of a few words, each with what the editor says about it. The grammar
+   * reads such a word as a name; no other value is valid, and it is written in either case.
    */
   words?: Readonly<Record<Lowercase<string>, string>>;
-  /**
-   * The values the editor proposes depend on what is written for a slot, wherever it is
-   * written: for a name listed, its values; for any other, none.
-   */
+  /** The values proposed depend on the name written for a slot: none for a name not listed. */
   valuesBy?: {
     slot: EntitySlot;
     values: Readonly<Record<Lowercase<string>, NamedValues>>;
@@ -48,9 +42,8 @@ export interface ConstantSlot {
   /** The kind of control the editor proposes for the value, with the ones that exist. */
   control?: ESQLVariableType;
   /**
-   * A value the editor proposes to type over: any value of the kind is valid, and the one
-   * proposed shows the kind, as a duration, or says what the value stands for, as
-   * `"Your search query"`.
+   * A value the editor proposes to type over, where any value of the kind is valid: it shows
+   * the kind, as a duration, or says what the value stands for, as `"Your search query"`.
    */
   valueToFill?: ValueToFill;
   /** The value is a point in time: the editor proposes the ways it has to give one. */

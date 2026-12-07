@@ -49,10 +49,8 @@ export type SuggestAtPlace = (
 ) => Promise<SuggestedAtPlace>;
 
 /**
- * Inside a command: what the command offers at the cursor. The command is handed what it
- * reads of the query around it, and what it can ask Kibana for. Where the cursor is in
- * brackets of the command that hold commands, the command asks back, and the place the
- * suggestions were made for is the one found in the brackets.
+ * What a command offers at the cursor. Where the cursor is in brackets of the command that
+ * hold commands, the place the suggestions were made for is the one found in the brackets.
  */
 export const suggestInsideCommand = async (
   place: Extract<CursorPlace, { kind: 'inCommand' }>,
@@ -95,8 +93,7 @@ export const suggestInsideCommand = async (
     namedSubqueries: getNamedSubqueries(completedHeader),
   };
 
-  // The columns come with the item that opens the browser of fields where there is one: the
-  // commands do not have to know of it.
+  // Adds the item that opens the browser of fields: the commands do not have to know of it.
   const getByType: GetColumnsByTypeFn = (type, ignored, options) =>
     getColumnsByType(type, ignored, { ...options, isFieldsBrowserEnabled });
   const getColumnsFor = callbacks?.getColumnsFor;
@@ -119,8 +116,7 @@ export const suggestInsideCommand = async (
     canCreateLookupIndex: callbacks?.canCreateLookupIndex,
     canSuggestResourceBrowser: callbacks?.canSuggestResourceBrowser,
     isServerless: callbacks?.isServerless,
-    // The place found in the brackets is one of the query's: it is offered as any other, and
-    // the suggestions are finalized for it.
+    // The place found in the brackets is offered as any place of the query, and finalized for it.
     suggestInBrackets: async (brackets) => {
       const inBrackets = await suggestAtPlace(
         locateCursorInBrackets(brackets, { fullText, offset, command, context }),

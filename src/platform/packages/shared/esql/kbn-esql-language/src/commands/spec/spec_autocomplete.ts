@@ -28,17 +28,13 @@ export type SpecAutocomplete = (
 ) => Promise<ISuggestionItem[]>;
 
 /**
- * The autocomplete of a command, from the spec of its syntax. This is the command's level:
- * the editor's entry point (`language/autocomplete/autocomplete.ts`) has found that the
- * cursor is inside this command, and orders and ranges what is returned here.
+ * The autocomplete of a command, from its spec. The editor's entry point has found the cursor
+ * inside this command and finished its name, also where the name has several words.
  *
  * 1. `readCursor`: the command is lexed up to the cursor: its tokens, the word being typed.
  * 2. `loadEntities`: the kinds of entity the spec names ask the editor what exists.
  * 3. `matchSpec`: the tokens are read against the spec, to find what it expects at the cursor.
  * 4. `offerAtCursor`: what is expected is turned into suggestions, with their spacing.
- *
- * The name of the command is written by then: a name of several words is finished by the
- * entry point, before the command is asked.
  */
 export function createSpecAutocomplete(spec: CommandSpec): SpecAutocomplete {
   return async (query, command, callbacks, known, cursorPosition = query.length) => {

@@ -11,7 +11,7 @@ import { Walker, within } from '@elastic/esql';
 import type { ESQLAstQueryExpression } from '@elastic/esql/types';
 import { pipePrecedesCurrentWord, pipeTouchesCurrentWord } from '../../commands/definitions/utils';
 import { findAstPosition } from '../../commands/definitions/utils/ast';
-import { readEsqlLexer } from './lexer_scope';
+import { isVisibleToken, readEsqlLexer } from './lexer_scope';
 import { findSubquery } from './subqueries_helpers';
 
 /**
@@ -21,6 +21,21 @@ import { findSubquery } from './subqueries_helpers';
 export const startsCommand = (queryString: string): boolean =>
   readEsqlLexer(queryString).unreadOffsets.length === 0 &&
   (Boolean(pipePrecedesCurrentWord(queryString)) || pipeTouchesCurrentWord(queryString));
+
+// What a command can start right after, apart from the start of the query.
+const BEFORE_A_COMMAND = ['|', '(', ';'];
+
+/**
+ * Whether a text ends after a word and a space, where a command would start: the word is no
+ * command, and no command starts after it.
+ */
+export const endsAfterUnknownWord = (queryString: string): boolean => {
+  const last = readEsqlLexer(queryString).tokens.filter(isVisibleToken).pop();
+
+  return (
+    /\s$/.test(queryString) && last?.text !== undefined && !BEFORE_A_COMMAND.includes(last.text)
+  );
+};
 
 /**
  * Given a ES|QL query string, its AST and the cursor position,

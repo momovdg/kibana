@@ -32,17 +32,14 @@ const definitions = (): Definitions => ({
   metadataField,
 });
 
-/** What the editor knows of a kind of entity: what that kind is said to be able to give. */
+/** The definition of a kind of entity. */
 export const entityOf = <Kind extends EntityKind>(kind: Kind): Definitions[Kind] =>
   definitions()[kind];
 
 // What is written before a name is followed by a colon, as in `prefix:name`.
 export const QUALIFIER_END = ':';
 
-/**
- * The name of an entity that is written: without what can be written before a name of its
- * kind, and without the quotes it can be written in.
- */
+/** The name of an entity that is written, without what is written before it and without quotes. */
 export const nameOf = (kind: EntityKind, written: string): string =>
   written.slice(qualifierOf(kind, written).length).replace(/"/g, '');
 
@@ -67,10 +64,7 @@ export const writtenEntity = (
   return written === undefined ? undefined : nameOf(slot.entity, written);
 };
 
-/**
- * What is written for a slot that others depend on, as they look it up: the name of an
- * entity, or a word that a constant is, in small letters.
- */
+/** What is written for a slot that others depend on, in small letters, as they look it up. */
 export const writtenKey = (
   slot: EntitySlot | ConstantSlot,
   asked: Pick<Asked, 'references'>

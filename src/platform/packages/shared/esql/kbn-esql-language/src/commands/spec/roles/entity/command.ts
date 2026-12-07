@@ -16,11 +16,7 @@ import { restOfWord } from '../../read/written_next';
 // esql-js: `mutate.commands` changes what a command reads in a tree and prints it again. The
 // change here is of a text that is not finished, which the editor applies as an edit.
 
-/**
- * An entity that another command reads, as the editor offers it where it is all its command
- * has: choosing it writes that other command in the place of this one. Where something else
- * is written in the command, the entity is offered as any other.
- */
+/** Makes choosing an entity write the command that reads it, where it is all this command has. */
 export const changingCommand = (
   item: ISuggestionItem,
   otherCommand: string,
@@ -43,8 +39,7 @@ export const changingCommand = (
       arguments: [
         {
           replacementText: `${otherCommand} ${text}`,
-          // From the start of the command to the end of the name, once it is inserted. The
-          // name is inserted up to the cursor: what is left of the word it was typed in goes too.
+          // To the end of the name once inserted, with what is left of the word it was typed in.
           replaceStart: String(command.location.min),
           replaceEnd: String(start + text.length + restOfWord(context).length),
         },

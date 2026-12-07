@@ -16,7 +16,6 @@ const PIPE = '|';
 const depthAfter = (tokens: SpecToken[]): number =>
   tokens.reduce((depth, token) => depth + depthOf(token), 0);
 
-/** How many brackets are closed right after the cursor, before anything else is written. */
 const closedAtOnce = (after: SpecToken[]): number => {
   const first = after.findIndex((token) => depthOf(token) >= 0);
 
@@ -44,10 +43,7 @@ const upToEnd = (tokens: SpecToken[], openBrackets: number): SpecToken[] => {
   return rest;
 };
 
-/**
- * Whether what is written of a command goes past its end: a pipe that is in no bracket ends
- * it, and what is written after that pipe is another command, known or not.
- */
+/** Whether what is written goes past the end of a command: a pipe in no bracket ends it. */
 export const isPastEnd = (tokens: SpecToken[]): boolean => {
   let depth = 0;
 
@@ -59,11 +55,9 @@ export const isPastEnd = (tokens: SpecToken[]): boolean => {
 };
 
 /**
- * What is written of a command after a place in it, up to its end. Of the brackets open at
- * the cursor, what is written after it closes some. The ones the whole text leaves open are
- * taken to be the others. But a bracket that closes right after the cursor closes one that is
- * open there, whatever the text leaves open: the editor writes the two together, and the one
- * left open is then of the query the command is in.
+ * What is written of a command after a place in it, up to its end. The brackets the whole text
+ * leaves open are not closed after the cursor; but one that closes right after the cursor closes
+ * one open there, as the editor writes the two together.
  */
 const restOfCommand = (
   query: string,
@@ -80,9 +74,8 @@ const restOfCommand = (
 };
 
 /**
- * What is written of a command with what comes after the cursor in it, for a part of the
- * command that reads another one written further on. A hole stands for what is at the cursor:
- * it closes the brackets open there that what is written after it does not.
+ * What is written of a command with what comes after the cursor in it. A hole stands for what
+ * is at the cursor: it closes the brackets open there that what is written after it does not.
  */
 export const readWithRest = (
   query: string,
@@ -95,10 +88,7 @@ export const readWithRest = (
   ...restOfCommand(query, command, cursor, ({ start }) => start >= cursorPosition),
 ];
 
-/**
- * Where a command ends in a query, for the code that reads all of what is written of it: at
- * the end of the last thing written in it, the word the cursor is in too.
- */
+/** Where a command ends in a query: after the last thing written in it, the cursor's word too. */
 export const endOfCommand = (
   query: string,
   cursorPosition: number,
