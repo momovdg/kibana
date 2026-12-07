@@ -9,12 +9,13 @@
 import { i18n } from '@kbn/i18n';
 import type { ICommand } from '../registry';
 import { Commands } from '../../definitions/keywords';
-import { autocomplete } from './autocomplete';
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
+import { fillnullSpec } from './spec';
 import { validate } from './validate';
 
 export const fillNullCommand: ICommand = {
   name: Commands.FILLNULL,
-  methods: { autocomplete, validate },
+  methods: { autocomplete: createSpecAutocomplete(fillnullSpec), validate },
   metadata: {
     docPreserving: true,
     description: i18n.translate('esqlLanguage.commands.fillnull.commandDescription', {

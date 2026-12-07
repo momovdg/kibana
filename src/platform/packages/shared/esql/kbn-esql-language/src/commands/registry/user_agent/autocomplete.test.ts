@@ -16,7 +16,9 @@ import {
 import { withCompleteItem } from '../complete_items';
 import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
-import { autocomplete } from './autocomplete';
+import { userAgentCommand } from '.';
+
+const { autocomplete } = userAgentCommand.methods;
 
 const expectUserAgentSuggestions = (
   query: string,

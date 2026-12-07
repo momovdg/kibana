@@ -22,8 +22,10 @@ export const limitSpec: CommandSpec = [
   ),
 ];
 
-// commands/registry/limit/autocomplete.ts
-export const autocomplete = createSpecAutocomplete(limitSpec);
+// commands/registry/limit/index.ts
+const limitCommandMethods: ICommandMethods<ICommandContext> = {
+  autocomplete: createSpecAutocomplete(limitSpec),
+};
 ```
 
 A spec is a list of **nodes**, in the order they are written. Nodes that take a value are
@@ -144,8 +146,8 @@ engine decides only where the expression starts and ends and how its items are s
 ### A command
 
 1. Write `registry/<command>/spec.ts`. Put the declaration in a doc comment above the spec.
-2. Add `registry/<command>/autocomplete.ts` with `createSpecAutocomplete(spec)` and wire it in
-   the command's `index.ts`.
+2. In the command's `index.ts`, set `autocomplete: createSpecAutocomplete(spec)` in its
+   methods.
 3. Add `registry/<command>/scenarios.test.ts` (see Tests).
 4. Run `registry/specs.test.ts` and `registry/specs_parse.test.ts`: they pick the spec up by
    its folder.

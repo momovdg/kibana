@@ -15,7 +15,7 @@ import {
 import { esqlCommandRegistry } from '..';
 import { getCommandAutocompleteDefinitions } from '../complete_items';
 import { Location } from '../types';
-import { autocomplete as forkAutocomplete } from './autocomplete';
+import { forkCommand } from '.';
 import { bracketsSuggester } from '../../../language/autocomplete/places/inside_brackets';
 import {
   expectSuggestions,
@@ -33,6 +33,8 @@ import {
   ESQL_NUMBER_TYPES,
 } from '../../definitions/types';
 import { findAutocompleteAstPosition } from '../../../language/shared/parse_for_autocomplete_query';
+
+const { autocomplete: forkAutocomplete } = forkCommand.methods;
 
 const allEvalFnsForWhere = getFunctionSignaturesByReturnType(Location.WHERE, 'any', {
   scalar: true,

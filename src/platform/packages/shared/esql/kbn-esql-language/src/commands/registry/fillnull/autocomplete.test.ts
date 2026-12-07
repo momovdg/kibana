@@ -9,7 +9,9 @@
 import { ESQLVariableType } from '@kbn/esql-types';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { fillNullCommand } from '.';
+
+const { autocomplete } = fillNullCommand.methods;
 
 const complete = (query: string, expected: string[]) =>
   expectSuggestions(query, expected, mockContext, 'fillnull', undefined, autocomplete);

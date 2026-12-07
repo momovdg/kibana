@@ -9,7 +9,9 @@
 
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
 import { expectSuggestions } from '../../../__tests__/commands/autocomplete';
-import { autocomplete } from './autocomplete';
+import { letCommand } from '.';
+
+const { autocomplete } = letCommand.methods;
 
 describe('LET Autocomplete', () => {
   it.each([

@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { completionCommand } from '.';
 import {
   expectSuggestions,
   getFieldNamesByType,
@@ -19,6 +19,8 @@ import {
 import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
 import { ESQL_STRING_TYPES } from '../../definitions/types';
+
+const { autocomplete } = completionCommand.methods;
 
 interface SuggestionItem {
   text: string;

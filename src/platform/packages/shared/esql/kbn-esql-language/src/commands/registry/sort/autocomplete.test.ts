@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { sortCommand } from '.';
 import {
   expectSuggestions,
   getFieldNamesByType,
@@ -26,6 +26,8 @@ import {
 
 import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
+
+const { autocomplete } = sortCommand.methods;
 
 const expectedFieldSuggestions = withSpace(getFieldNamesByType('any'));
 const expectedFunctionSuggestions = getFunctionSignaturesByReturnType(Location.SORT, 'any', {

@@ -15,7 +15,9 @@ import {
 import { withCompleteItem } from '../complete_items';
 import type { ESQLColumnData, ICommandCallbacks } from '../types';
 import { Location } from '../types';
-import { autocomplete } from './autocomplete';
+import { mmrCommand } from '.';
+
+const { autocomplete } = mmrCommand.methods;
 
 const buildContextWithDenseVector = () => {
   const columns = new Map<string, ESQLColumnData>(mockContext.columns);

@@ -8,7 +8,7 @@
  */
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
 import { Location } from '../types';
-import { autocomplete } from './autocomplete';
+import { whereCommand } from '.';
 import {
   DATE_DIFF_TIME_UNITS,
   expectSuggestions,
@@ -33,6 +33,8 @@ import { FULL_TEXT_SEARCH_DEFINITIONS } from '../../definitions/constants';
 import { ESQL_COMMON_NUMERIC_TYPES } from '../../definitions/types';
 import { getDateLiterals } from '../../definitions/utils';
 import { findAutocompleteAstPosition } from '../../../language/shared/parse_for_autocomplete_query';
+
+const { autocomplete } = whereCommand.methods;
 
 const allEvalFns = getFunctionSignaturesByReturnType(Location.WHERE, 'any', {
   scalar: true,

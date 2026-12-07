@@ -7,12 +7,14 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import { getMockCallbacks, mockContext } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { timeseriesCommand } from '.';
 import { expectSuggestions } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 import { findAutocompleteAstPosition } from '../../../language/shared/parse_for_autocomplete_query';
 import { METADATA_FIELDS } from '../options/metadata';
 import { getRecommendedQueriesTemplatesFromExtensions } from '../options/recommended_queries';
+
+const { autocomplete } = timeseriesCommand.methods;
 
 const metadataFields = [...METADATA_FIELDS].sort();
 

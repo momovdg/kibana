@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { changePointCommand } from '.';
 import {
   expectSuggestions,
   getFieldNamesByType,
@@ -18,6 +18,8 @@ import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
 import { ESQL_NUMBER_TYPES } from '../../definitions/types';
 import { commaCompleteItem } from '../complete_items';
+
+const { autocomplete } = changePointCommand.methods;
 
 const BY = 'BY ';
 const ON = 'ON ';

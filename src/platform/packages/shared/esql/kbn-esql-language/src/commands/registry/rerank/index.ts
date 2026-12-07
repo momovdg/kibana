@@ -9,7 +9,8 @@
 
 import { i18n } from '@kbn/i18n';
 import type { ICommand, ICommandMethods } from '../registry';
-import { autocomplete } from './autocomplete';
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
+import { rerankSpec } from './spec';
 import { validate } from './validate';
 import type { ICommandContext } from '../types';
 import { columnsAfter } from './columns_after';
@@ -17,7 +18,7 @@ import { summary } from './summary';
 import { Commands } from '../../definitions/keywords';
 
 const rerankCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete,
+  autocomplete: createSpecAutocomplete(rerankSpec),
   validate,
   columnsAfter,
   summary,

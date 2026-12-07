@@ -8,13 +8,14 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { autocomplete } from './autocomplete';
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
+import { sortSpec } from './spec';
 import { validate } from './validate';
 import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
 
 const sortCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete,
+  autocomplete: createSpecAutocomplete(sortSpec),
   validate,
 };
 

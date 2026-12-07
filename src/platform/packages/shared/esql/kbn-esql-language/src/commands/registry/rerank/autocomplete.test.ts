@@ -11,7 +11,7 @@ import {
   lookupIndexFields,
   getMockCallbacks,
 } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { rerankCommand } from '.';
 import { commaCompleteItem, withCompleteItem } from '../complete_items';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
@@ -27,6 +27,8 @@ import {
 // ============================================================================
 // Operator Suggestions - Derived from Real Definitions
 // ============================================================================
+
+const { autocomplete } = rerankCommand.methods;
 
 const OPERATOR_SUGGESTIONS = {
   LOGICAL: logicalOperators.map(({ name }) => name.toUpperCase()),

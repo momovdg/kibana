@@ -8,14 +8,15 @@
  */
 import { i18n } from '@kbn/i18n';
 import { columnsAfter } from './columns_after';
-import { autocomplete } from './autocomplete';
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
+import { inlineStatsSpec } from './spec';
 import { validate } from './validate';
 import { summary } from './summary';
 import type { ICommandContext } from '../types';
 import type { ICommandMethods } from '../registry';
 
 const inlineStatsCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete,
+  autocomplete: createSpecAutocomplete(inlineStatsSpec),
   validate,
   columnsAfter,
   summary,

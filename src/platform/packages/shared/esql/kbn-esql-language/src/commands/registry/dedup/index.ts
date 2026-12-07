@@ -8,12 +8,13 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { autocomplete } from './autocomplete';
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
+import { dedupSpec } from './spec';
 import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
 
 const dedupCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete,
+  autocomplete: createSpecAutocomplete(dedupSpec),
 };
 
 export const dedupCommand = {

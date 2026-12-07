@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { rowCommand } from '.';
 import {
   expectSuggestions,
   getFunctionSignaturesByReturnType,
@@ -15,6 +15,8 @@ import {
 } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
+
+const { autocomplete } = rowCommand.methods;
 
 const rowExpectSuggestions = (
   query: string,

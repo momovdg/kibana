@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { grokCommand } from '.';
 import {
   expectSuggestions,
   getFieldNamesByType,
@@ -15,6 +15,8 @@ import {
 } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 import { ESQL_STRING_TYPES } from '../../definitions/types';
+
+const { autocomplete } = grokCommand.methods;
 
 const grokExpectSuggestions = (
   query: string,

@@ -13,7 +13,7 @@ import {
   getMockCallbacks,
 } from '../../../__tests__/commands/context_fixtures';
 import { Location } from '../types';
-import { autocomplete } from './autocomplete';
+import { statsCommand } from '.';
 import {
   expectSuggestions,
   getFieldNamesByType,
@@ -42,6 +42,8 @@ import {
   PLACEHOLDER_CONFIG,
 } from '../complete_items';
 import { attachReplacementRanges } from '../../../language/autocomplete/utils/prefix_range';
+
+const { autocomplete } = statsCommand.methods;
 
 const roundParameterTypes = ['double', 'integer', 'long', 'unsigned_long'] as const;
 const allAggFunctions = getFunctionSignaturesByReturnType(Location.STATS, 'any', {

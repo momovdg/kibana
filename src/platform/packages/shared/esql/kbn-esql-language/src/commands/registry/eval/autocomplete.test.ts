@@ -8,7 +8,7 @@
  */
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
 import { Location } from '../types';
-import { autocomplete } from './autocomplete';
+import { evalCommand } from '.';
 import {
   expectSuggestions,
   getFieldNamesByType,
@@ -34,6 +34,8 @@ import {
   defaultValuePlaceholderConstant,
   PLACEHOLDER_CONFIG,
 } from '../complete_items';
+
+const { autocomplete } = evalCommand.methods;
 
 const roundParameterTypes = ['double', 'integer', 'long', 'unsigned_long'] as const;
 

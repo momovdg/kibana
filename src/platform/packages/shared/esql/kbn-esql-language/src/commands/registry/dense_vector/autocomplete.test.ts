@@ -11,10 +11,12 @@ import {
   lookupIndexFields,
   getMockCallbacks,
 } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { denseVectorCommand } from '.';
 import { withCompleteItem, newLineCompleteItem } from '../complete_items';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
+
+const { autocomplete } = denseVectorCommand.methods;
 
 type ExpectedSuggestions = string[] | { contains?: string[]; notContains?: string[] };
 

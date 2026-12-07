@@ -19,8 +19,10 @@ import {
   getRecommendedQueriesTemplatesFromExtensions,
 } from '../options/recommended_queries';
 import type { ICommandCallbacks } from '../types';
-import { autocomplete } from './autocomplete';
+import { fromCommand } from '.';
 import { findAutocompleteAstPosition } from '../../../language/shared/parse_for_autocomplete_query';
+
+const { autocomplete } = fromCommand.methods;
 
 const metadataFields = [...METADATA_FIELDS].sort();
 

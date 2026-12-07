@@ -11,11 +11,12 @@ import { i18n } from '@kbn/i18n';
 import type { ICommand, ICommandMethods } from '../registry';
 import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
-import { autocomplete } from './autocomplete';
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
+import { mmrSpec } from './spec';
 import { validate } from './validate';
 
 const mmrCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete,
+  autocomplete: createSpecAutocomplete(mmrSpec),
   validate,
 };
 

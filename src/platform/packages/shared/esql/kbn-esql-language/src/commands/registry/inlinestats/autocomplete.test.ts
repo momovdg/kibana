@@ -10,12 +10,14 @@ import { suggest as suggestInEditor } from '../../../language/autocomplete/autoc
 import type { ESQLFieldWithMetadata } from '@kbn/esql-types';
 import { Parser } from '@elastic/esql';
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { inlineStatsCommand as registeredCommand } from '.';
 import { expectSuggestions } from '../../../__tests__/commands/autocomplete';
 import { UnmappedFieldsStrategy, type ESQLColumnData, type ICommandCallbacks } from '../types';
 import { columnsAfter } from './columns_after';
 import { columnsAfter as statsColumnsAfter } from '../stats/columns_after';
 import { additionalFieldsMock } from '../../../__tests__/language/helpers';
+
+const { autocomplete } = registeredCommand.methods;
 
 const inlineStatsExpectSuggestions = (
   query: string,

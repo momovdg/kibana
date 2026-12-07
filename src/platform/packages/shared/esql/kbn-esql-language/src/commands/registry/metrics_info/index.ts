@@ -12,11 +12,12 @@ import type { ICommand, ICommandMethods } from '../registry';
 import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
 import { columnsAfter } from './columns_after';
-import { autocomplete } from './autocomplete';
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
+import { metricsInfoSpec } from './spec';
 import { summary } from './summary';
 
 const metricsInfoCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete,
+  autocomplete: createSpecAutocomplete(metricsInfoSpec),
   columnsAfter,
   summary,
 };

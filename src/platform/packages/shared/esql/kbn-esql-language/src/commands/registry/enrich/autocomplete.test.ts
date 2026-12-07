@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import { mockContext } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { enrichCommand } from '.';
 import {
   expectSuggestions,
   getFieldNamesByType,
@@ -20,6 +20,8 @@ import { ESQL_STRING_TYPES } from '../../definitions/types';
 import { camelCase } from 'lodash';
 
 // Helper function to check for special characters
+const { autocomplete } = enrichCommand.methods;
+
 function needsEscaping(name: string): boolean {
   const specialCharsRegex = /[^\w\s@]/; // Matches any non-word character (not a-z, A-Z, 0-9, _) and non-whitespace character and non-@ character
   return specialCharsRegex.test(name);

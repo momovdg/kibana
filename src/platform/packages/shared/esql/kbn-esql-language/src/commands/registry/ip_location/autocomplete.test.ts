@@ -10,7 +10,9 @@
 import { mockContext, getMockCallbacks } from '../../../__tests__/commands/context_fixtures';
 import { suggest } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
-import { autocomplete } from './autocomplete';
+import { ipLocationCommand } from '.';
+
+const { autocomplete } = ipLocationCommand.methods;
 
 interface ExpectedIpLocationSuggestions {
   contains?: string[];

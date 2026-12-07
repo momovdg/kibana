@@ -8,12 +8,13 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { autocomplete } from './autocomplete';
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
+import { limitSpec } from './spec';
 import type { ICommandContext } from '../types';
 import { Commands } from '../../definitions/keywords';
 
 const limitCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete,
+  autocomplete: createSpecAutocomplete(limitSpec),
 };
 
 export const limitCommand = {

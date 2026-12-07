@@ -13,7 +13,7 @@ import {
   getMockCallbacks,
   type MockedICommandCallbacks,
 } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { joinCommand } from '.';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 import {
@@ -23,6 +23,8 @@ import {
   nullCheckOperators,
 } from '../../definitions/all_operators';
 import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
+
+const { autocomplete } = joinCommand.methods;
 
 type ExpectedSuggestions = string[] | { contains?: string[]; notContains?: string[] };
 

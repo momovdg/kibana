@@ -11,7 +11,9 @@ import {
   lookupIndexFields,
   getMockCallbacks,
 } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { highlightCommand } from '.';
+
+const { autocomplete } = highlightCommand.methods;
 
 const getQueryTextSnippet = () => '"${0:The text to highlight}"';
 import { withCompleteItem, newLineCompleteItem } from '../complete_items';

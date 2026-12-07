@@ -72,8 +72,10 @@ The `autocomplete` method of a command is not written by hand. Each command desc
 in `registry/<command>/spec.ts`, and `createSpecAutocomplete(spec)` builds the method from it:
 
 ```typescript
-// registry/limit/autocomplete.ts
-export const autocomplete = createSpecAutocomplete(limitSpec);
+// registry/limit/index.ts
+const limitCommandMethods: ICommandMethods<ICommandContext> = {
+  autocomplete: createSpecAutocomplete(limitSpec),
+};
 ```
 
 How to write a spec, how the engine reads it, and how to add a command are described in the

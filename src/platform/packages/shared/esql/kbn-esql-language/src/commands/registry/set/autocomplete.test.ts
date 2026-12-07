@@ -7,12 +7,14 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 import { getMockCallbacks, mockContext } from '../../../__tests__/commands/context_fixtures';
-import { autocomplete } from './autocomplete';
+import { setCommand } from '.';
 import type { ICommandCallbacks } from '../types';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import { settings } from '../../definitions/generated/settings';
 import { parseMapParams } from '../../definitions/utils/maps';
 import { Settings } from '../../definitions/keywords';
+
+const { autocomplete } = setCommand.methods;
 
 jest.mock('../../definitions/generated/settings', () => {
   const originalModule = jest.requireActual('../../definitions/generated/settings');

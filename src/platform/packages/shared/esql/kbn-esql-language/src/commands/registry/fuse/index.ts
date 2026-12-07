@@ -8,12 +8,13 @@
  */
 import { i18n } from '@kbn/i18n';
 import type { ICommandMethods } from '../registry';
-import { autocomplete } from './autocomplete';
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
+import { fuseSpec } from './spec';
 import { validate } from './validate';
 import type { ICommandContext } from '../types';
 
 const fuseCommandMethods: ICommandMethods<ICommandContext> = {
-  autocomplete,
+  autocomplete: createSpecAutocomplete(fuseSpec),
   validate,
 };
 
