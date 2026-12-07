@@ -72,7 +72,8 @@ export const offerSeparator = async (
 /**
  * The end of a command: the next line, the pipe, and what the editor proposes after what it
  * ends with. A command does not end right before a bracket that opens: what is in it is a
- * part of the command.
+ * part of the command. While a word is typed the command is not at its end: what the editor
+ * proposes there takes the place of no word, so it waits for the word to be written.
  */
 export const offerEnd = async (
   { after }: Extract<Expected, { kind: 'end' }>,
@@ -83,5 +84,5 @@ export const offerEnd = async (
     : [
         newLineCompleteItem,
         format(pipeCompleteItem, 'pipe', context.cursor.position),
-        ...(await offerAtEnd(after, context)),
+        ...(context.cursor.word ? [] : await offerAtEnd(after, context)),
       ];

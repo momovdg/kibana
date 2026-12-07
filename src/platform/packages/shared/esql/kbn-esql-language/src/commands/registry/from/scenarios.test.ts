@@ -199,4 +199,19 @@ describe('FROM in the editor', () => {
   it('offers nothing of the command right against the `::` of a selector', async () => {
     expect((await editor.at('FROM logs::▮')).labels).not.toContain('METADATA');
   });
+
+  it('proposes no query to go on with while a word is typed after the sources', async () => {
+    const QUERIES = ['Search all fields', 'Aggregate with STATS'];
+
+    expect((await editor.at('FROM logs MET▮')).labels).not.toEqual(expect.arrayContaining(QUERIES));
+    expect((await editor.at('FROM logs METADATA▮')).labels).toEqual([
+      'METADATA',
+      'New line ⏎',
+      '|',
+      ',',
+    ]);
+    // Once the source is whole, and after a space, they are proposed.
+    expect((await editor.at('FROM logs▮')).labels).toContain('Search all fields');
+    expect((await editor.at('FROM logs ▮')).labels).toContain('Search all fields');
+  });
 });

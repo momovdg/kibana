@@ -560,15 +560,7 @@ describe('autocomplete', () => {
     // FROM source METADATA
     recommendedQuerySuggestions = getRecommendedQueriesSuggestionsFromTemplates('', 'dateField');
     // While a word is typed, what can come there is offered: the editor filters by the word.
-    testSuggestions('FROM index1 M/', [
-      'METADATA ',
-      '\n',
-      '| ',
-      ', ',
-      ...getRecommendedQueriesSuggestionsFromTemplates('', 'dateField', 'textField').map(
-        (q) => q.queryString
-      ),
-    ]);
+    testSuggestions('FROM index1 M/', ['METADATA ', '\n', '| ', ', ']);
 
     // FROM source METADATA field
     testSuggestions('FROM index1 METADATA _/', METADATA_FIELDS);
@@ -1013,13 +1005,7 @@ describe('autocomplete', () => {
       'textField'
     );
     // FROM source METADATA
-    testSuggestions('FROM index1 M/', [
-      attachTriggerCommand('METADATA '),
-      '\n',
-      '| ',
-      ', ',
-      ...recommendedQuerySuggestions.map((q) => q.queryString),
-    ]);
+    testSuggestions('FROM index1 M/', [attachTriggerCommand('METADATA '), '\n', '| ', ', ']);
 
     describe('ENRICH', () => {
       testSuggestions(
