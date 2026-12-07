@@ -82,24 +82,31 @@ describe('the spec engine', () => {
 
   it('runs the code of a command in one place: where a query in brackets is made of commands', () => {
     // However the code of a command is reached: by asking for its methods, or through them.
-    const RUNS_A_COMMAND = /getCommandMethods|\.methods\b|\.autocomplete\s*\(/;
+    const RUNS_A_COMMAND = /getCommandMethods|methodsOf|\.methods\b|\.autocomplete\s*\(/;
 
-    expect(
-      files.filter(({ source }) => RUNS_A_COMMAND.test(source)).map(({ name }) => name)
-    ).toEqual([join('slots', 'subquery_continuing.ts')]);
-  });
-
-  it('asks the registry what commands there are in the places listed, and nowhere else', () => {
+    // The file that asks the registry for the methods, and the one that runs them.
     expect(
       files
-        .filter(({ source }) => source.includes('esqlCommandRegistry'))
+        .filter(({ source }) => RUNS_A_COMMAND.test(source))
         .map(({ name }) => name)
         .sort()
-    ).toEqual([
-      'command_name.ts',
-      join('slots', 'entities', 'source.ts'),
-      join('slots', 'subquery_continuing.ts'),
-    ]);
+    ).toEqual(['known_commands.ts', join('slots', 'subquery_continuing.ts')]);
+  });
+
+  it('asks the registry what commands there are in one place, and nowhere else', () => {
+    expect(
+      files.filter(({ source }) => source.includes('esqlCommandRegistry')).map(({ name }) => name)
+    ).toEqual(['known_commands.ts']);
+  });
+
+  it('brings in the registry of commands in one file only, and loads it before neither', () => {
+    // The registry holds the specs and the code that reads them asks the registry for the
+    // other commands: where each is loaded first is left open by asking only when called.
+    const VALUE_IMPORT = /^import \{[^}]*\} from '(?:\.\.\/)+registry';$/m;
+
+    expect(files.filter(({ source }) => VALUE_IMPORT.test(source)).map(({ name }) => name)).toEqual(
+      ['known_commands.ts']
+    );
   });
 
   it('lists the keywords in one place, where a keyword can be spelt as a command is', () => {
@@ -148,7 +155,7 @@ describe('the spec engine', () => {
   it('lists the languages of a query in one place, where one can be spelt as a command is', () => {
     expect(
       files.filter(({ source }) => LANGUAGE_LIST.test(source)).map(({ name }) => name)
-    ).toEqual(['slot_types.ts']);
+    ).toEqual([join('slot_types', 'embedded.ts')]);
   });
 
   it('names no command', () => {

@@ -9,9 +9,9 @@
 
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { withAutoSuggest } from '../definitions/utils/autocomplete/helpers';
-import { esqlCommandRegistry } from '../registry';
 import type { ISuggestionItem } from '../registry/types';
 import { write } from './format';
+import { commandNamed } from './known_commands';
 
 /*
  * The name of a command that is written in several words, as a type and a name: while it is
@@ -26,7 +26,7 @@ interface Name {
 
 /** The names a command is written under: one for each of its types, where it has types. */
 const namesOf = (command: ESQLAstAllCommands): Name[] => {
-  const definition = esqlCommandRegistry.getCommandByName(command.name);
+  const definition = commandNamed(command.name);
 
   if (!definition) {
     return [];

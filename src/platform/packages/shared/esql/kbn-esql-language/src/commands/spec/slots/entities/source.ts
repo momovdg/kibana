@@ -8,7 +8,6 @@
  */
 
 import { SOURCES_TYPES } from '@kbn/esql-types';
-import { esqlCommandRegistry } from '../../../registry';
 import type { ICommandContext, ISuggestionItem } from '../../../registry/types';
 import { ReplacementRangeStrategyKind } from '../../../../language/autocomplete/utils/prefix_range';
 import {
@@ -22,6 +21,7 @@ import {
 } from '../../../definitions/utils/sources';
 import { getIndicesBrowserSuggestion } from '../../../definitions/utils/autocomplete/resource_browser_suggestions';
 import { getRecommendedQueriesSuggestions } from '../../../registry/options/recommended_queries';
+import { timeSeriesCommandName } from '../../known_commands';
 import type { EntityEnv, EntityKindDefinition } from './types';
 
 const NO_EXTENSIONS = { recommendedFields: [], recommendedQueries: [] };
@@ -75,10 +75,6 @@ const namesOf = (context: ICommandContext | undefined): Set<string> => {
 const insideOf = (name: string, context: ICommandContext | undefined) =>
   visibleSources(context).sources.find((source) => source.name === name)?.dataStreams;
 
-/** The command that reads time series, as it is written. */
-const timeSeriesCommand = (): string | undefined =>
-  esqlCommandRegistry.getTimeseriesCommandNames()[0]?.toUpperCase();
-
 /**
  * What a query reads from: an index, a view, a dataset, or a query in brackets that was given
  * a name. An index that holds time series is read by the command for time series.
@@ -103,7 +99,7 @@ export const source: EntityKindDefinition<'source'> = {
     const timeSeries = new Set(
       sources.filter(({ type }) => type === SOURCES_TYPES.TIMESERIES).map(({ name }) => name)
     );
-    const command = timeSeriesCommand();
+    const command = timeSeriesCommandName();
 
     return {
       entities: [

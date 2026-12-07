@@ -32,10 +32,15 @@ const namesOf = (type: FunctionDefinitionTypes): string[] =>
  * The aggregations that cannot come where the cursor is: an aggregation takes none inside it,
  * and one over time takes none of either kind.
  *
- * TO CHECK AGAINST ELASTICSEARCH, by hand: this is narrower than what the editor did before,
+ * Not yet checked against Elasticsearch: this is narrower than what the editor did before,
  * which offered no aggregation once one was written anywhere in the item, and no function
- * that the item already called. Queries to try are listed in the plan of this work, under
- * "Manual checks against Elasticsearch".
+ * that the item already called. Where Elasticsearch rejects what this allows, the old, wider
+ * rule is right and comes back. What to try, with what is expected:
+ * - valid: `STATS ROUND(AVG(a)) + ROUND(MAX(b))`, `STATS AVG(a), AVG(b)`,
+ *   `STATS x = AVG(a) + AVG(a)`;
+ * - an error: `STATS AVG(MAX(a))`, `STATS AVG(ROUND(MAX(a)))`;
+ * - over a time series: `TS x | STATS AVG(RATE(c))` is valid, `STATS RATE(AVG(c))` and
+ *   `STATS AVG(RATE(RATE(c)))` are errors.
  */
 const nestedAggregations = (open: Open): FunctionDefinitionTypes[] => {
   if (isInside(TIME_SERIES_AGG, open)) {

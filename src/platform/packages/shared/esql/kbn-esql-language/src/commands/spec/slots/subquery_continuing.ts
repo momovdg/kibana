@@ -9,13 +9,13 @@
 
 import { Walker, isSubQuery } from '@elastic/esql';
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
-import { esqlCommandRegistry } from '../../registry';
 import { isCommandAllowed } from '../../registry/gates';
 import { withAutoSuggest } from '../../definitions/utils/autocomplete/helpers';
 import { pipePrecedesCurrentWord, pipeTouchesCurrentWord } from '../../definitions/utils/shared';
 import { getCommandAutocompleteDefinitions } from '../../registry/complete_items';
 import type { ISuggestionItem } from '../../registry/types';
 import { BRACKETS, afterWritten, withSymbol } from '../format';
+import { commandNamed, methodsOf, processingCommandNames } from '../known_commands';
 import type { OfferContext } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import type { SubquerySlot } from '../slot_types';
@@ -63,11 +63,10 @@ const offerCommands = (
       ...written.map(({ name }) => name),
     ],
   };
-  const names = esqlCommandRegistry
-    .getProcessingCommandNames()
+  const names = processingCommandNames()
     .filter((name) => !notInItself || name !== command.name)
     .filter((name) => {
-      const known = esqlCommandRegistry.getCommandByName(name);
+      const known = commandNamed(name);
 
       return known !== undefined && isCommandAllowed(known, gates);
     });
@@ -114,7 +113,7 @@ export const offerContinuing = async (
   }
 
   // The command reads the whole query: what is written after the cursor counts for it.
-  const { autocomplete } = esqlCommandRegistry.getCommandMethods(current.name) ?? {};
+  const { autocomplete } = methodsOf(current.name) ?? {};
 
   return (await autocomplete?.(query, current, callbacks, context.context, cursorPosition)) ?? [];
 };
