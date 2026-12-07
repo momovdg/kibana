@@ -10,6 +10,22 @@
 import type { ESQLAstAllCommands } from '@elastic/esql/types';
 import { depthOf, lex, ofCommand, wordsOfName, type SpecToken } from './tokens';
 
+/*
+ * "The word being typed" is asked in several places, and they are not one question:
+ * - Where the word is, and what it is made of: here (`WORD`, `GOES_ON`), and for what is left of
+ *   it after the cursor in `written_next.ts`. The second breaks on `;` and `|` too and takes
+ *   no colon, because it reads text that is not yet tokens.
+ * - Whether a token is a name: `isName` in `tokens.ts`, from the lexer; whether some tokens can
+ *   be one, for a value: `canBeName` in `value_rules.ts`.
+ * - Whether the word is more than a name, so that only what reads text can take it:
+ *   `isMoreThanName` in `match.ts`; and whether it can still be the name a query is given:
+ *   `PLAIN_NAME` in `slots/embedded.ts`, which is the narrower, as a query name is an identifier.
+ * - Whether the word is all of a value: by what each role knows, a known column, a known entity
+ *   or a name of the language, in the slot of that role. Which longer names it can still become
+ *   is one rule, in `slots/typed_word.ts`.
+ * They differ on purpose: merging them would make one role's idea of a word the rule of all.
+ */
+
 /**
  * Where the cursor is, by what is right before it. At the start of something: after a space,
  * or right against what opens it, as a bracket. In a word that is still being typed. Or after
