@@ -12,6 +12,9 @@ The registry system allows ES|QL commands to be dynamically registered with:
 
 For detailed information about the registry implementation, see the [Registry README](./registry/README.md).
 
+### Autocomplete Specs
+The autocomplete of each command is generated from a declarative spec of its syntax. See the [Spec README](./spec/README.md).
+
 ### Command Definitions
 Each ES|QL command is defined with:
 - Supported parameters and their types

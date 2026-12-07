@@ -66,6 +66,21 @@ This interface defines the public API for the ESQL Command Registry.
 
 ---
 
+## Autocomplete from a spec
+
+The `autocomplete` method of a command is not written by hand. Each command describes its syntax
+in `registry/<command>/spec.ts`, and `createSpecAutocomplete(spec)` builds the method from it:
+
+```typescript
+// registry/limit/autocomplete.ts
+export const autocomplete = createSpecAutocomplete(limitSpec);
+```
+
+How to write a spec, how the engine reads it, and how to add a command are described in the
+[spec README](../spec/README.md).
+
+---
+
 ## Usage
 
 ### `CommandRegistry` Class
