@@ -137,6 +137,43 @@ describe('FROM in the editor', () => {
     expect((await recommending.at('FROM logs ▮')).labels).toContain('Slow requests');
     expect((await recommending.at('FROM articles ▮')).labels).not.toContain('Slow requests');
   });
+
+  it('offers a recommended query that stands alone as the whole query, with what Kibana says of it', async () => {
+    const recommending = createEditor({
+      recommendedQueries: {
+        logs: [
+          { name: 'Slow requests', query: 'FROM logs | WHERE duration > 1' },
+          {
+            name: 'Errors by host',
+            query: 'FROM logs | WHERE status >= 500 | STATS COUNT(*) BY host.name',
+            description: 'Counts the failed requests of each host',
+            isStandalone: true,
+          },
+        ],
+      },
+    });
+    const { item, accept } = await recommending.at('FROM logs ▮');
+
+    // A query that goes on from the source is written after it.
+    expect(accept('Slow requests')).toBe('FROM logs\n| WHERE duration > 1▮');
+    expect(item('Slow requests').command).toBeUndefined();
+    // One that stands alone writes nothing: the editor is told to put it in place of the query.
+    expect(accept('Errors by host')).toBe('FROM logs▮');
+    expect(item('Errors by host')).toMatchObject({
+      text: '',
+      documentation: { value: 'Counts the failed requests of each host' },
+      command: {
+        id: 'esql.recommendedQuery.accept',
+        arguments: [
+          {
+            queryLabel: 'Errors by host',
+            queryText: 'FROM logs\n  | WHERE status >= 500\n  | STATS COUNT(*) BY host.name',
+          },
+        ],
+      },
+    });
+  });
+
   it('reads a query in brackets as a source, among others', async () => {
     expect((await editor.at('FROM ▮')).accept('(FROM ...)')).toBe('FROM (FROM ▮)');
     expect((await editor.at('FROM (FROM logs | WHERE status == 200), ▮')).labels).toEqual([
