@@ -13,14 +13,12 @@ import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting
 
 export const buildValueDefinitions = (
   values: string[],
-  options?: { advanceCursorAndOpenSuggestions?: boolean; addComma?: boolean }
+  options?: { openSuggestions?: boolean; addComma?: boolean }
 ): ISuggestionItem[] =>
   values.map((value) => {
     const suggestion: ISuggestionItem = {
       label: `"${value}"`,
-      text: `"${value}"${options?.addComma ? ',' : ''}${
-        options?.advanceCursorAndOpenSuggestions ? ' ' : ''
-      }`,
+      text: `"${value}"${options?.addComma ? ',' : ''}`,
       detail: i18n.translate('esqlLanguage.esql.autocomplete.valueDefinition', {
         defaultMessage: 'Literal value',
       }),
@@ -28,5 +26,5 @@ export const buildValueDefinitions = (
       category: SuggestionCategory.VALUE,
     };
 
-    return options?.advanceCursorAndOpenSuggestions ? withAutoSuggest(suggestion) : suggestion;
+    return options?.openSuggestions ? withAutoSuggest(suggestion) : suggestion;
   });

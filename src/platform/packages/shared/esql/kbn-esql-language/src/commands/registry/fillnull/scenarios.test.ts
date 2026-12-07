@@ -62,6 +62,21 @@ describe('FILLNULL in the editor', () => {
     expect(accept('Insert value placeholder')).toBe('FROM logs | FILLNULL "▮value"');
     expect(accept('DEFAULT')).toBe('FROM logs | FILLNULL DEFAULT ▮');
   });
+  it('goes on right against a pattern: no column completes it', async () => {
+    const afterPattern = await editor.at('FROM logs | FILLNULL 0 ON st*▮');
+
+    expect(afterPattern.shown).toEqual(['New line ⏎', '|', ',']);
+    expect(afterPattern.accept(',')).toBe('FROM logs | FILLNULL 0 ON st*, ▮');
+    expect(afterPattern.accept('|')).toBe('FROM logs | FILLNULL 0 ON st* | ▮');
+    expect((await editor.at('FROM logs | FILLNULL 0 ON bytes, *.ip▮')).shown).toEqual([
+      'New line ⏎',
+      '|',
+      ',',
+    ]);
+    // `*` alone stands for them all: nothing is listed after it.
+    expect((await editor.at('FROM logs | FILLNULL 0 ON *▮')).shown).toEqual(['New line ⏎', '|']);
+  });
+
   it('lists no other column once all of them are filled', async () => {
     expect((await editor.at('FROM logs | FILLNULL 0 ON * ▮')).labels).toEqual(['New line ⏎', '|']);
     expect((await editor.at('FROM logs | FILLNULL 0 ON bytes ▮')).labels).toEqual([

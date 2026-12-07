@@ -120,7 +120,6 @@ export type GetColumnsByTypeFn = (
   type: Readonly<string> | Readonly<string[]>,
   ignored?: string[],
   options?: {
-    advanceCursor?: boolean;
     openSuggestions?: boolean;
     addComma?: boolean;
     variableType?: ESQLVariableType;

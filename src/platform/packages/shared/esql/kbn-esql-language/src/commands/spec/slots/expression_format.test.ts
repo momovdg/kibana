@@ -59,11 +59,23 @@ describe('the spacing of what an expression offers', () => {
     ['a function with its brackets', item('ABS($0)', { kind: 'Function', asSnippet: true })],
     ['an operator with its operand', item('AND $0', { kind: 'Operator', asSnippet: true })],
     ['a name with its assignment', item('col0 = ')],
-    ['a value with its comma', item('"day", ', { kind: 'Constant' })],
     ['a key with its colon', item('"boost": ', { kind: 'Constant' })],
   ])('leaves %s as it is', (_name, given) => {
     expect(formatExpressionItem(given, afterSpace)).toBe(given);
   });
+
+  it.each([
+    ['a value', item('"day",', { kind: 'Constant' }), '"day", '],
+    ['a column', item('status,', { kind: 'Variable' }), 'status, '],
+    ['a function with its brackets', item('NOW(),', { kind: 'Function' }), 'NOW(), '],
+    ['a function to fill in', item('ABS($0),', { kind: 'Function', asSnippet: true }), 'ABS($0), '],
+  ])(
+    'writes the comma %s comes with as every comma: with a space after it',
+    (_name, given, text) => {
+      expect(formatExpressionItem(given, afterSpace).text).toBe(text);
+      expect(formatExpressionItem(given, inBrackets).text).toBe(text);
+    }
+  );
 
   it('leaves a control that stands for a function as it is: its bracket comes against it', () => {
     const control = item('??function', { kind: 'Constant' });

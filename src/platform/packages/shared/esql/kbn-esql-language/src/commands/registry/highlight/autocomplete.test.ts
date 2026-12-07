@@ -14,12 +14,7 @@ import {
 import { autocomplete } from './autocomplete';
 
 const getQueryTextSnippet = () => '"${0:The text to highlight}"';
-import {
-  onCompleteItem,
-  withCompleteItem,
-  pipeCompleteItem,
-  newLineCompleteItem,
-} from '../complete_items';
+import { withCompleteItem, newLineCompleteItem } from '../complete_items';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 import { buildConstantsDefinitions } from '../../definitions/utils/literals';
@@ -164,12 +159,7 @@ describe('HIGHLIGHT Autocomplete', () => {
     test('suggests ON, WITH and the end of the command after a complete string query', async () => {
       await expectHighlightSuggestions(
         buildHighlightQuery({ query: '"search query"' }) + ' ',
-        [
-          onCompleteItem.text,
-          withCompleteItem.text,
-          newLineCompleteItem.text,
-          pipeCompleteItem.text,
-        ],
+        ['ON ', withCompleteItem.text, newLineCompleteItem.text, '| '],
         mockCallbacks
       );
     });
@@ -178,12 +168,7 @@ describe('HIGHLIGHT Autocomplete', () => {
       await expectHighlightSuggestions(
         'from a | highlight ',
         {
-          contains: [
-            onCompleteItem.text,
-            withCompleteItem.text,
-            newLineCompleteItem.text,
-            pipeCompleteItem.text,
-          ],
+          contains: ['ON ', withCompleteItem.text, newLineCompleteItem.text, '| '],
         },
         mockCallbacks
       );
@@ -193,12 +178,7 @@ describe('HIGHLIGHT Autocomplete', () => {
       await expectHighlightSuggestions(
         'from a | highlight prefix = "hl_" ',
         {
-          contains: [
-            onCompleteItem.text,
-            withCompleteItem.text,
-            newLineCompleteItem.text,
-            pipeCompleteItem.text,
-          ],
+          contains: ['ON ', withCompleteItem.text, newLineCompleteItem.text, '| '],
         },
         mockCallbacks
       );
@@ -208,7 +188,7 @@ describe('HIGHLIGHT Autocomplete', () => {
       await expectHighlightSuggestions(
         'from a | highlight MATCH(',
         {
-          notContains: [onCompleteItem.text, withCompleteItem.text, pipeCompleteItem.text],
+          notContains: ['ON ', withCompleteItem.text, '| '],
         },
         mockCallbacks
       );
@@ -217,7 +197,7 @@ describe('HIGHLIGHT Autocomplete', () => {
     test('suggests ON keyword after a complete MATCH() query', async () => {
       await expectHighlightSuggestions(
         buildHighlightQuery({ query: 'MATCH(textField, "ring")' }) + ' ',
-        { contains: [onCompleteItem.text] },
+        { contains: ['ON '] },
         mockCallbacks
       );
     });
@@ -238,11 +218,7 @@ describe('HIGHLIGHT Autocomplete', () => {
         buildHighlightQuery({ query: '"search query"', onClause: 'keywordField' }),
         {
           // A field typed in full comes with what follows it.
-          contains: [
-            'keywordField, ',
-            `keywordField ${withCompleteItem.text}`,
-            `keywordField ${pipeCompleteItem.text}`,
-          ],
+          contains: ['keywordField, ', `keywordField ${withCompleteItem.text}`, `keywordField | `],
         },
         mockCallbacks
       );
@@ -288,7 +264,7 @@ describe('HIGHLIGHT Autocomplete', () => {
     test('only suggests WITH or the end of the command after *', async () => {
       await expectHighlightSuggestions(
         buildHighlightQuery({ query: '"search query"', onClause: '* ' }),
-        [withCompleteItem.text, newLineCompleteItem.text, pipeCompleteItem.text],
+        [withCompleteItem.text, newLineCompleteItem.text, '| '],
         mockCallbacks
       );
     });
@@ -384,7 +360,7 @@ describe('HIGHLIGHT Autocomplete', () => {
           onClause: 'textField',
           withClause: '{ "encoder": "html" }',
         }) + ' ',
-        [newLineCompleteItem.text, pipeCompleteItem.text],
+        [newLineCompleteItem.text, '| '],
         mockCallbacks
       );
     });

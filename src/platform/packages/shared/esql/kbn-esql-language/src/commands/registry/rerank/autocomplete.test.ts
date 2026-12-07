@@ -12,13 +12,7 @@ import {
   getMockCallbacks,
 } from '../../../__tests__/commands/context_fixtures';
 import { autocomplete } from './autocomplete';
-import {
-  onCompleteItem,
-  pipeCompleteItem,
-  commaCompleteItem,
-  withCompleteItem,
-  assignCompletionItem,
-} from '../complete_items';
+import { commaCompleteItem, withCompleteItem } from '../complete_items';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 import { buildConstantsDefinitions } from '../../definitions/utils/literals';
@@ -51,7 +45,7 @@ const NEXT_ACTIONS = [
   '\n',
   withCompleteItem.text,
   commaCompleteItem.text.endsWith(' ') ? commaCompleteItem.text : `${commaCompleteItem.text} `,
-  pipeCompleteItem.text,
+  '| ',
 ];
 
 const NEXT_ACTIONS_EXPRESSIONS = [...NEXT_ACTIONS, ...addPlaceholder(OPERATOR_SUGGESTIONS.LOGICAL)];
@@ -151,9 +145,7 @@ describe('RERANK Autocomplete', () => {
     });
 
     test('suggests ON keyword after complete query', async () => {
-      await expectRerankSuggestions(buildRerankQuery({ query: '"search query"' }) + ' ', [
-        onCompleteItem.text,
-      ]);
+      await expectRerankSuggestions(buildRerankQuery({ query: '"search query"' }) + ' ', ['ON ']);
     });
 
     test('suggests assignment operator after target field name', async () => {
@@ -170,7 +162,7 @@ describe('RERANK Autocomplete', () => {
     test('suggests ON after complete target field assignment', async () => {
       await expectRerankSuggestions(
         buildRerankQuery({ targetField: 'col0', targetAssignment: '"query"' }) + ' ',
-        [onCompleteItem.text]
+        ['ON ']
       );
     });
 
@@ -266,7 +258,7 @@ describe('RERANK Autocomplete', () => {
           onClause: complexExpression + ' ',
         }) + ' ';
 
-      await expectRerankSuggestions(query, [assignCompletionItem.text]);
+      await expectRerankSuggestions(query, ['= ']);
     });
 
     test('handles complex nested boolean expressions', async () => {
@@ -356,7 +348,7 @@ describe('RERANK Autocomplete', () => {
           withClause: '{ "inference_id": "inference_1" }',
         }) + ' ';
 
-      await expectRerankSuggestions(query, ['\n', pipeCompleteItem.text]);
+      await expectRerankSuggestions(query, ['\n', '| ']);
     });
 
     test('suggests inference endpoints as the values for inference_id', async () => {

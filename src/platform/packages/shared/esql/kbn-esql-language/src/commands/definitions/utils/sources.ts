@@ -326,7 +326,7 @@ export const specialIndicesToSuggestions = (
     mainSuggestions.push(
       withAutoSuggest({
         label: index.name,
-        text: index.name + ' ',
+        text: index.name,
         kind: 'Issue',
         detail: i18n.translate('esqlLanguage.esql.autocomplete.sourceDefinition', {
           defaultMessage: '{type}',

@@ -12,13 +12,7 @@ import {
   getMockCallbacks,
 } from '../../../__tests__/commands/context_fixtures';
 import { autocomplete } from './autocomplete';
-import {
-  onCompleteItem,
-  withCompleteItem,
-  pipeCompleteItem,
-  newLineCompleteItem,
-  assignCompletionItem,
-} from '../complete_items';
+import { withCompleteItem, newLineCompleteItem } from '../complete_items';
 import { expectSuggestions, suggest } from '../../../__tests__/commands/autocomplete';
 import type { ICommandCallbacks } from '../types';
 
@@ -99,7 +93,7 @@ describe('DENSE_VECTOR Autocomplete', () => {
       await expectDenseVectorSuggestions(
         'from a | dense_vector vec',
         // Right against the name, it starts with a space.
-        { contains: [` ${assignCompletionItem.text}`] },
+        { contains: [` = `] },
         mockCallbacks
       );
     });
@@ -119,11 +113,7 @@ describe('DENSE_VECTOR Autocomplete', () => {
         'from a | dense_vector keywordField',
         {
           // A field typed in full comes with what follows it.
-          contains: [
-            'keywordField, ',
-            `keywordField ${withCompleteItem.text}`,
-            `keywordField ${pipeCompleteItem.text}`,
-          ],
+          contains: ['keywordField, ', `keywordField ${withCompleteItem.text}`, `keywordField | `],
         },
         mockCallbacks
       );
@@ -160,7 +150,7 @@ describe('DENSE_VECTOR Autocomplete', () => {
     test('suggests continuations, but no comma, after the assigned field', async () => {
       await expectDenseVectorSuggestions(
         'from a | dense_vector vec = textField ',
-        [withCompleteItem.text, newLineCompleteItem.text, pipeCompleteItem.text],
+        [withCompleteItem.text, newLineCompleteItem.text, '| '],
         mockCallbacks
       );
     });
@@ -217,7 +207,7 @@ describe('DENSE_VECTOR Autocomplete', () => {
     test('suggests only ON right against the suffix, with a space before it', async () => {
       await expectDenseVectorSuggestions(
         'from a | dense_vector suffix = "_dense_vector"',
-        [` ${onCompleteItem.text}`],
+        [` ON `],
         mockCallbacks
       );
     });
@@ -238,7 +228,7 @@ describe('DENSE_VECTOR Autocomplete', () => {
       // keystroke — otherwise the field list appears mid-word.
       'from a | dense_vector suffix = "_dv" O',
     ])('suggests only ON while the suffix clause awaits it: %s', async (query) => {
-      await expectDenseVectorSuggestions(query, [onCompleteItem.text], mockCallbacks);
+      await expectDenseVectorSuggestions(query, ['ON '], mockCallbacks);
     });
 
     test('suggests text and keyword fields after ON', async () => {
@@ -265,7 +255,7 @@ describe('DENSE_VECTOR Autocomplete', () => {
     test('suggests continuations after a field in the ON list', async () => {
       await expectDenseVectorSuggestions(
         'from a | dense_vector suffix = "_dv" ON textField ',
-        [newLineCompleteItem.text, pipeCompleteItem.text, ', ', withCompleteItem.text],
+        [newLineCompleteItem.text, '| ', ', ', withCompleteItem.text],
         mockCallbacks
       );
     });
@@ -334,7 +324,7 @@ describe('DENSE_VECTOR Autocomplete', () => {
     test('suggests only pipe and newline after a complete map', async () => {
       await expectDenseVectorSuggestions(
         'from a | dense_vector textField WITH { "inference_id": "inference_1" } ',
-        [newLineCompleteItem.text, pipeCompleteItem.text],
+        [newLineCompleteItem.text, '| '],
         mockCallbacks
       );
     });

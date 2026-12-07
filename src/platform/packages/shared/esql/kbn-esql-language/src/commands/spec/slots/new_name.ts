@@ -40,13 +40,13 @@ const buildMadeUpName = (expected: ExpectedSlot, context: OfferContext): ISugges
   if (expected.naming?.role === 'subquery') {
     const subqueryName = getNextNamedSubqueryName(context.context?.namedSubqueries);
 
-    return { ...getNewNamedSubquerySuggestion(subqueryName), text: subqueryName };
+    return getNewNamedSubquerySuggestion(subqueryName);
   }
 
   const taken = fieldsNamed(expected, context);
   const name = context.callbacks?.getSuggestedUserDefinedColumnName?.(taken) || '';
 
-  return { ...getNewUserDefinedColumnSuggestion(name), text: name };
+  return getNewUserDefinedColumnSuggestion(name);
 };
 
 /**

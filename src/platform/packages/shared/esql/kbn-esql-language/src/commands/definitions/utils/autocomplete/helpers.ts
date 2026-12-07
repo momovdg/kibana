@@ -69,7 +69,6 @@ export function findPreviousWord(text: string) {
 interface FieldSuggestionsOptions {
   ignoreColumns?: string[];
   values?: boolean;
-  addSpaceAfterField?: boolean;
   openSuggestions?: boolean;
   addComma?: boolean;
   canBeMultiValue?: boolean;
@@ -83,7 +82,6 @@ export async function getFieldsSuggestions(
   const {
     ignoreColumns = [],
     values = false,
-    addSpaceAfterField = false,
     openSuggestions = false,
     addComma = false,
     canBeMultiValue = false,
@@ -96,7 +94,6 @@ export async function getFieldsSuggestions(
   })();
 
   return (await getFieldsByType(types, ignoreColumns, {
-    advanceCursor: addSpaceAfterField,
     openSuggestions,
     addComma,
     variableType,

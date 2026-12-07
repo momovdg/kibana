@@ -400,7 +400,7 @@ describe('EVAL Autocomplete', () => {
           { scalar: true },
           undefined,
           ['concat']
-        ).map((v) => `${v},`),
+        ).map((v) => `${v}, `),
       ],
       mockCallbacks
     );
@@ -430,7 +430,7 @@ describe('EVAL Autocomplete', () => {
         ...getFieldNamesByType('ip'),
         ...getFunctionSignaturesByReturnType(Location.EVAL, 'ip', { scalar: true }, undefined, [
           'cidr_match',
-        ]).map((v) => `${v},`),
+        ]).map((v) => `${v}, `),
       ],
       mockCallbacks
     );

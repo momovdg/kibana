@@ -32,7 +32,7 @@ export async function suggestAfterNot(ctx: ExpressionContext): Promise<ISuggesti
 
     await builder.addFields({
       types: ['boolean'],
-      addSpaceAfterField: true,
+      openSuggestions: true,
     });
 
     builder.addFunctions({

@@ -13,7 +13,7 @@ import {
   getFunctionSignaturesByReturnType,
   suggest,
 } from '../../../__tests__/commands/autocomplete';
-import { assignCompletionItem, pipeCompleteItem, withCompleteItem } from '../complete_items';
+import { withCompleteItem } from '../complete_items';
 import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
 import { autocomplete } from './autocomplete';
@@ -65,7 +65,7 @@ describe('USER_AGENT Autocomplete', () => {
   });
 
   it('suggests = after the target field name', async () => {
-    await expectUserAgentSuggestions('FROM a | USER_AGENT ua ', [assignCompletionItem.text]);
+    await expectUserAgentSuggestions('FROM a | USER_AGENT ua ', ['= ']);
   });
 
   it('suggests string fields and string functions after the assignment operator', async () => {
@@ -102,7 +102,7 @@ describe('USER_AGENT Autocomplete', () => {
           scalar: true,
         })
           .filter((s) => !s.startsWith('CONCAT('))
-          .map((s) => `${s},`),
+          .map((s) => `${s}, `),
       ],
       mockCallbacks
     );
@@ -116,14 +116,14 @@ describe('USER_AGENT Autocomplete', () => {
     );
     const texts = results.map((r) => r.text);
     expect(texts).not.toContain(withCompleteItem.text);
-    expect(texts).not.toContain(pipeCompleteItem.text);
+    expect(texts).not.toContain('| ');
   });
 
   it('suggests WITH and pipe after a complete expression', async () => {
     await expectUserAgentSuggestions('FROM a | USER_AGENT ua = keywordField ', [
       '\n',
       withCompleteItem.text,
-      pipeCompleteItem.text,
+      '| ',
     ]);
   });
 
@@ -188,7 +188,7 @@ describe('USER_AGENT Autocomplete', () => {
   it('suggests pipe after a complete options map', async () => {
     await expectUserAgentSuggestions(
       'FROM a | USER_AGENT ua = keywordField WITH { "extract_device_type": true } ',
-      ['\n', pipeCompleteItem.text]
+      ['\n', '| ']
     );
   });
 });

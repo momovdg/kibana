@@ -224,7 +224,6 @@ async function handleIncompleteOperator(
       .addFields({
         types: typeToUse,
         values: useValueType,
-        addSpaceAfterField: options.addSpaceAfterOperator ?? false,
         openSuggestions: options.openSuggestions ?? false,
       })
       .then((b) =>
@@ -234,11 +233,10 @@ async function handleIncompleteOperator(
             includeDateLiterals: true,
             includeCompatibleLiterals: false,
             addComma: false,
-            advanceCursorAndOpenSuggestions: options.openSuggestions ?? false,
+            openSuggestions: options.openSuggestions ?? false,
           })
           .addFunctions({
             types: typeToUse,
-            addSpaceAfterFunction: options.addSpaceAfterOperator ?? false,
           })
       );
   }

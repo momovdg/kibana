@@ -15,12 +15,7 @@ import {
   getFunctionSignaturesByReturnType,
   getOperatorSuggestions,
 } from '../../../__tests__/commands/autocomplete';
-import {
-  defaultLimitValueSuggestions,
-  pipeCompleteItem,
-  commaCompleteItem,
-  byCompleteItem,
-} from '../complete_items';
+import { defaultLimitValueSuggestions, commaCompleteItem } from '../complete_items';
 import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
 import { comparisonFunctions, arithmeticOperators } from '../../definitions/all_operators';
@@ -72,11 +67,7 @@ describe('LIMIT Autocomplete', () => {
     });
 
     test('suggests BY and pipe after number', async () => {
-      await limitExpectSuggestions('from a | limit 4 ', [
-        byCompleteItem.text,
-        pipeCompleteItem.text,
-        '\n',
-      ]);
+      await limitExpectSuggestions('from a | limit 4 ', ['BY ', '| ', '\n']);
     });
   });
 
@@ -95,7 +86,7 @@ describe('LIMIT Autocomplete', () => {
       ].filter((op) => op !== '-');
 
       await limitExpectSuggestions('from a | limit 10 by integerField ', [
-        pipeCompleteItem.text,
+        '| ',
         commaWithSpaceText,
         '\n',
         ...operatorSuggestions,
@@ -114,11 +105,7 @@ describe('LIMIT Autocomplete', () => {
 
   describe('LIMIT <param>', () => {
     test('suggests BY and pipe after parameter', async () => {
-      await limitExpectSuggestions('from a | limit ?rows ', [
-        byCompleteItem.text,
-        pipeCompleteItem.text,
-        '\n',
-      ]);
+      await limitExpectSuggestions('from a | limit ?rows ', ['BY ', '| ', '\n']);
     });
   });
 });

@@ -355,7 +355,7 @@ describe('STATS Autocomplete', () => {
               {
                 scalar: true,
               }
-            ).map((f) => `${f},`),
+            ).map((f) => `${f}, `),
           ],
           mockCallbacks
         );
@@ -516,7 +516,7 @@ describe('STATS Autocomplete', () => {
           { agg: true, timeseriesAgg: true },
           undefined,
           ['sparkline']
-        ).map((s) => `${s},`);
+        ).map((s) => `${s}, `);
 
         await statsExpectSuggestions(
           'from a | stats SPARKLINE(',

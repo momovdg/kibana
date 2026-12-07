@@ -38,7 +38,6 @@ import { shouldSuggestComma, type CommaContext } from './comma_decision_engine';
 interface FunctionSuggestionOptions {
   ignored?: string[];
   addComma?: boolean;
-  addSpaceAfterFunction?: boolean;
   constantGeneratingOnly?: boolean;
   suggestOnlyName?: boolean;
   functionTypes?: FunctionDefinitionTypes[];
@@ -56,7 +55,7 @@ interface LiteralSuggestionsOptions {
   includeDateLiterals?: boolean;
   includeCompatibleLiterals?: boolean;
   addComma?: boolean;
-  advanceCursorAndOpenSuggestions?: boolean;
+  openSuggestions?: boolean;
   supportsControls?: boolean;
   variables?: ESQLControlVariable[];
 }
@@ -74,16 +73,14 @@ export class SuggestionBuilder {
     types?: FunctionParameterType[];
     ignoredColumns?: string[];
     addComma?: boolean;
-    addSpaceAfterField?: boolean;
     openSuggestions?: boolean;
     values?: boolean;
     canBeMultiValue?: boolean;
   }): Promise<this> {
     const types = options?.types ?? ['any'];
     const addComma = options?.addComma ?? false;
-    const addSpaceAfterField = options?.addSpaceAfterField ?? addComma;
     const ignoredColumns = options?.ignoredColumns ?? [];
-    const openSuggestions = options?.openSuggestions ?? (addSpaceAfterField || addComma);
+    const openSuggestions = options?.openSuggestions ?? addComma;
     const values = options?.values;
     const canBeMultiValue = options?.canBeMultiValue ?? false;
 
@@ -91,7 +88,6 @@ export class SuggestionBuilder {
 
     const fieldSuggestions = await getFieldsSuggestions(types, getByType, {
       ignoreColumns: ignoredColumns,
-      addSpaceAfterField,
       openSuggestions,
       addComma,
       values,
@@ -105,7 +101,6 @@ export class SuggestionBuilder {
   addFunctions(options?: {
     types?: FunctionParameterType[];
     addComma?: boolean;
-    addSpaceAfterFunction?: boolean;
     constantGeneratingOnly?: boolean;
     excludeParentFunctions?: boolean;
     functionTypes?: FunctionDefinitionTypes[];
@@ -113,7 +108,6 @@ export class SuggestionBuilder {
     const types = options?.types ?? ['any'];
     const excludeParentFunctions = options?.excludeParentFunctions ?? false;
     const ignored = this.resolveIgnoredDefinitions(excludeParentFunctions);
-    const addSpaceAfterFunction = options?.addSpaceAfterFunction;
     const constantGeneratingOnly = options?.constantGeneratingOnly ?? false;
 
     const functionSuggestions = getFunctionsSuggestions({
@@ -123,7 +117,6 @@ export class SuggestionBuilder {
         ignored,
         addComma: options?.addComma,
         suggestOnlyName: this.context.options.isCursorFollowedByParens,
-        addSpaceAfterFunction,
         constantGeneratingOnly,
         functionTypes: options?.functionTypes,
       },
@@ -142,18 +135,18 @@ export class SuggestionBuilder {
     addComma?: boolean;
     includeDateLiterals?: boolean;
     includeCompatibleLiterals?: boolean;
-    advanceCursorAndOpenSuggestions?: boolean;
+    openSuggestions?: boolean;
   }): this {
     const types = options?.types ?? ['any'];
     const includeDateLiterals = options?.includeDateLiterals ?? true;
     const includeCompatibleLiterals = options?.includeCompatibleLiterals ?? true;
-    const advanceCursorAndOpenSuggestions = options?.advanceCursorAndOpenSuggestions ?? false;
+    const openSuggestions = options?.openSuggestions ?? false;
 
     const literals = getLiteralsSuggestions(types, this.context.location, {
       includeDateLiterals,
       includeCompatibleLiterals,
       addComma: options?.addComma,
-      advanceCursorAndOpenSuggestions,
+      openSuggestions,
       supportsControls: this.context.context?.supportsControls,
       variables: this.context.context?.variables,
     });
@@ -190,7 +183,7 @@ export class SuggestionBuilder {
     this.addLiterals({
       types,
       addComma: shouldAddComma,
-      advanceCursorAndOpenSuggestions: hasMoreMandatoryArgs,
+      openSuggestions: hasMoreMandatoryArgs,
       includeDateLiterals: false, // Date literals are added separately by the function-parameter flow
       includeCompatibleLiterals: true,
     });
@@ -333,7 +326,6 @@ function getFunctionsSuggestions({
     ignored = [],
     addComma = false,
     suggestOnlyName = false,
-    addSpaceAfterFunction = false,
     constantGeneratingOnly = false,
     functionTypes,
   } = options;
@@ -362,7 +354,7 @@ function getFunctionsSuggestions({
     );
   }
 
-  const textSuffix = (addComma ? ',' : '') + (addSpaceAfterFunction ? ' ' : '');
+  const textSuffix = addComma ? ',' : '';
 
   return filteredFunctions.map((fn) => {
     const suggestion = getFunctionSuggestion(fn);
@@ -406,7 +398,7 @@ function getLiteralsSuggestions(
     suggestions.push(
       ...getDateLiterals({
         addComma: options.addComma,
-        advanceCursorAndOpenSuggestions: options.advanceCursorAndOpenSuggestions,
+        openSuggestions: options.openSuggestions,
       })
     );
   }
@@ -417,7 +409,7 @@ function getLiteralsSuggestions(
         types,
         {
           addComma: options.addComma,
-          advanceCursorAndOpenSuggestions: options.advanceCursorAndOpenSuggestions,
+          openSuggestions: options.openSuggestions,
           supportsControls: options.supportsControls,
         },
         options.variables

@@ -354,7 +354,6 @@ export const buildColumnSuggestions = (
   columns: ESQLColumnData[],
   recommendedFieldsFromExtensions: RecommendedField[] = [],
   options?: {
-    advanceCursor?: boolean;
     openSuggestions?: boolean;
     addComma?: boolean;
     variableType?: ESQLVariableType;
@@ -387,8 +386,7 @@ export const buildColumnSuggestions = (
       label: column.name,
       text:
         getSafeInsertText(column.name, { asExpression: column.userDefined }) +
-        (options?.addComma ? ',' : '') +
-        (options?.advanceCursor ? ' ' : ''),
+        (options?.addComma ? ',' : ''),
       kind: 'Variable',
       detail: titleCaseType,
       category,

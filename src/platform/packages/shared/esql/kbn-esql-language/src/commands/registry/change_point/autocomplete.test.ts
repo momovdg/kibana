@@ -17,18 +17,12 @@ import {
 import type { ICommandCallbacks } from '../types';
 import { Location } from '../types';
 import { ESQL_NUMBER_TYPES } from '../../definitions/types';
-import {
-  byCompleteItem,
-  pipeCompleteItem,
-  commaCompleteItem,
-  onCompleteItem,
-  asCompletionItem,
-} from '../complete_items';
+import { commaCompleteItem } from '../complete_items';
 
-const BY = byCompleteItem.text;
-const ON = onCompleteItem.text;
-const AS = asCompletionItem.text;
-const PIPE = pipeCompleteItem.text;
+const BY = 'BY ';
+const ON = 'ON ';
+const AS = 'AS ';
+const PIPE = '| ';
 const COMMA = `${commaCompleteItem.text} `;
 
 const allScalarFunctionsForBy = getFunctionSignaturesByReturnType(

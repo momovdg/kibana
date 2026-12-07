@@ -132,7 +132,6 @@ async function getListValueSuggestions(
   await builder.addFields({
     types: argType ? [argType] : undefined,
     ignoredColumns,
-    addSpaceAfterField: true,
     openSuggestions: true,
   });
 

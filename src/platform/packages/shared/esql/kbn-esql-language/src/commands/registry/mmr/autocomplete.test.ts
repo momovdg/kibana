@@ -12,7 +12,7 @@ import {
   getFunctionSignaturesByReturnType,
   suggest,
 } from '../../../__tests__/commands/autocomplete';
-import { onCompleteItem, pipeCompleteItem, withCompleteItem } from '../complete_items';
+import { withCompleteItem } from '../complete_items';
 import type { ESQLColumnData, ICommandCallbacks } from '../types';
 import { Location } from '../types';
 import { autocomplete } from './autocomplete';
@@ -66,13 +66,13 @@ describe('MMR Autocomplete', () => {
   it('suggests query vector, dense-vector functions and ON after MMR keyword', async () => {
     await expectMmrSuggestionsContains('FROM a | MMR ', [
       '[${1:0.1}, ${2:0.2}]::dense_vector ',
-      onCompleteItem.text,
+      'ON ',
       ...getFunctionSignaturesByReturnType(Location.MMR, 'dense_vector', { scalar: true }),
     ]);
   });
 
   it('suggests ON after query vector', async () => {
-    await expectMmrSuggestions('FROM a | MMR [0.1, 0.2]::dense_vector ', [onCompleteItem.text]);
+    await expectMmrSuggestions('FROM a | MMR [0.1, 0.2]::dense_vector ', ['ON ']);
   });
 
   it('suggests only dense vector fields after ON', async () => {
@@ -87,9 +87,7 @@ describe('MMR Autocomplete', () => {
   });
 
   it('suggests ON while it is typed after a query vector', async () => {
-    await expectMmrSuggestionsContains('FROM a | MMR [0.1, 0.2]::dense_vector O', [
-      onCompleteItem.text,
-    ]);
+    await expectMmrSuggestionsContains('FROM a | MMR [0.1, 0.2]::dense_vector O', ['ON ']);
   });
 
   it('suggests columns for a query vector only inside a function', async () => {
@@ -153,7 +151,7 @@ describe('MMR Autocomplete', () => {
     const context = buildContextWithDenseVector();
     await expectMmrSuggestions(
       'FROM a | MMR ON denseField LIMIT 10 ',
-      ['\n', withCompleteItem.text, pipeCompleteItem.text],
+      ['\n', withCompleteItem.text, '| '],
       undefined,
       context
     );

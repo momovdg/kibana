@@ -88,7 +88,7 @@ const listedColumns = (
 /**
  * The columns of a slot. In a list where each is listed once, the ones already listed are
  * left out. A column typed in full comes with what follows it, next to the columns with a
- * longer name.
+ * longer name; so does a pattern, where `*` can stand for columns next to others.
  */
 export const offerColumns = async (
   slot: ColumnSlot,
@@ -105,10 +105,13 @@ export const offerColumns = async (
     format(column, endsItem ? 'listed' : 'value', position)
   );
 
+  // A pattern is whole as it is written: no column completes it.
+  const isPattern = wildcard === true && word?.text.includes(ALL_COLUMNS) === true;
+
   return offerAround(
     items,
     word?.text,
-    word !== undefined && isKnownColumn(slot, word.text, context),
+    word !== undefined && (isPattern || isKnownColumn(slot, word.text, context)),
     afterWord
   );
 };

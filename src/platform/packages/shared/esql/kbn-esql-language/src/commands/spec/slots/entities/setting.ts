@@ -14,10 +14,7 @@ import type { EntityKindDefinition } from './types';
 export const setting: EntityKindDefinition<'setting'> = {
   list: ({ callbacks }) => ({
     // Each is listed by its name: what follows it is the spec's to say.
-    entities: getSettingsCompletionItems(callbacks?.isServerless).map((item) => ({
-      ...item,
-      text: item.label,
-    })),
+    entities: getSettingsCompletionItems(callbacks?.isServerless),
   }),
   names: {
     exists: (name, { callbacks }) =>

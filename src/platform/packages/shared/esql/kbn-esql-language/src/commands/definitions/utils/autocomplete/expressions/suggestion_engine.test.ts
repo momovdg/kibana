@@ -75,3 +75,32 @@ describe('an expression that is one value, not an operation', () => {
     );
   });
 });
+
+describe('how what is offered is spaced', () => {
+  it.each([
+    ['where an expression starts', 'FROM a | WHERE ', Location.WHERE],
+    ['after an operator', 'FROM a | WHERE doubleField > ', Location.WHERE],
+    ['after NOT', 'FROM a | WHERE NOT ', Location.WHERE],
+    ['after a whole value', 'FROM a | WHERE doubleField ', Location.WHERE],
+    ['in the first argument of a function', 'FROM a | EVAL x = DATE_DIFF(', Location.EVAL],
+    ['in a later argument', 'FROM a | EVAL x = DATE_DIFF("day", ', Location.EVAL],
+    ['after a number that takes a unit', 'FROM a | EVAL x = DATE_TRUNC(1', Location.EVAL],
+    ['in a list of values', 'FROM a | WHERE keywordField IN (', Location.WHERE],
+  ])(
+    'is not said here, %s: no item starts or ends with a space',
+    async (_name, query, location) => {
+      const texts = (await itemsAt(query, location)).map(({ text }) => text);
+
+      expect(texts.length).toBeGreaterThan(0);
+      expect(texts.filter((text) => /^ | $/.test(text))).toEqual([]);
+    }
+  );
+
+  it('gives a value another one must follow its comma, with no space', async () => {
+    const texts = (await itemsAt('FROM a | EVAL x = DATE_DIFF(', Location.EVAL)).map(
+      ({ text }) => text
+    );
+
+    expect(texts).toContain('"day",');
+  });
+});

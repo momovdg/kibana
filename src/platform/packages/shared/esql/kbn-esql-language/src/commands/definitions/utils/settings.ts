@@ -28,7 +28,7 @@ export function getSettingsCompletionItems(isServerless?: boolean): ISuggestionI
       .map((setting) =>
         withAutoSuggest({
           label: setting.name,
-          text: `${setting.name} = `,
+          text: setting.name,
           kind: 'Reference',
           detail: setting.description,
           category: SuggestionCategory.VALUE,

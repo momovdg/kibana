@@ -10,12 +10,18 @@
 import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
 import type { ISuggestionItem } from '../../registry/types';
 import type { Cursor } from '../cursor';
-import { afterWritten, format } from '../format';
+import { afterWritten, format, withSymbol } from '../format';
 
-// A value that comes with the symbol after it, as `name = `, `"key": ` or `column, `.
-const WITH_ITS_SYMBOL = /[=:,]\s*$/;
+// A value that comes with the symbol after it, as `name = ` or `"key": `.
+const WITH_ITS_SYMBOL = /[=:]\s*$/;
+
+const COMMA = ',';
 
 const spaceAfter = (item: ISuggestionItem, isInBrackets: boolean): ISuggestionItem => {
+  // A value another one must follow comes with its comma, written as every comma is.
+  if (item.text.endsWith(COMMA)) {
+    return withSymbol({ ...item, text: item.text.slice(0, -COMMA.length) }, COMMA);
+  }
   if (item.asSnippet || WITH_ITS_SYMBOL.test(item.text)) {
     return item;
   }
@@ -41,9 +47,10 @@ interface ExpressionFormat {
 
 /**
  * An item of an expression, spaced by the rules every command shares. The code the commands
- * share for expressions says what can come; how it is spaced is decided here. What inserts
- * more than itself, as a function with its brackets or a value with its comma, keeps what it
- * has after it, and so does what a bracket comes right against.
+ * share for expressions says what can come, with no space around it; how it is spaced is
+ * decided here. What inserts more than itself, as a function with its brackets, keeps what it
+ * has after it, and so does what a bracket comes right against. The comma a value comes with
+ * is written as every comma is.
  */
 export const formatExpressionItem = (
   item: ISuggestionItem,

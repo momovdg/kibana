@@ -25,11 +25,11 @@ function buildCharCompleteItem(
   detail: string,
   {
     quoted,
-    advanceCursorAndOpenSuggestions,
+    openSuggestions,
     category,
   }: {
     quoted: boolean;
-    advanceCursorAndOpenSuggestions?: boolean;
+    openSuggestions?: boolean;
     category?: SuggestionCategory;
   } = {
     quoted: false,
@@ -37,17 +37,17 @@ function buildCharCompleteItem(
 ): ISuggestionItem {
   const suggestion: ISuggestionItem = {
     label,
-    text: (quoted ? `"${label}"` : label) + (advanceCursorAndOpenSuggestions ? ' ' : ''),
+    text: quoted ? `"${label}"` : label,
     kind: 'Keyword',
     detail,
     ...(category && { category }),
   };
-  return advanceCursorAndOpenSuggestions ? withAutoSuggest(suggestion) : suggestion;
+  return openSuggestions ? withAutoSuggest(suggestion) : suggestion;
 }
 
 export const pipeCompleteItem: ISuggestionItem = withAutoSuggest({
   label: '|',
-  text: '| ',
+  text: '|',
   kind: 'Keyword',
   detail: i18n.translate('esqlLanguage.esql.autocomplete.pipeDoc', {
     defaultMessage: 'Pipe (|)',
@@ -267,7 +267,7 @@ export const promqlOpenParensCompleteItem: ISuggestionItem = withAutoSuggest({
 
 export const byCompleteItem: ISuggestionItem = withAutoSuggest({
   label: 'BY',
-  text: 'BY ',
+  text: 'BY',
   kind: 'Reference',
   detail: 'By',
   category: SuggestionCategory.LANGUAGE_KEYWORD,
@@ -275,7 +275,7 @@ export const byCompleteItem: ISuggestionItem = withAutoSuggest({
 
 export const whereCompleteItem: ISuggestionItem = withAutoSuggest({
   label: 'WHERE',
-  text: 'WHERE ',
+  text: 'WHERE',
   kind: 'Reference',
   detail: 'Where',
   category: SuggestionCategory.LANGUAGE_KEYWORD,
@@ -283,7 +283,7 @@ export const whereCompleteItem: ISuggestionItem = withAutoSuggest({
 
 export const onCompleteItem: ISuggestionItem = withAutoSuggest({
   label: 'ON',
-  text: 'ON ',
+  text: 'ON',
   kind: 'Reference',
   detail: 'On',
   category: SuggestionCategory.LANGUAGE_KEYWORD,
@@ -361,7 +361,7 @@ export function buildSubqueryCompleteItems(options?: {
 export const getNewUserDefinedColumnSuggestion = (label: string): ISuggestionItem => {
   return withAutoSuggest({
     label,
-    text: `${label} = `,
+    text: label,
     kind: 'Variable',
     detail: i18n.translate('esqlLanguage.esql.autocomplete.newVarDoc', {
       defaultMessage: 'Define a new column',
@@ -373,7 +373,7 @@ export const getNewUserDefinedColumnSuggestion = (label: string): ISuggestionIte
 export const getNewNamedSubquerySuggestion = (label: string): ISuggestionItem => {
   return withAutoSuggest({
     label,
-    text: `${label} = `,
+    text: label,
     kind: 'Variable',
     detail: i18n.translate('esqlLanguage.esql.autocomplete.newNamedSubqueryDoc', {
       defaultMessage: 'Define a new subquery',
@@ -387,7 +387,7 @@ export const assignCompletionItem: ISuggestionItem = withAutoSuggest({
   }),
   label: '=',
   kind: 'Variable',
-  text: '= ',
+  text: '=',
   category: SuggestionCategory.USER_DEFINED_COLUMN,
 });
 
@@ -397,7 +397,7 @@ export const asCompletionItem: ISuggestionItem = {
   }),
   kind: 'Reference',
   label: 'AS',
-  text: 'AS ',
+  text: 'AS',
   category: SuggestionCategory.LANGUAGE_KEYWORD,
 };
 
@@ -406,7 +406,7 @@ export const colonCompleteItem = buildCharCompleteItem(
   i18n.translate('esqlLanguage.esql.autocomplete.colonDoc', {
     defaultMessage: 'Colon (:)',
   }),
-  { quoted: true, advanceCursorAndOpenSuggestions: true }
+  { quoted: true, openSuggestions: true }
 );
 
 export const semiColonCompleteItem = buildCharCompleteItem(
@@ -414,7 +414,7 @@ export const semiColonCompleteItem = buildCharCompleteItem(
   i18n.translate('esqlLanguage.esql.autocomplete.semiColonDoc', {
     defaultMessage: 'Semi colon (;)',
   }),
-  { quoted: true, advanceCursorAndOpenSuggestions: true }
+  { quoted: true, openSuggestions: true }
 );
 
 /** `;` that ends a header command; the next instruction starts in the line below. */

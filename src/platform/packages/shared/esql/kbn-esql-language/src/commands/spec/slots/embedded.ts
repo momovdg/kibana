@@ -7,7 +7,9 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { afterWritten } from '../format';
+import { SuggestionCategory } from '../../../language/autocomplete/utils/sorting/types';
+import type { ISuggestionItem } from '../../registry/types';
+import { afterWritten, write } from '../format';
 import type { OfferContext, SlotOffer } from '../offer';
 import type { ExpectedSlot } from '../reading';
 import { endOfCommand } from '../rest';
@@ -42,6 +44,10 @@ const startInside = (context: OfferContext, start: number, end: number): number 
   // The query starts with what is written first inside them.
   return closing === 1 ? undefined : tokens[1]?.start;
 };
+
+// The pipe that ends the query is not a word of its language: it is spaced as every pipe is.
+const asEnd = (item: ISuggestionItem): ISuggestionItem =>
+  item.category === SuggestionCategory.PIPE ? { ...item, text: write(item.text, 'pipe') } : item;
 
 /**
  * What a query in another language offers: what its language takes at the cursor, given the
@@ -99,7 +105,7 @@ export const offerEmbedded = async (
   return {
     // The words of the query are the language's, not the ones the query around it is read
     // in: each item takes the place of what the language says it does.
-    items: items.map((item) =>
+    items: items.map(asEnd).map((item) =>
       item.rangeToReplace || item.replacementRangeStrategy
         ? item
         : {

@@ -38,10 +38,10 @@ describe('getSettingsCompletionItems', () => {
     expect(names).not.toContain(EsqlSettingNames.TIME_ZONE);
   });
 
-  it('formats each item with a trailing " = " in the text', () => {
+  it('writes each item as its name: what follows it is spaced where everything is', () => {
     const items = getSettingsCompletionItems(false);
     for (const item of items) {
-      expect(item.text).toBe(`${item.label} = `);
+      expect(item.text).toBe(item.label);
     }
   });
 });

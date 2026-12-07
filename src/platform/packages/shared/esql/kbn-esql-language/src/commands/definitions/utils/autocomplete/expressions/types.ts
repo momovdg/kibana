@@ -57,14 +57,12 @@ export interface ExpressionContext {
 export interface ExpressionContextOptions {
   functionParameterContext?: FunctionParameterContext; // Set when cursor is inside a function arg; drives param-aware types, commas, and enum values
   preferredExpressionType?: PreferredExpressionType | PreferredExpressionType[]; // Expected return type(s) for the whole expression; filters/ranks operators and operands (e.g., boolean in WHERE)
-  addSpaceAfterFirstField?: boolean; // Whether to append a space after inserting the first field of a top-level expression
   ignoredColumnsForEmptyExpression?: string[]; // Field names to exclude when suggesting for an empty expression
   isCursorFollowedByComma?: boolean; // Computed from the remaining query to avoid inserting an extra comma after the cursor
   isCursorFollowedByParens?: boolean; // Computed from the remaining query to avoid inserting an extra closing paren after the cursor
   suggestFields?: boolean; // Allow field/column suggestions when not inside a function parameter
   suggestFunctions?: boolean; // Allow function suggestions when not inside a function parameter
   controlType?: ESQLVariableType; // Type of control variable (??/?) to suggest in empty expressions
-  addSpaceAfterOperator?: boolean; // Add a space after inserting operands or functions that follow an operator
   openSuggestions?: boolean; // Reopen the suggestions popover after applying a completion
   /** False where the expression is one value, not an operation: no operator is offered. */
   allowOperators?: boolean;

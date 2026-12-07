@@ -104,21 +104,18 @@ export function getGeoPrecisionLiterals(systemParam: string, options?: BuildCons
 
 // Targeted: define option interfaces for constants/date literals
 export interface BuildConstantsOptions {
-  advanceCursorAndOpenSuggestions?: boolean;
+  openSuggestions?: boolean;
   addComma?: boolean;
 }
 
 export interface DateLiteralsOptions {
-  advanceCursorAndOpenSuggestions?: boolean;
+  openSuggestions?: boolean;
   addComma?: boolean;
 }
 
 export const buildConstantsDefinitions = (
   userConstants: string[],
   detail?: string,
-  /**
-   * Whether or not to advance the cursor and open the suggestions dialog after inserting the constant.
-   */
   options?: BuildConstantsOptions,
   documentationValue?: string,
   category?: SuggestionCategory
@@ -126,10 +123,7 @@ export const buildConstantsDefinitions = (
   userConstants.map((label) => {
     const suggestion: ISuggestionItem = {
       label,
-      text:
-        label +
-        (options?.addComma ? ',' : '') +
-        (options?.advanceCursorAndOpenSuggestions ? ' ' : ''),
+      text: label + (options?.addComma ? ',' : ''),
       kind: 'Constant',
       detail:
         detail ??
@@ -140,7 +134,7 @@ export const buildConstantsDefinitions = (
       ...(category && { category }),
     };
 
-    return options?.advanceCursorAndOpenSuggestions ? withAutoSuggest(suggestion) : suggestion;
+    return options?.openSuggestions ? withAutoSuggest(suggestion) : suggestion;
   });
 
 export function getDateLiterals(options?: DateLiteralsOptions) {
@@ -187,7 +181,7 @@ export function getUnitDuration(unit: number = 1) {
  */
 export function getTimeUnitLiterals(
   addComma: boolean,
-  advanceCursorAndOpenSuggestions: boolean
+  openSuggestions: boolean
 ): ISuggestionItem[] {
   const items: ISuggestionItem[] = [
     ...buildConstantsDefinitions(
@@ -195,12 +189,12 @@ export function getTimeUnitLiterals(
       undefined,
       {
         addComma,
-        advanceCursorAndOpenSuggestions,
+        openSuggestions,
       }
     ),
   ];
 
-  if (addComma || advanceCursorAndOpenSuggestions) {
+  if (addComma || openSuggestions) {
     items.push(commaCompleteItem);
   }
 
@@ -214,7 +208,7 @@ export function getTimeUnitLiterals(
 export function getCompatibleLiterals(
   types: (FunctionParameterType | SupportedDataType | 'unknown')[],
   options?: {
-    advanceCursorAndOpenSuggestions?: boolean;
+    openSuggestions?: boolean;
     addComma?: boolean;
     supportsControls?: boolean;
   },
@@ -245,7 +239,7 @@ export function getCompatibleLiterals(
     suggestions.push(
       ...getDateLiterals({
         addComma: options?.addComma,
-        advanceCursorAndOpenSuggestions: options?.advanceCursorAndOpenSuggestions,
+        openSuggestions: options?.openSuggestions,
       })
     );
   }

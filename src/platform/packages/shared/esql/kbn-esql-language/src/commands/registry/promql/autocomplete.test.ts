@@ -12,7 +12,6 @@ import { mockContext, getMockCallbacks } from '../../../__tests__/commands/conte
 import { suggest } from '../../../__tests__/commands/autocomplete';
 import { autocomplete } from './autocomplete';
 import {
-  assignCompletionItem,
   pipeCompleteItem,
   promqlByCompleteItem,
   promqlLabelSelectorItem,
@@ -193,13 +192,13 @@ describe('after PROMQL keyword', () => {
 describe('param keyword suggestions', () => {
   test.each(PROMQL_PARAM_NAMES)('suggests = after %s keyword with space', async (param) => {
     await expectPromqlSuggestions(`PROMQL ${param} `, {
-      textsContain: [assignCompletionItem.text],
+      textsContain: ['= '],
     });
   });
 
   test('suggests = after param keyword when glued to quoted value', async () => {
     await expectPromqlSuggestions('PROMQL end="2026-01-13T11:30:00.000Z"start ', {
-      textsContain: [assignCompletionItem.text],
+      textsContain: ['= '],
     });
   });
 
@@ -207,7 +206,7 @@ describe('param keyword suggestions', () => {
     'suggests = after param keyword even after quoted value (%s)',
     async (query) => {
       await expectPromqlSuggestions(query, {
-        textsContain: [assignCompletionItem.text],
+        textsContain: ['= '],
       });
     }
   );
@@ -232,7 +231,7 @@ describe('inside query', () => {
       await expectPromqlSuggestions(`PROMQL ${metric} `, {
         labelsContain: [promqlLabelSelectorItem.label],
         labelsNotContain: [promqlRangeSelectorItem.label],
-        textsContain: [pipeCompleteItem.text],
+        textsContain: ['| '],
       });
     }
   );
@@ -536,7 +535,7 @@ describe('aggregation functions (by clause)', () => {
       textsContain: [promqlByCompleteItem.text, ...numericFields.map((name) => `(${name})`)],
       labelsContain: ['avg', 'rate'],
       labelsNotContain: [promqlLabelSelectorItem.label],
-      textsNotContain: [pipeCompleteItem.text],
+      textsNotContain: ['| '],
     });
   });
 
@@ -560,7 +559,7 @@ describe('aggregation functions (by clause)', () => {
 
   test('suggests by and pipe when cursor is at end of aggregation without space', async () => {
     await expectPromqlSuggestions('PROMQL sum(rate(http_requests_total[5m]))', {
-      textsContain: [promqlByCompleteItem.text, pipeCompleteItem.text],
+      textsContain: [promqlByCompleteItem.text, '| '],
     });
   });
 
@@ -658,14 +657,14 @@ describe('aggregation functions (by clause)', () => {
   test('does not suggest by after aggregation that already has grouping', async () => {
     await expectPromqlSuggestions('PROMQL sum(rate(http_requests[5m])) by (job) ', {
       textsNotContain: [promqlByCompleteItem.text],
-      textsContain: [pipeCompleteItem.text],
+      textsContain: ['| '],
     });
   });
 
   test('does not suggest by after complete pre-grouped aggregation', async () => {
     await expectPromqlSuggestions('PROMQL sum by (keywordField) (rate(doubleField[5m])) ', {
       textsNotContain: [promqlByCompleteItem.text],
-      textsContain: [pipeCompleteItem.text],
+      textsContain: ['| '],
     });
   });
 
@@ -773,28 +772,28 @@ describe('after query (pipe suggestions)', () => {
     await expectPromqlSuggestions(
       'PROMQL index=metrics (sum by (instance) rate(http_requests_total[5m])) ',
       {
-        textsContain: [pipeCompleteItem.text],
+        textsContain: ['| '],
       }
     );
   });
 
   test('suggests pipe and no params after parenthesized query', async () => {
     await expectPromqlSuggestions('PROMQL (rate(http_requests[5m])) ', {
-      textsContain: [pipeCompleteItem.text],
+      textsContain: ['| '],
       labelsNotContain: PROMQL_PARAM_NAMES,
     });
   });
 
   test('does not suggest params after custom column assignment', async () => {
     await expectPromqlSuggestions('PROMQL index=metrics col0=(rate(http_requests[5m])) ', {
-      textsContain: [pipeCompleteItem.text],
+      textsContain: ['| '],
       labelsNotContain: [...PROMQL_PARAM_NAMES, ...promqlFunctionLabels],
     });
   });
 
   test('suggests pipe and no params after bare query', async () => {
     await expectPromqlSuggestions('PROMQL rate(http_requests[5m]) ', {
-      textsContain: [pipeCompleteItem.text],
+      textsContain: ['| '],
       labelsNotContain: PROMQL_PARAM_NAMES,
     });
   });
@@ -803,21 +802,21 @@ describe('after query (pipe suggestions)', () => {
     const query = 'PROMQL step="5m" (sum(avg(rate(bytes_counter[5m])))) |';
 
     await expectPromqlSuggestions(query, {
-      textsContain: [pipeCompleteItem.text],
+      textsContain: ['| '],
       textsNotContain: [promqlByCompleteItem.text],
     });
   });
 
   test('does not suggest pipe after param that looks like query (step=5m)', async () => {
     await expectPromqlSuggestions('PROMQL index=metrics step=5m ', {
-      textsNotContain: [pipeCompleteItem.text, 'index = ', 'step = '],
+      textsNotContain: ['| ', 'index = ', 'step = '],
       textsContain: ['start = ', 'end = '],
     });
   });
 
   test('does not suggest pipe after multiple params (no query yet)', async () => {
     await expectPromqlSuggestions('PROMQL index=metrics step=5m start=?_tstart end=?_tend ', {
-      textsNotContain: [pipeCompleteItem.text],
+      textsNotContain: ['| '],
     });
   });
 
@@ -830,7 +829,7 @@ describe('after query (pipe suggestions)', () => {
       {
         labelsContain: ['abs', ...numericFields],
         textsContain: ['${0:0}'],
-        textsNotContain: [pipeCompleteItem.text, promqlByCompleteItem.text],
+        textsNotContain: ['| ', promqlByCompleteItem.text],
       },
       mockCallbacks
     );

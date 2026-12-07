@@ -533,7 +533,7 @@ describe('autocomplete', () => {
           scalar: true,
         }).map((s) => ({
           ...s,
-          text: `${s.text},`,
+          text: `${s.text}, `,
         })),
       ];
       testSuggestions('FROM a | EVAL DATE_DIFF("day", /)', expectedDateDiff2ndArgSuggestions);
@@ -789,7 +789,7 @@ describe('autocomplete', () => {
           ['replace']
         ).map((s) => ({
           ...s,
-          text: `${s.text},`,
+          text: `${s.text}, `,
         })),
       ];
 

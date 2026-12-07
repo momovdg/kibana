@@ -696,3 +696,21 @@ describe('sources, maps and function arguments at each place the cursor can be',
     expect(functions.length > 0).toBe(offersFunctions);
   });
 });
+
+describe('an argument that another one must follow', () => {
+  const editor = createEditor();
+
+  it.each([
+    ['a text', 'FROM logs | EVAL x = DATE_DIFF(▮', '"day"', 'DATE_DIFF("day", ▮'],
+    ['a column', 'FROM logs | EVAL x = CONCAT(▮', 'host.name', 'CONCAT(host.name, ▮'],
+    ['a function', 'FROM logs | EVAL x = DATE_DIFF("day", ▮', 'NOW', 'DATE_DIFF("day", NOW(), ▮'],
+    [
+      'a function to fill in',
+      'FROM logs | EVAL x = COALESCE(status, bytes, ▮',
+      'ABS',
+      'COALESCE(status, bytes, ABS(▮), ',
+    ],
+  ])('comes with its comma and a space after it: %s', async (_name, query, label, written) => {
+    expect(await editor.choose(query, label)).toBe(`FROM logs | EVAL x = ${written}`);
+  });
+});

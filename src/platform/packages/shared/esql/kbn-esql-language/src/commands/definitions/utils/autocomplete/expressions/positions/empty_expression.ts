@@ -195,7 +195,7 @@ function buildLiteralSuggestions(
     suggestions.push(
       ...getGeoPrecisionLiterals(geoPrecisionSystemParam, {
         addComma: config.shouldAddComma,
-        advanceCursorAndOpenSuggestions: hasMoreMandatoryArgs,
+        openSuggestions: hasMoreMandatoryArgs,
       })
     );
   }
@@ -219,7 +219,7 @@ function buildLiteralSuggestions(
       includeDateLiterals: true,
       includeCompatibleLiterals: false,
       addComma: config.shouldAddComma,
-      advanceCursorAndOpenSuggestions: hasMoreMandatoryArgs,
+      openSuggestions: hasMoreMandatoryArgs,
     });
 
     suggestions.push(...builder.build());
@@ -285,7 +285,6 @@ async function buildFieldAndFunctionSuggestions(
 async function handleDefaultContext(ctx: ExpressionContext): Promise<ISuggestionItem[]> {
   const { context, options } = ctx;
   const ignoredColumns = options.ignoredColumnsForEmptyExpression || [];
-  const addSpaceAfterField = options.addSpaceAfterFirstField ?? true;
   const suggestFields = options.suggestFields ?? true;
   const suggestFunctions = options.suggestFunctions ?? true;
   const controlType = options.controlType ?? ESQLVariableType.FIELDS;
@@ -308,8 +307,7 @@ async function handleDefaultContext(ctx: ExpressionContext): Promise<ISuggestion
       await builder.addFields({
         types: acceptedTypes,
         ignoredColumns,
-        addSpaceAfterField,
-        ...(options.openSuggestions !== undefined && { openSuggestions: options.openSuggestions }),
+        openSuggestions: options.openSuggestions ?? true,
       });
     }
 
@@ -420,7 +418,7 @@ function buildEnumValueSuggestions(
 
   return buildValueDefinitions(values, {
     addComma: shouldAddComma,
-    advanceCursorAndOpenSuggestions: hasMoreMandatoryArgs,
+    openSuggestions: hasMoreMandatoryArgs,
   });
 }
 
