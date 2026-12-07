@@ -151,6 +151,20 @@ describe('PROMQL in the editor', () => {
     ]);
   });
 
+  it('does not take an operator for the name of the query', async () => {
+    for (const operator of ['+', '-', '*', '/', '^', '%']) {
+      expect((await editor.at(`PROMQL index=metrics cpu ${operator}▮`)).labels).not.toContain('=');
+    }
+    expect((await editor.at('PROMQL index=metrics cpu +▮')).labels).toContain('cpu');
+  });
+
+  it('does not start the parameters again inside the braces of a selector', async () => {
+    const { labels } = await editor.at('PROMQL index=metrics {▮');
+
+    expect(labels).toContain('host.name');
+    expect(labels).not.toEqual(expect.arrayContaining(['step', 'start', 'end']));
+  });
+
   describe('indices written as one text in quotes', () => {
     const several = createEditor({
       indices: {

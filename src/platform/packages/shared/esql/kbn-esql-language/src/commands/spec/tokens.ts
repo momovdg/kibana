@@ -44,6 +44,10 @@ const NAME_TOKENS = new Set([
 
 const { symbolicNames } = Parser.create('').lexer;
 
+// Some commands read their text as source names, whatever it is: an operator or a brace is
+// one of them then. What is made only of such characters is no name.
+const OPERATORS_ONLY = /^[+\-/%^<>=!{}|&~\s]+$/;
+
 const DEPTH: Record<string, number> = { '(': 1, '[': 1, '{': 1, ')': -1, ']': -1, '}': -1 };
 
 /** The bracket a query in brackets opens with. */
@@ -62,17 +66,23 @@ export const depthOf = ({ text }: SpecToken): number => DEPTH[text] ?? 0;
 /** The tokens of a text, with where the lexer could not read it. */
 export const lex = (text: string) => {
   const { tokens, unreadOffsets } = readEsqlLexer(text);
+  const read = tokens
+    .filter(isVisibleToken)
+    .map(({ text: tokenText, start, stop, type }): SpecToken => ({
+      text: tokenText,
+      start,
+      end: stop + 1,
+      isName: NAME_TOKENS.has(symbolicNames[type] ?? '') && !OPERATORS_ONLY.test(tokenText.trim()),
+    }));
 
   return {
     unreadOffsets,
-    tokens: tokens
-      .filter(isVisibleToken)
-      .map(({ text: tokenText, start, stop, type }): SpecToken => ({
-        text: tokenText,
-        start,
-        end: stop + 1,
-        isName: NAME_TOKENS.has(symbolicNames[type] ?? ''),
-      })),
+    // A `*` on its own is a pattern, but after a name and a space it is the operator.
+    tokens: read.map((token, index) =>
+      token.text.trim() === '*' && read[index - 1]?.isName && read[index - 1].end < token.start
+        ? { ...token, isName: false }
+        : token
+    ),
   };
 };
 
