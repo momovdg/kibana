@@ -8,45 +8,54 @@
  */
 import type { ESQLCallbacks } from '@kbn/esql-types';
 import type { ISuggestionItem } from '../../commands/registry/types';
-import { environmentOf, type Environment } from './environment';
-import { finish } from './finish';
-import { offerCommandStart } from './offers/command_start';
-import { offerControl } from './offers/control';
-import { offerInCommand } from './offers/in_command';
-import { placeOf, type Place } from './place';
-import { readRequest, type AutocompleteRequest } from './request';
+import { kibanaResourcesFor, type KibanaResources } from './kibana_resources';
+import { finalizeSuggestions } from './finalize';
+import { suggestCommandNames } from './places/command_start';
+import { suggestControls } from './places/control';
+import { suggestInsideCommand } from './places/inside_command';
+import { locateCursor, type CursorPlace } from './cursor_place';
+import { readQueryAtCursor, type QueryAtCursor } from './query_at_cursor';
 
-/** What is offered at a place, by its kind: each kind has its own code. */
-const offer = async (
-  place: Place,
-  request: AutocompleteRequest,
-  environment: Environment
+/** The suggestions of a place, by its kind: each kind has its own code. */
+const suggestAtPlace = async (
+  place: CursorPlace,
+  query: QueryAtCursor,
+  resources: KibanaResources
 ): Promise<ISuggestionItem[]> => {
   switch (place.kind) {
     case 'comment':
       return [];
     case 'commandStart':
-      return offerCommandStart(place, request, environment);
+      return suggestCommandNames(place, query, resources);
     case 'control':
-      return offerControl(place, environment);
+      return suggestControls(place, resources);
     case 'inCommand':
-      return offerInCommand(place, request, environment);
+      return suggestInsideCommand(place, query, resources);
   }
 };
 
 /**
- * The suggestions at the cursor of a query. The query is read up to the cursor; where the
- * cursor is decides which code offers; what is offered is then ordered and given the text it
- * takes the place of, alike for every place.
+ * The suggestions at the cursor of a query, for the editor. This is the query's level: it
+ * finds which command the cursor is in, or that it is in none. What a command offers inside
+ * itself is worked out from its spec (`commands/spec/spec_autocomplete.ts`).
+ *
+ * 1. `readQueryAtCursor`: the query is parsed and lexed up to the cursor, once.
+ * 2. `locateCursor`: the cursor is in a comment, where a command starts, after the question
+ *    marks of a control, or inside a command.
+ * 3. `suggestAtPlace`: the code of that kind of place makes the suggestions, asking Kibana
+ *    (`kibanaResourcesFor`) only for what it needs.
+ * 4. `finalizeSuggestions`: they are ordered, the rules that hold everywhere are applied,
+ *    and each gets the text it takes the place of.
  */
 export async function suggest(
   fullText: string,
   offset: number,
   resourceRetriever?: ESQLCallbacks
 ): Promise<ISuggestionItem[]> {
-  const request = readRequest(fullText, offset);
-  const place = placeOf(request);
-  const items = await offer(place, request, environmentOf(request, resourceRetriever));
+  const query = readQueryAtCursor(fullText, offset);
+  const place = locateCursor(query);
+  const resources = kibanaResourcesFor(query, resourceRetriever);
+  const suggestions = await suggestAtPlace(place, query, resources);
 
-  return finish(items, place, request);
+  return finalizeSuggestions(suggestions, place, query);
 }

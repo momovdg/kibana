@@ -10,16 +10,16 @@
 import { ControlTriggerSource } from '@kbn/esql-types';
 import { getControlSuggestionIfSupported } from '../../../commands/definitions/utils';
 import type { ISuggestionItem } from '../../../commands/registry/types';
-import type { Environment } from '../environment';
-import type { Place } from '../place';
+import type { KibanaResources } from '../kibana_resources';
+import type { CursorPlace } from '../cursor_place';
 
 /**
  * After the question marks of a control: the controls of the kind they ask for, by name, and
  * the one that creates a control, where the editor has controls.
  */
-export const offerControl = (
-  { variableType }: Extract<Place, { kind: 'control' }>,
-  { supportsControls, getVariables }: Environment
+export const suggestControls = (
+  { variableType }: Extract<CursorPlace, { kind: 'control' }>,
+  { supportsControls, getVariables }: KibanaResources
 ): ISuggestionItem[] =>
   getControlSuggestionIfSupported(
     supportsControls(),

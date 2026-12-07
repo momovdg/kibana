@@ -13,10 +13,10 @@ import { getNamedSubqueries } from '../../../commands/definitions/utils/named_su
 import { getUnmappedFieldsStrategy } from '../../../commands/definitions/utils/settings';
 import { isTimeseriesSourceCommand } from '../../../commands/definitions/utils/timeseries_check';
 import type { GetColumnsByTypeFn, ISuggestionItem } from '../../../commands/registry/types';
-import type { Environment } from '../environment';
+import type { KibanaResources } from '../kibana_resources';
 import { getFunctionsContext } from '../get_functions_context';
-import type { Place } from '../place';
-import type { AutocompleteRequest } from '../request';
+import type { CursorPlace } from '../cursor_place';
+import type { QueryAtCursor } from '../query_at_cursor';
 
 /** The first of `col0`, `col1`, … that no column of the query is named. */
 const newColumnName = (taken: Set<string>): string => {
@@ -33,10 +33,10 @@ const newColumnName = (taken: Set<string>): string => {
  * Inside a command: what the command offers at the cursor. The command is handed what it
  * reads of the query around it, and what it can ask Kibana for.
  */
-export const offerInCommand = async (
-  { command, isCursorInSubquery }: Extract<Place, { kind: 'inCommand' }>,
-  { fullText, offset, root, astContext, completedHeader }: AutocompleteRequest,
-  { callbacks, getActiveProduct, getLicenseCheck, getColumnsByType, getColumnMap }: Environment
+export const suggestInsideCommand = async (
+  { command, isCursorInSubquery }: Extract<CursorPlace, { kind: 'inCommand' }>,
+  { fullText, offset, root, astContext, completedHeader }: QueryAtCursor,
+  { callbacks, getActiveProduct, getLicenseCheck, getColumnsByType, getColumnMap }: KibanaResources
 ): Promise<ISuggestionItem[]> => {
   const definition = esqlCommandRegistry.getCommandByName(command.name);
 

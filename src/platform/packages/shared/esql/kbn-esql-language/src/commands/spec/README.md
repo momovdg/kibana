@@ -79,7 +79,15 @@ export const enrichSpec: CommandSpec = [
 
 ## How a request is answered
 
-`createSpecAutocomplete(spec)` in `suggest.ts` runs these steps for every request:
+A request goes through two levels. The editor's entry point
+(`language/autocomplete/autocomplete.ts`, `suggest`) works at the level of the query: it reads
+the query (`readQueryAtCursor`), finds where the cursor is (`locateCursor`: in a comment,
+where a command starts, after the `?` of a control, or inside a command), lets the code of
+that place make the suggestions (`suggestAtPlace`), and orders and ranges them
+(`finalizeSuggestions`). Inside a command, it calls the command's autocomplete, which is the
+second level and is described here.
+
+`createSpecAutocomplete(spec)` in `spec_autocomplete.ts` runs these steps for every request:
 
 1. **The command name** (`command_name.ts`). While a name of several words is being written
    (`LOOKUP JOIN`, `INLINE STATS`), what is left of it is offered and nothing else.
@@ -119,7 +127,7 @@ engine decides only where the expression starts and ends and how its items are s
 | File or folder | What it holds |
 | :-- | :-- |
 | `types.ts`, `slot_types/` | The vocabulary: nodes, roles and their options. |
-| `suggest.ts` | The entry: `createSpecAutocomplete`. |
+| `spec_autocomplete.ts` | The entry: `createSpecAutocomplete`. |
 | `cursor.ts`, `tokens.ts` | What is written up to the cursor. |
 | `match.ts`, `read_*.ts`, `reading.ts` | Reading the tokens against a spec. |
 | `offer.ts`, `keyword.ts`, `punctuation.ts`, `rest.ts` | Turning what is expected into items; the end of a command. |

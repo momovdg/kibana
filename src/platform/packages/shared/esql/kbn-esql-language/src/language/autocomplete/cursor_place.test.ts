@@ -8,13 +8,13 @@
  */
 
 import { ESQLVariableType } from '@kbn/esql-types';
-import { placeOf } from './place';
-import { readRequest } from './request';
+import { locateCursor } from './cursor_place';
+import { readQueryAtCursor } from './query_at_cursor';
 
 const CURSOR = '▮';
 
 const placeAt = (query: string) =>
-  placeOf(readRequest(query.replace(CURSOR, ''), query.indexOf(CURSOR)));
+  locateCursor(readQueryAtCursor(query.replace(CURSOR, ''), query.indexOf(CURSOR)));
 
 describe('the place of the cursor', () => {
   it('is a comment, in one and right after one that ends the text', () => {

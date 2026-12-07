@@ -7,7 +7,7 @@
  * License v3.0 only", or the "Server Side Public License, v 1".
  */
 
-import { createSpecAutocomplete } from '../../spec/suggest';
+import { createSpecAutocomplete } from '../../spec/spec_autocomplete';
 import { rowSpec } from './spec';
 
 export const autocomplete = createSpecAutocomplete(rowSpec);

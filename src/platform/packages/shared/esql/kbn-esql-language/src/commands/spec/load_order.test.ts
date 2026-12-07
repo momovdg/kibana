@@ -14,7 +14,7 @@
 describe('loading the registry and the code that reads specs', () => {
   it('works with the code that reads specs loaded first', async () => {
     await jest.isolateModulesAsync(async () => {
-      await import('./suggest');
+      await import('./spec_autocomplete');
       const { esqlCommandRegistry } = await import('../registry');
 
       expect(esqlCommandRegistry.getAllCommandNames()).toContain('stats');
@@ -24,7 +24,7 @@ describe('loading the registry and the code that reads specs', () => {
   it('works with a spec of a command loaded first', async () => {
     await jest.isolateModulesAsync(async () => {
       await import('../registry/stats/spec');
-      await import('./suggest');
+      await import('./spec_autocomplete');
       const { esqlCommandRegistry } = await import('../registry');
 
       expect(esqlCommandRegistry.getAllCommandNames()).toContain('stats');
@@ -34,7 +34,7 @@ describe('loading the registry and the code that reads specs', () => {
   it('works with the registry loaded first', async () => {
     await jest.isolateModulesAsync(async () => {
       const { esqlCommandRegistry } = await import('../registry');
-      await import('./suggest');
+      await import('./spec_autocomplete');
 
       expect(esqlCommandRegistry.getAllCommandNames()).toContain('stats');
     });

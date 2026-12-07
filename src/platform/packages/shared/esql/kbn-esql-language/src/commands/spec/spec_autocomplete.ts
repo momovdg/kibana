@@ -20,9 +20,15 @@ import { fitsSlot } from './slots/roles';
 import type { CommandSpec } from './types';
 
 /**
- * The autocomplete of a command, from the spec of its syntax: read what is written up to the
- * cursor, find what the spec allows there, and offer it. A name of several words is finished
- * first, and the kinds of entity the spec names say what they know before it is read.
+ * The autocomplete of a command, from the spec of its syntax. This is the command's level:
+ * the editor's entry point (`language/autocomplete/autocomplete.ts`) has found that the
+ * cursor is inside this command, and orders and ranges what is returned here.
+ *
+ * 1. `offerRestOfName`: a name of several words that is being written is finished first.
+ * 2. `readCursor`: the command is lexed up to the cursor: its tokens, the word being typed.
+ * 3. `loadEntities`: the kinds of entity the spec names ask the editor what exists.
+ * 4. `matchSpec`: the tokens are read against the spec, to find what it expects at the cursor.
+ * 5. `offerAtCursor`: what is expected is turned into suggestions, with their spacing.
  */
 export function createSpecAutocomplete(
   spec: CommandSpec

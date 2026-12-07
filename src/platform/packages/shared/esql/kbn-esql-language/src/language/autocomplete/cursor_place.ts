@@ -13,13 +13,13 @@ import type { CommandStart } from '../../commands/registry/command_names';
 import { ESQL_VARIABLES_PREFIX } from '../../commands/registry/constants';
 import { isTimeseriesSourceCommand } from '../../commands/definitions/utils/timeseries_check';
 import { endsInOpenText } from '../shared/lexer_scope';
-import type { AutocompleteRequest } from './request';
+import type { QueryAtCursor } from './query_at_cursor';
 
 /**
- * Where the cursor is, as the editor's entry point tells places apart: each kind is offered
- * by its own code, and all of them are finished alike.
+ * Where the cursor is, as the editor's entry point tells places apart: each kind has its
+ * own code to make suggestions, and those of all kinds are finalized alike.
  */
-export type Place =
+export type CursorPlace =
   /** In a comment: nothing is offered. */
   | { kind: 'comment' }
   /** Where a command starts: the names of the commands that can start there. */
@@ -42,10 +42,14 @@ export type Place =
     };
 
 /**
- * The place of a request. It reads the query only: what Kibana provides changes what is
+ * The place of the cursor in a query. It reads the query only: what Kibana provides changes what is
  * offered at a place, not which place it is.
  */
-export const placeOf = ({ innerText, astContext, completedHeader }: AutocompleteRequest): Place => {
+export const locateCursor = ({
+  innerText,
+  astContext,
+  completedHeader,
+}: QueryAtCursor): CursorPlace => {
   if (astContext.type === 'comment') {
     return { kind: 'comment' };
   }

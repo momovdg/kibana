@@ -13,10 +13,10 @@ import { getAutocompleteCursorContext } from '../shared/parse_for_autocomplete_q
  * What the editor asks about: the query, where the cursor is in it, and what is read of the
  * query up to the cursor. It is read once, and holds nothing of what Kibana provides.
  */
-export type AutocompleteRequest = ReturnType<typeof readRequest>;
+export type QueryAtCursor = ReturnType<typeof readQueryAtCursor>;
 
 /** Reads the query up to the cursor: its text, its tokens and its tree. */
-export const readRequest = (fullText: string, offset: number) => {
+export const readQueryAtCursor = (fullText: string, offset: number) => {
   const { innerText, root, astContext, tokens } = getAutocompleteCursorContext(fullText, offset);
 
   return {

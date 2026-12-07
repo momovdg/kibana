@@ -12,7 +12,7 @@ import type { LicenseType } from '@kbn/licensing-types';
 import type { GetColumnsByTypeFn } from '../../commands/registry/types';
 import { getColumnsByTypeRetriever, type ColumnsMap } from '../shared/columns_retrieval_helpers';
 import { getQueryForFields } from '../shared/get_query_for_fields';
-import type { AutocompleteRequest } from './request';
+import type { QueryAtCursor } from './query_at_cursor';
 
 /** Asks once, at the first call: the calls after it get the same answer. */
 const once = <T>(ask: () => T): (() => T) => {
@@ -22,13 +22,13 @@ const once = <T>(ask: () => T): (() => T) => {
 };
 
 /**
- * What Kibana provides for a request: the license, the product, the columns of the query and
+ * What Kibana provides for a query: the license, the product, the columns of the query and
  * the controls. Each is asked for when a place needs it, and once.
  */
-export type Environment = ReturnType<typeof environmentOf>;
+export type KibanaResources = ReturnType<typeof kibanaResourcesFor>;
 
-export const environmentOf = (
-  { innerText, astContext, completedHeader }: AutocompleteRequest,
+export const kibanaResourcesFor = (
+  { innerText, astContext, completedHeader }: QueryAtCursor,
   callbacks?: ESQLCallbacks
 ) => {
   const columns = once(() =>

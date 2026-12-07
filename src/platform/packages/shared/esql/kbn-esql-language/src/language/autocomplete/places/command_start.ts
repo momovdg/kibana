@@ -9,19 +9,19 @@
 
 import { getCommandNameSuggestions } from '../../../commands/registry/command_names';
 import type { ISuggestionItem } from '../../../commands/registry/types';
-import type { Environment } from '../environment';
-import type { Place } from '../place';
+import type { KibanaResources } from '../kibana_resources';
+import type { CursorPlace } from '../cursor_place';
 import { getQueriesToStartWith } from '../queries_to_start_with';
-import type { AutocompleteRequest } from '../request';
+import type { QueryAtCursor } from '../query_at_cursor';
 
 /**
  * Where a command starts: the names of the commands that can start there and, at the start
  * of a query, the whole queries the editor recommends.
  */
-export const offerCommandStart = async (
-  { start, ...written }: Extract<Place, { kind: 'commandStart' }>,
-  { innerText }: AutocompleteRequest,
-  { callbacks, getActiveProduct, getLicenseCheck }: Environment
+export const suggestCommandNames = async (
+  { start, ...written }: Extract<CursorPlace, { kind: 'commandStart' }>,
+  { innerText }: QueryAtCursor,
+  { callbacks, getActiveProduct, getLicenseCheck }: KibanaResources
 ): Promise<ISuggestionItem[]> => [
   ...getCommandNameSuggestions(start, {
     ...written,
