@@ -1,0 +1,33 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the "Elastic License
+ * 2.0", the "GNU Affero General Public License v3.0 only", and the "Server Side
+ * Public License v 1"; you may not use this file except in compliance with, at
+ * your election, the "Elastic License 2.0", the "GNU Affero General Public
+ * License v3.0 only", or the "Server Side Public License, v 1".
+ */
+
+import { getAutocompleteCursorContext } from '../shared/parse_for_autocomplete_query';
+
+/**
+ * What the editor asks about: the query, where the cursor is in it, and what is read of the
+ * query up to the cursor. It is read once, and holds nothing of what Kibana provides.
+ */
+export type AutocompleteRequest = ReturnType<typeof readRequest>;
+
+/** Reads the query up to the cursor: its text, its tokens and its tree. */
+export const readRequest = (fullText: string, offset: number) => {
+  const { innerText, root, astContext, tokens } = getAutocompleteCursorContext(fullText, offset);
+
+  return {
+    fullText,
+    offset,
+    /** The text up to the cursor. */
+    innerText,
+    root,
+    tokens,
+    astContext,
+    /** The commands of the header that end before the cursor: only those count at the cursor. */
+    completedHeader: root.header?.filter(({ location }) => location.max < offset),
+  };
+};

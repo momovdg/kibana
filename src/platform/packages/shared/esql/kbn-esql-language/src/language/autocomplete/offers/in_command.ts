@@ -1,0 +1,102 @@
+/*
+ * Copyright Elasticsearch B.V. and/or licensed to Elasticsearch B.V. under one
+ * or more contributor license agreements. Licensed under the "Elastic License
+ * 2.0", the "GNU Affero General Public License v3.0 only", and the "Server Side
+ * Public License v 1"; you may not use this file except in compliance with, at
+ * your election, the "Elastic License 2.0", the "GNU Affero General Public
+ * License v3.0 only", or the "Server Side Public License, v 1".
+ */
+
+import { isColumn, isHeaderCommand, Walker } from '@elastic/esql';
+import { esqlCommandRegistry } from '../../../commands';
+import { getNamedSubqueries } from '../../../commands/definitions/utils/named_subqueries';
+import { getUnmappedFieldsStrategy } from '../../../commands/definitions/utils/settings';
+import { isTimeseriesSourceCommand } from '../../../commands/definitions/utils/timeseries_check';
+import type { GetColumnsByTypeFn, ISuggestionItem } from '../../../commands/registry/types';
+import type { Environment } from '../environment';
+import { getFunctionsContext } from '../get_functions_context';
+import type { Place } from '../place';
+import type { AutocompleteRequest } from '../request';
+
+/** The first of `col0`, `col1`, … that no column of the query is named. */
+const newColumnName = (taken: Set<string>): string => {
+  let count = 0;
+
+  while (taken.has(`col${count}`)) {
+    count++;
+  }
+
+  return `col${count}`;
+};
+
+/**
+ * Inside a command: what the command offers at the cursor. The command is handed what it
+ * reads of the query around it, and what it can ask Kibana for.
+ */
+export const offerInCommand = async (
+  { command, isCursorInSubquery }: Extract<Place, { kind: 'inCommand' }>,
+  { fullText, offset, root, astContext, completedHeader }: AutocompleteRequest,
+  { callbacks, getActiveProduct, getLicenseCheck, getColumnsByType, getColumnMap }: Environment
+): Promise<ISuggestionItem[]> => {
+  const definition = esqlCommandRegistry.getCommandByName(command.name);
+
+  if (!definition) {
+    return [];
+  }
+
+  const commands = [...(root.header ?? []), ...astContext.astForContext.commands];
+  const hasMinimumLicenseRequired = await getLicenseCheck();
+  const columns = await getColumnMap();
+  // What the functions written in the command need. What a command itself needs, it asks for.
+  const functionsContext = await getFunctionsContext(command, callbacks);
+  // The browser of fields is for the main query only.
+  const isFieldsBrowserEnabled =
+    ((await callbacks?.canSuggestResourceBrowser?.()) ?? false) && !isCursorInSubquery;
+
+  const context = {
+    columns,
+    ...functionsContext,
+    activeProduct: getActiveProduct(),
+    isCursorInSubquery,
+    isFieldsBrowserEnabled,
+    unmappedFieldsStrategy: getUnmappedFieldsStrategy(commands.filter(isHeaderCommand)),
+    isTimeseriesSource: isTimeseriesSourceCommand(commands.filter((cmd) => cmd.type === 'command')),
+    // The commands written before this one: what can start in its brackets comes after them.
+    precedingCommandNames: commands
+      .filter(({ location }) => location.max < command.location.min)
+      .map(({ name }) => name),
+    // Only the queries bound to a name before the cursor can be referred to.
+    namedSubqueries: getNamedSubqueries(completedHeader),
+  };
+
+  // The columns come with the item that opens the browser of fields where there is one: the
+  // commands do not have to know of it.
+  const getByType: GetColumnsByTypeFn = (type, ignored, options) =>
+    getColumnsByType(type, ignored, { ...options, isFieldsBrowserEnabled });
+  const getColumnsFor = callbacks?.getColumnsFor;
+
+  return definition.methods.autocomplete(
+    fullText,
+    command,
+    {
+      resources: callbacks,
+      getByType,
+      getSuggestedUserDefinedColumnName: () =>
+        newColumnName(
+          new Set(
+            Walker.findAll(commands, isColumn).flatMap((node) =>
+              isColumn(node) ? [node.parts.join('.')] : []
+            )
+          )
+        ),
+      getColumnsForQuery: getColumnsFor && (async (query: string) => getColumnsFor({ query })),
+      hasMinimumLicenseRequired,
+      getKqlSuggestions: callbacks?.getKqlSuggestions,
+      canCreateLookupIndex: callbacks?.canCreateLookupIndex,
+      canSuggestResourceBrowser: callbacks?.canSuggestResourceBrowser,
+      isServerless: callbacks?.isServerless,
+    },
+    context,
+    offset
+  );
+};
