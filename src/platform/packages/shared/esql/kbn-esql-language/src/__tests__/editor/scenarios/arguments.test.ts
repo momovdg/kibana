@@ -714,3 +714,26 @@ describe('an argument that another one must follow', () => {
     expect(await editor.choose(query, label)).toBe(`FROM logs | EVAL x = ${written}`);
   });
 });
+
+describe('a comma written right against the cursor', () => {
+  const editor = createEditor();
+
+  it.each([
+    ['FROM logs | EVAL x = ROUND(bytes,▮', 'FROM logs | EVAL x = ROUND(bytes, ▮'],
+    ['FROM logs | EVAL x = COALESCE(status,▮', 'FROM logs | EVAL x = COALESCE(status, ▮'],
+    ['FROM logs | EVAL x = ABS(bytes,▮', 'FROM logs | EVAL x = ABS(bytes, ▮'],
+    [
+      'FROM logs | STATS COUNT(*) BY CATEGORIZE(message,▮',
+      'FROM logs | STATS COUNT(*) BY CATEGORIZE(message, ▮',
+    ],
+  ])('%s offers what a space after it does', async (against, spaced) => {
+    expect((await editor.at(against)).labels).toEqual((await editor.at(spaced)).labels);
+  });
+
+  it('takes the next argument of a function, and nothing where it has them all', async () => {
+    expect((await editor.at('FROM logs | EVAL x = ROUND(bytes,▮')).labels).toEqual([
+      'Insert number placeholder',
+    ]);
+    expect((await editor.at('FROM logs | EVAL x = ABS(bytes,▮')).labels).toEqual([]);
+  });
+});

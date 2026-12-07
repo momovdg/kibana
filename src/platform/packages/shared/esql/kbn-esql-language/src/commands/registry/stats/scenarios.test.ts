@@ -142,4 +142,22 @@ describe('STATS in the editor', () => {
       'host.name',
     ]);
   });
+
+  it('takes nothing after the comma of a function that has all its arguments', async () => {
+    expect((await editor.at('FROM logs | STATS COUNT(*) BY CATEGORIZE(message, ▮')).labels).toEqual(
+      []
+    );
+  });
+
+  it('reads a name that is no column as a new name after BY', async () => {
+    expect((await editor.at('FROM logs | STATS COUNT(nope) BY nope ▮')).labels).toEqual(['=']);
+  });
+
+  it('takes an operand after an operator: no grouping and no new name', async () => {
+    const { labels } = await editor.at('FROM logs | STATS SUM(status) +▮');
+
+    expect(labels).toEqual(expect.arrayContaining(['ABS', 'SUM']));
+    expect(labels).not.toContain('BY');
+    expect(labels).not.toContain('col0');
+  });
 });

@@ -358,7 +358,7 @@ The code uses plain words in place of parser terms. This table maps them.
 What the editor offers here and did not on main (`660f45034283`), or the other way round. It was
 built by running 855 queries with a cursor through both, and reading every one whose shown
 suggestions differ (144). Each row is a rule, with one query that shows it. Most have a
-scenario; a row that says "not decided" is how it is today, not a choice that was made.
+scenario.
 
 ### Rules that hold everywhere
 
@@ -380,6 +380,7 @@ scenario; a row that says "not decided" is how it is today, not a choice that wa
 | Inside a branch, commands are offered and behave as in the query. | `FORK (▮`, `FORK (ENRICH ▮` | `METRICS_INFO` and `TS_INFO` without a time-series source; no modes for ENRICH. | Gated as after a pipe; `_any`, `_coordinator`, `_remote`. |
 | After a branch that is closed, another can be opened. | `FORK (WHERE bytes > 1)▮` | `AND`, `OR`. | "New branch". |
 | Two question marks ask for the kind of name the place takes. | `STATS ??▮` | Field controls. | Function controls. |
+| A comma written right against the cursor is read as one with a space after it. | `ROUND(bytes,▮`, `ABS(bytes,▮` | Every column and function: the function is not read. | The next argument (`Insert number placeholder`), or nothing where the function has all its arguments. |
 | INLINE STATS is ordered as STATS. | `INLINE STATS ▮` | No boost for aggregations. | Aggregations first. |
 
 ### Per command
@@ -390,6 +391,9 @@ scenario; a row that says "not decided" is how it is today, not a choice that wa
 | WHERE, EVAL | `WHERE @timestamp > NOW() - 1 ▮` | Comparison operators. | Time units: a number before a unit. |
 | EVAL | `EVAL x = NOT status ▮` | `=` among the operators. | No `=`. |
 | FILLNULL | `FILLNULL status = 0 ▮`, `FILLNULL VALUE ▮` | `ON`; a value placeholder. | Nothing: the text does not follow the syntax. |
+| STATS | `STATS COUNT(*) BY CATEGORIZE(message, ▮` | Columns, functions, the date histogram: its fallback for any extra argument after `BY`. | Nothing: the function takes one argument, as any function with all its arguments written. |
+| STATS | `STATS COUNT(nope) BY nope ▮` | The date histogram and `col0`. | `=` only: a name that is no column can only be a new name. |
+| STATS | `STATS SUM(status) +▮` | `BY` and `col0` among the rest. | Neither: an operand comes after an operator. |
 | FUSE | after a closed `WITH { }` | More options. | The pipe only: `WITH` stays last. |
 | KEEP, DROP | `KEEP by*▮` | The pattern is not a value. | A pattern is whole as written. |
 | PROMQL | `rate(cpu[▮`, `cpu[5m:▮` | Arithmetic operators. | "Insert duration", and nothing else. |
@@ -410,13 +414,3 @@ scenario; a row that says "not decided" is how it is today, not a choice that wa
 | A snippet with a name to type over (`USER_AGENT ▮`, the suffix of DENSE_VECTOR) | The suggestions do not open again after Tab. |
 | `▮FROM logs`, choosing a command | The name is written at the cursor, in front of what is there: no smart handling. |
 | Detail texts of a few items (HIGHLIGHT `*`, FUSE `rank_constant`, SET `{ }`, MMR) | Not carried over; translations are left alone for now. |
-
-### Not decided
-
-How it is today; nobody chose it.
-
-| Example | Main | Here |
-| :-- | :-- | :-- |
-| `STATS COUNT(*) BY CATEGORIZE(message, ▮` | Columns, functions, the date histogram (its fallback for any extra argument). | Nothing. CATEGORIZE takes an options map there, which neither proposes. |
-| `STATS COUNT(nope) BY nope ▮` | The date histogram and `col0`. | `=` only: the unknown name is read as a new name, not as a grouping that is whole. |
-| `STATS SUM(status) +▮` | `BY` and `col0` among the rest. | Neither. |

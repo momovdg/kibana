@@ -18,7 +18,7 @@ import type {
   ESQLAstQueryExpression,
 } from '@elastic/esql/types';
 import { EDITOR_MARKER } from '../constants';
-import { endsWithComma, endsWithWhitespace } from './regex';
+import { endsWithComma } from './regex';
 
 const ENDS_WITH_BINARY_OPERATOR_REGEX =
   /(?:\+|\/|==|>=|>|<=|<|%|\*|-|!=|=|\b(?:in|like|not in|not like|not rlike|rlike|and|or|not|as)\b)\s+$/i;
@@ -269,7 +269,7 @@ export function correctQuerySyntax(query: string) {
   } else if (
     ENDS_WITH_BINARY_OPERATOR_REGEX.test(query) ||
     ENDS_WITH_CASTING_OPERATOR_REGEX.test(query) ||
-    (endsWithComma(query) && endsWithWhitespace(query))
+    endsWithComma(query)
   ) {
     query += ` ${EDITOR_MARKER}`;
   }
